@@ -25,6 +25,7 @@ export function createScorch(pad, spotCount) {
   });
   const geometry = new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'fx-scorch';
   mesh.position.y = LIFT;
   mesh.renderOrder = 0;
   pad.root.add(mesh);

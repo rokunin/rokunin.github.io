@@ -31,7 +31,7 @@ PlSurface plSurface(vec3 n, float footprint) {
   float e = plElevation(n, footprint, pad);
   float detail = plFbm(n * 100.0 + vec3(7.1, 3.3, 5.9), plOctaves(4000.0, footprint, 6.0));
   float lat = abs(n.z);
-  float moist = plFbm(n * 2.6 + vec3(1.9, 4.4, 8.8), 4.0) + 0.08;
+  float moist = plFbm(n * 2.6 + vec3(1.9, 4.4, 8.8), 6.0) + 0.16;
   moist -= 0.3 * smoothstep(0.2, 0.45, lat) * (1.0 - smoothstep(0.55, 0.75, lat)); // dry belts
   moist = mix(moist, -0.06, pad) + 0.12 * detail;
 
@@ -42,18 +42,18 @@ PlSurface plSurface(vec3 n, float footprint) {
   s.land = step(0.0, e);
   s.water = 1.0 - s.land;
 
-  vec3 desert = vec3(0.42, 0.30, 0.17);
+  vec3 desert = vec3(0.34, 0.24, 0.14);
   vec3 steppe = vec3(0.20, 0.165, 0.095);
   vec3 grass = vec3(0.075, 0.10, 0.04);
   vec3 forest = vec3(0.03, 0.055, 0.025);
   vec3 rock = vec3(0.15, 0.13, 0.11);
   vec3 snow = vec3(0.75, 0.78, 0.82);
-  vec3 land = mix(desert, steppe, smoothstep(-0.32, -0.12, moist));
+  vec3 land = mix(desert, steppe, smoothstep(-0.3, -0.14, moist));
   land = mix(land, grass, smoothstep(-0.02, 0.12, moist));
   land = mix(land, forest, smoothstep(0.12, 0.28, moist));
   land *= 1.0 + 0.3 * detail;
   land = mix(land, rock, smoothstep(0.22, 0.5, s.mountain));
-  land = mix(land, vec3(0.45, 0.38, 0.27), smoothstep(0.012, 0.0, e)); // beaches
+  land = mix(land, vec3(0.45, 0.38, 0.27), smoothstep(0.004, 0.0, e)); // beaches
   float snowLine = smoothstep(0.55, 0.72, s.mountain + 0.1 * detail);
   land = mix(land, snow, max(snowLine, s.cold));
 

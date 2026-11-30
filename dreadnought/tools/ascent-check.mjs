@@ -1,6 +1,6 @@
 // Flies scripted ascents through the public createSim() API and prints what happened.
 // Usage: node tools/ascent-check.mjs
-import { FLIGHT, ORBIT, PHASE, PLANET, SIM } from '../src/config.js';
+import { ATMOSPHERE, FLIGHT, ORBIT, PHASE, PLANET, SHIP, SIM } from '../src/config.js';
 import { orbitExtremes, specificEnergy } from '../src/sim/orbit.js';
 import { createSim } from '../src/sim/index.js';
 
@@ -40,16 +40,14 @@ function fly(sim, pilot, maxTime) {
   return log;
 }
 
-// A competent ascent: lift off on the dorsal thrusters, pitch over, bring in the main
-// engines, cut at the target apoapsis, coast, then circularise near apoapsis.
-// Ascent plan. The lead values cut the engines early to allow for the spool-down tail.
-if (process.env.MA) FLIGHT.mainAccel = +process.env.MA;
-const TARGET_APOAPSIS = +(process.env.AP ?? 60_000);
-const PITCH_START = +(process.env.P0 ?? 40) * deg;
-const PITCH_END = +(process.env.P1 ?? 5) * deg;
-const PITCH_END_ALT = +(process.env.PA ?? 30_000);
-const CUT_LEAD = +(process.env.CL ?? 0);
-const CIRC_LEAD = +(process.env.CC ?? -3_000);
+// Ascent plan for the competent pilot: lift off on the dorsal thrusters, pitch over, bring
+// in the main engines, cut short of the target apoapsis, coast, circularise near apoapsis.
+const TARGET_APOAPSIS = 55_000;
+const CUT_LEAD = 10_000; // the spool-down tail after the cut still raises apoapsis this much
+const PITCH_START = 55 * deg; // steep through the thick air...
+const PITCH_END = 0; // ...flattening to the horizon at PITCH_END_ALT
+const PITCH_END_ALT = 40_000;
+const CIRC_OVERSHOOT = 10; // m/s above circular speed, so periapsis ends at the burn point
 
 function competentPilot() {
   let stage = 'lift';
@@ -65,12 +63,11 @@ function competentPilot() {
     let pitch = 0;
     if (stage === 'lift') {
       lift = 1;
-      if (s.altitude > 60) (stage = 'pitch'), note('pitch over, main engines up');
+      if (s.altitude > SHIP.restHeight + 30) (stage = 'pitch'), note('pitch over, main engines up');
     } else if (stage === 'pitch' || stage === 'burn') {
       lift = 1;
       main = 1;
       stage = 'burn';
-      // Pitch program: steep through the thick air, flattening as the air thins.
       pitch = PITCH_START - Math.min(1, s.altitude / PITCH_END_ALT) * (PITCH_START - PITCH_END);
       if (s.apoapsis > TARGET_APOAPSIS - CUT_LEAD) (stage = 'coast'), note(`cut engines, apoapsis ${fmt(s.apoapsis / 1000, 1)} km`);
     } else if (stage === 'coast') {
@@ -78,7 +75,7 @@ function competentPilot() {
       const r = PLANET.radius + s.apoapsis;
       const burnTime = (Math.sqrt(PLANET.mu / r) - s.hSpeed * ((PLANET.radius + s.altitude) / r)) / FLIGHT.mainAccel;
       const timeToApoapsis = s.vSpeed / (PLANET.mu / r ** 2);
-      if (s.altitude > 45_000 && timeToApoapsis < burnTime / 2 + FLIGHT.mainSpool) (stage = 'circ'), note('circularisation burn');
+      if (s.altitude > ATMOSPHERE.height && timeToApoapsis < burnTime / 2 + FLIGHT.mainSpool) (stage = 'circ'), note('circularisation burn');
     } else if (stage === 'circ') {
       // Burn prograde, pitching so vertical thrust cancels gravity left over after
       // centrifugal lift, and damps the remaining climb or fall.
@@ -86,7 +83,10 @@ function competentPilot() {
       const r = PLANET.radius + s.altitude;
       const vertical = PLANET.mu / (r * r) - (s.hSpeed * s.hSpeed) / r - s.vSpeed * 0.1;
       pitch = Math.asin(Math.max(-0.35, Math.min(0.5, vertical / FLIGHT.mainAccel)));
-      if (s.periapsis > ORBIT.safePeriapsis - CIRC_LEAD) (stage = 'done'), note(`cut engines, pe ${fmt(s.periapsis / 1000, 1)} km`);
+      // Cut early: after the cut the spooling engines still add throttle * accel * spool.
+      const tail = s.mainThrottle * FLIGHT.mainAccel * FLIGHT.mainSpool;
+      const done = s.periapsis > ORBIT.safePeriapsis || s.speed > Math.sqrt(PLANET.mu / r) - tail + CIRC_OVERSHOOT;
+      if (done && s.altitude > ORBIT.safePeriapsis) (stage = 'done'), note(`cut engines, pe ${fmt(s.periapsis / 1000, 1)} km`);
     } else {
       return s.phase === PHASE.ORBIT && s.mainThrottle < 0.02 ? 'done' : undefined;
     }
@@ -117,7 +117,7 @@ function scenarioCompetent() {
 function scenarioCoast(sim) {
   console.log('\nCoast 10 minutes in orbit');
   const s = sim.state;
-  while (s.mainThrottle > 0 || s.liftThrottle > 0) sim.step({ main: 0, lift: 0, pitch: 0, cutAll: true }, SIM.step);
+  while ((s.mainThrottle > 0 || s.liftThrottle > 0) && !s.crashed) sim.step({ main: 0, lift: 0, pitch: 0, cutAll: true }, SIM.step);
   const e0 = specificEnergy(s.pos, s.vel);
   const before = orbitExtremes(s.pos, s.vel);
   let worst = 0;
@@ -180,6 +180,15 @@ function scenarioReset(sim) {
   check(sim.state === ref && ref.pos === pos && ref.landed && ref.phase === PHASE.PRELAUNCH && ref.t === 0, 'reset restores pad state in place');
 }
 
+function scenarioPad() {
+  console.log('\nOn the pad');
+  const sim = createSim();
+  for (let i = 0; i < 240; i++) sim.step({ main: 0, lift: 0, pitch: 1 }, SIM.step);
+  const s = sim.state;
+  check(s.landed && s.phase === PHASE.PRELAUNCH && Math.abs(s.gLoad - 1) < 1e-3 && s.pitch === 0, 'resting: landed, PRELAUNCH, 1 g, hull level');
+}
+
+scenarioPad();
 const orbitSim = scenarioCompetent();
 scenarioCoast(orbitSim);
 scenarioHover();
@@ -189,6 +198,10 @@ scenarioCareless('lift off, then full main without pitching', (s, c) => {
   c.lift = axisToward(s.altitude > 300 ? 0.75 : 1, s.liftCmd, 0.01);
   if (s.altitude > 300) c.main = 1;
 }, 300);
+scenarioCareless('climb on lift thrusters, cut everything at 800 m', (s, c) => {
+  if (s.altitude < 800 && s.vSpeed >= 0) c.lift = 1;
+  else c.cutAll = true;
+}, 120);
 scenarioCareless('pitched straight up, main engines full', (s, c) => {
   c.lift = 1;
   if (s.altitude > 300) (c.main = 1), (c.pitch = 1);

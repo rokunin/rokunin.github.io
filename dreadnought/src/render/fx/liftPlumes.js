@@ -15,6 +15,7 @@ const LAYERS = [
 export function createLiftPlumes(shipGroup) {
   const engines = SHIP.liftEngines;
   const set = createPlumeSet({
+    name: 'fx-lift-plumes',
     engines,
     exhaustDir: new THREE.Vector3(0, -1, 0),
     length: LENGTH_RADII,

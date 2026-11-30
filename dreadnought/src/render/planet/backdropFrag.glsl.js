@@ -26,13 +26,13 @@ vec3 plStars(vec3 d) {
   vec3 cell = floor(p);
   float h = plHash13(cell);
   vec3 col = vec3(0.0);
-  if (h > 0.962) {
+  if (h > 0.972) {
     vec3 jitter = vec3(plHash13(cell + 17.1), plHash13(cell + 43.7), plHash13(cell + 91.3));
     vec3 star = normalize(cell + 0.2 + 0.6 * jitter);
-    float ang = length(d - star) / max(uPlPixelAngle * 0.75, 1e-5);
-    float mag = pow((h - 0.962) / 0.038, 5.0);
+    float ang = length(d - star) / max(uPlPixelAngle * 0.6, 1e-5);
+    float mag = pow((h - 0.972) / 0.028, 8.0);
     vec3 tint = mix(vec3(1.0, 0.78, 0.6), vec3(0.75, 0.85, 1.0), jitter.x);
-    col = tint * (0.25 + 22.0 * mag) * exp(-ang * ang);
+    col = tint * (0.12 + 5.0 * mag) * exp(-ang * ang);
   }
   float band = exp(-pow(dot(d, PL_GALAXY_POLE) / 0.2, 2.0));
   col += vec3(0.018, 0.02, 0.028) * band * (0.4 + 0.8 * max(plFbm(d * 7.0, 4.0) + 0.3, 0.0));

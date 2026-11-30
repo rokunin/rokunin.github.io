@@ -5,11 +5,11 @@ import { ATMOSPHERE, PLANET } from '../../config.js';
 // come from JS in double precision, and sphere intersections use cancellation-free forms
 // (c = (h - hs)(2R + h + hs), roots via q and c/q) so the horizon stays exact at 3 m.
 
-export const RAYLEIGH_GAIN = 1.7; // a 400 km world has short horizons; denser blue keeps the haze
+export const RAYLEIGH_GAIN = 1.25; // a 400 km world has short horizons; denser blue keeps the haze
 export const MIE_SCALE_HEIGHT = 1200;
-export const MIE_BETA = 9e-6;
+export const MIE_BETA = 6e-6;
 const MIE_G = 0.78;
-const SKY_GAIN = 2.2; // stands in for the multiple scattering a single-scatter model lacks
+const SKY_GAIN = 2.0; // stands in for the multiple scattering a single-scatter model lacks
 export const SUN_IRRADIANCE = 3.2; // same intensity as the DirectionalLight in lighting.js
 
 const f = (v) => v.toFixed(1);

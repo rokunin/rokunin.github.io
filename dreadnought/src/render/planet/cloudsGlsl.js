@@ -9,7 +9,7 @@ float plCloudCoverage(vec3 n, float footprint) {
   float weather = plFbm(n * 3.2 + vec3(4.1, 1.7, 8.3), 3.0);
   float cells = plFbm(n * 48.0 + vec3(1.3, 6.1, 2.9), plOctaves(8300.0, footprint, 5.0));
   float cov = cells + 0.75 * weather - PL_CLOUD_CLEAR;
-  return smoothstep(0.0, 0.22, cov);
+  return smoothstep(0.0, 0.14, cov);
 }
 
 // Radiance of the cloud layer at unit position n, seen along viewDir with opacity alpha.

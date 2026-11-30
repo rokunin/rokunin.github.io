@@ -156,16 +156,16 @@ function centroid2(points) {
   return [z / points.length, y / points.length];
 }
 
-// Lofts a closed cross-section along +X. `profile(station)` returns [z, y] points in loop
-// order; each edge is cut into plates about `plate` metres wide with their own tint.
+// Lofts a closed cross-section along +X. `profile(station)` returns [z, y] points running
+// clockwise when seen from the bow (z right, y up), so every quad's winding faces outward
+// even across concave notches. Each edge is cut into plates about `plate` metres wide with
+// their own tint; `shade(edge)` darkens whole edges such as trench walls.
 export function loft(builder, stations, profile, options = {}) {
-  const { step = 40, plate = 40, skipEdge = null, capStart = true, capEnd = true, tint = () => plateTint() } = options;
+  const { step = 40, plate = 40, skipEdge = null, capStart = true, capEnd = true, shade = () => 1 } = options;
   const sections = sampleXs(stations, step).map((x) => ({ x, pts: profile(stationAt(stations, x)) }));
   for (let s = 0; s < sections.length - 1; s++) {
     const A = sections[s];
     const B = sections[s + 1];
-    const c = centroid2([...A.pts, ...B.pts]);
-    const inside = [(A.x + B.x) / 2, c[1], c[0]];
     const n = A.pts.length;
     for (let i = 0; i < n; i++) {
       if (skipEdge?.(i, A.x, B.x)) continue;
@@ -180,22 +180,22 @@ export function loft(builder, stations, profile, options = {}) {
           to3(A.x, lerp2(A.pts[i], A.pts[j], t1)),
           to3(B.x, lerp2(B.pts[i], B.pts[j], t1)),
           to3(B.x, lerp2(B.pts[i], B.pts[j], t0)),
-          inside,
-          tint(),
+          null,
+          plateTint(shade(i)),
         );
       }
     }
   }
-  if (capStart) capSection(builder, sections[0], 1, tint);
-  if (capEnd) capSection(builder, sections[sections.length - 1], -1, tint);
+  if (capStart) capSection(builder, sections[0], 1);
+  if (capEnd) capSection(builder, sections[sections.length - 1], -1);
 }
 
 // Closes a loft end with a fan; `inward` is the x direction pointing into the solid.
-function capSection(builder, { x, pts }, inward, tint) {
+function capSection(builder, { x, pts }, inward) {
   const c = centroid2(pts);
   const centre = to3(x, c);
   const inside = [x + inward, c[1], c[0]];
-  const t = tint();
+  const t = plateTint();
   pts.forEach((p, i) => builder.tri(centre, to3(x, p), to3(x, pts[(i + 1) % pts.length]), inside, t));
 }
 

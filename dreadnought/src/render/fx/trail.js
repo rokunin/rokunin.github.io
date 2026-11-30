@@ -19,7 +19,7 @@ export function createTrail(scene) {
   const root = new THREE.Group();
   root.name = 'fx-trail-root';
   scene.add(root);
-  const pool = createParticlePool({ capacity: CAPACITY, parent: root, renderOrder: 1 });
+  const pool = createParticlePool({ name: 'fx-trail', capacity: CAPACITY, parent: root, renderOrder: 1 });
   pool.uniforms.uGlowRadius.value = 500;
   const last = { x: 0, y: 0 }; // last emission point, sim coordinates relative to the anchor
   let hasLast = false;

@@ -11,6 +11,7 @@ const LAYERS = [
 // Main engine plumes, attached to the ship group, exhausting toward ship -X.
 export function createMainPlumes(shipGroup) {
   const set = createPlumeSet({
+    name: 'fx-main-plumes',
     engines: SHIP.mainEngines,
     exhaustDir: new THREE.Vector3(-1, 0, 0),
     length: LENGTH_RADII,

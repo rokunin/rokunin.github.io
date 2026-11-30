@@ -35,7 +35,8 @@ export function createPlanetUniforms(sunDir) {
     uPlCamUp: { value: new THREE.Vector3(0, 1, 0) },
     uPlPixelAngle: { value: 0.001 },
     uPlSunTPadInv: { value: padTransmittanceInverse(sunDir) },
-    uPlPatchFade: { value: 1 },
+    uPlPatchRadius: { value: 40000 }, // rim of the terrain patch, metres from the pad
+    uPlPatchFade: { value: 1 }, // shrinks the patch toward the pad as the camera climbs away
     uPlTime: { value: 0 },
   };
 }

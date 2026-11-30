@@ -6,8 +6,9 @@ const NO_GROUND = 1e5;
 // One family of exhaust plumes (every nozzle of one engine bank) drawn as two instanced
 // layers: a wide turbulent envelope and a tight white-hot core. Two draw calls per bank.
 // engines: [{ pos: [x, y, z], radius }], exhaustDir: ship-frame unit vector.
-export function createPlumeSet({ engines, exhaustDir, length, layers }) {
+export function createPlumeSet({ name, engines, exhaustDir, length, layers }) {
   const group = new THREE.Group();
+  group.name = name;
   const geometry = createPlumeGeometry();
   const ground = new THREE.InstancedBufferAttribute(new Float32Array(engines.length).fill(NO_GROUND), 1);
   ground.setUsage(THREE.DynamicDrawUsage);

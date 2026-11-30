@@ -12,7 +12,7 @@ import { HEAT_RAMP_GLSL, NOISE_GLSL } from './noiseGlsl.js';
 
 const FLOATS = 4;
 
-export function createParticlePool({ capacity, parent, renderOrder = 1 }) {
+export function createParticlePool({ name, capacity, parent, renderOrder = 1 }) {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -29,6 +29,7 @@ export function createParticlePool({ capacity, parent, renderOrder = 1 }) {
 
   const material = createParticleMaterial();
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
   mesh.frustumCulled = false;
   mesh.renderOrder = renderOrder;
   parent.add(mesh);
@@ -82,7 +83,7 @@ function createParticleMaterial() {
       uGlowPos: { value: new THREE.Vector3() }, // pool-local centre of the fire light
       uGlow: { value: 0 },
       uGlowRadius: { value: 600 },
-      uAlbedo: { value: new THREE.Color(0.34, 0.3, 0.26) },
+      uAlbedo: { value: new THREE.Color(0.36, 0.33, 0.3) },
       uFade: { value: 1 }, // global opacity multiplier
     },
     vertexShader: VERTEX,
@@ -162,7 +163,7 @@ void main() {
   float smokeA = mask * vAlpha * uFade;
 
   float fire = smoothstep(0.08, 0.7, vHeat);
-  vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 3.0 * vHeat * vHeat);
+  vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 2.0 * vHeat * vHeat);
   float fireA = mask * mask * fire * vAlpha * uFade;
   smokeA *= 1.0 - 0.85 * fire;
   gl_FragColor = vec4(lit * smokeA + fireCol * fireA, smokeA);
