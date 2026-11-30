@@ -83,8 +83,9 @@ function createParticleMaterial() {
       uGlowPos: { value: new THREE.Vector3() }, // pool-local centre of the fire light
       uGlow: { value: 0 },
       uGlowRadius: { value: 600 },
-      uAlbedo: { value: new THREE.Color(0.36, 0.33, 0.3) },
+      uAlbedo: { value: new THREE.Color(0.3, 0.27, 0.24) },
       uFade: { value: 1 }, // global opacity multiplier
+      uGround: { value: 0 }, // 1: the pool's local y = 0 is the ground; puffs sit on it softly
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -102,10 +103,10 @@ const VERTEX = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec4 aStart, aVel, aShape, aLook;
-uniform float uTime, uGlowRadius, uGlow;
+uniform float uTime, uGlowRadius, uGlow, uGround;
 uniform vec3 uGlowPos;
 varying vec2 vUv;
-varying float vHeat, vAlpha, vSeed, vAge, vGlow;
+varying float vHeat, vAlpha, vSeed, vAge, vGlow, vHeight, vSize;
 
 void main() {
   float age = uTime - aStart.w;
@@ -116,15 +117,20 @@ void main() {
   vec3 p = aStart.xyz + aVel.xyz * tau * (1.0 - exp(-age / tau));
   p.y += aShape.w * age * age / (age + 10.0);
   float size = mix(aShape.x, aShape.y, sqrt(u));
+  p.y = mix(p.y, max(p.y, size * 0.35), uGround); // keep ground puffs mostly above the surface
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   float spin = aLook.w + age * 0.04 * (fract(aLook.w) - 0.5);
   mat2 rot = mat2(cos(spin), sin(spin), -sin(spin), cos(spin));
-  mv.xy += rot * position.xy * size;
+  vec2 corner = rot * position.xy * size;
+  mv.xy += corner;
+  // Height of this corner above the pool's ground plane (view → local is the transpose).
+  vHeight = p.y + (transpose(mat3(modelViewMatrix)) * vec3(corner, 0.0)).y;
+  vSize = size;
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 
-  vUv = position.xy;
+  vUv = rot * position.xy; // view-aligned, so +y is screen up
   vSeed = aLook.w;
   vAge = age;
   vHeat = aLook.x * exp(-age / max(aLook.y, 0.01));
@@ -141,9 +147,9 @@ const FRAGMENT = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uSunView, uSunColor, uAmbient, uAlbedo;
-uniform float uFade;
+uniform float uFade, uGround;
 varying vec2 vUv;
-varying float vHeat, vAlpha, vSeed, vAge, vGlow;
+varying float vHeat, vAlpha, vSeed, vAge, vGlow, vHeight, vSize;
 ${NOISE_GLSL}
 ${HEAT_RAMP_GLSL}
 
@@ -157,14 +163,16 @@ void main() {
 
   // Puff shading: treat the sprite as a lumpy sphere lit by the sun, warm from the fire.
   vec3 nrm = normalize(vec3(vUv + (n - 0.5) * 0.8, sqrt(max(0.0, 1.0 - r * r)) + 0.2));
-  float sun = clamp(dot(nrm, uSunView) * 0.7 + 0.3, 0.0, 1.0) * (0.55 + 0.9 * n);
-  vec3 lit = uAlbedo * (uAmbient * (0.6 + 0.4 * n) + uSunColor * sun);
-  lit += vec3(1.0, 0.38, 0.1) * vGlow * (0.5 + n);
-  float smokeA = mask * vAlpha * uFade;
+  float selfShadow = 0.35 + 0.65 * smoothstep(-1.0, 0.8, vUv.y + (n - 0.5) * 1.2);
+  float sun = clamp(dot(nrm, uSunView) * 0.7 + 0.3, 0.0, 1.0) * (0.55 + 0.9 * n) * selfShadow;
+  vec3 lit = uAlbedo * (uAmbient * (0.5 + 0.5 * selfShadow) + uSunColor * sun);
+  lit += vec3(1.0, 0.36, 0.09) * vGlow * (0.4 + n) * (1.1 - 0.5 * vUv.y); // fire light from below
+  float groundFade = mix(1.0, smoothstep(0.0, max(15.0, vSize * 0.35), vHeight), uGround);
+  float smokeA = mask * vAlpha * uFade * groundFade;
 
   float fire = smoothstep(0.08, 0.7, vHeat);
   vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 2.0 * vHeat * vHeat);
-  float fireA = mask * mask * fire * vAlpha * uFade;
+  float fireA = mask * mask * fire * vAlpha * uFade * groundFade;
   smokeA *= 1.0 - 0.85 * fire;
   gl_FragColor = vec4(lit * smokeA + fireCol * fireA, smokeA);
 }

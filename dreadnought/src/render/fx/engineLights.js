@@ -3,13 +3,13 @@ import { SHIP } from '../../config.js';
 
 // Flickering warm point lights from the exhaust: under the keel for the lift thrusters,
 // behind the stern for the main engines. Physical units (candela, inverse-square decay),
-// sized for a 1.6 km hull: at 300 m a full-throttle keel light gives a few lux, about the
-// sun's strength in this renderer. The lights always exist (intensity 0 when idle) so the
+// sized for a 1.6 km hull: a keel light gives roughly the sun's strength (3 lux here) at
+// about 100 m and a fiery wash out to several hundred metres. The lights always exist (intensity 0 when idle) so the
 // scene's light count, and therefore every lit shader, never changes.
-const KEEL_INTENSITY = 8e4; // candela per keel light at full lift throttle
-const STERN_INTENSITY = 4e5; // candela at full main throttle
+const KEEL_INTENSITY = 3.5e4; // candela per keel light at full lift throttle
+const STERN_INTENSITY = 1.2e5; // candela at full main throttle
 const RANGE = 9000;
-const KEEL_DROP = 35; // metres below the keel (lift nozzles start 55 m above the pad)
+const KEEL_DROP = 25; // metres below the keel (lift nozzles start 55 m above the pad)
 const FIRE_COLOR = new THREE.Color(1.0, 0.55, 0.25);
 
 const KEEL_SPOTS = [
@@ -17,7 +17,7 @@ const KEEL_SPOTS = [
   [-60, SHIP.keelY - KEEL_DROP, 0],
   [330, SHIP.keelY - KEEL_DROP, 0],
 ];
-const STERN_SPOT = [-800 - 260, 0, 0];
+const STERN_SPOT = [-800 - 420, 30, 0]; // inside the plume, clear of the pad
 
 export function createEngineLights(shipGroup) {
   const make = (pos) => {

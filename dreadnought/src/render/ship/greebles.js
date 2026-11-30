@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHIP } from '../../config.js';
 import { HULL_EDGE, HULL_STATIONS, deckHeightAt, engineBlockHalfAt, engineBlockTopAt, hullProfile } from './hull.js';
 import { MeshBuilder, block, createRandom, plateTint, stationAt, surfacePoint } from './shapes.js';
+import { SPONSONS, sponsonMount } from './sponsons.js';
 import { CITADEL, citadelBaseAt, spineBaseAt, spineTopAt } from './superstructure.js';
 
 // Small-scale detail that sells the size: turrets, deck clutter, masts and dishes,
@@ -11,10 +12,13 @@ import { CITADEL, citadelBaseAt, spineBaseAt, spineTopAt } from './superstructur
 const D = SHIP.deckY;
 const K = SHIP.keelY;
 const TOP = SHIP.towerTopY;
-const SPINE_TURRETS = [-205, -60, 85, 230];
-const BROADSIDE_X = [-170, -20, 130, 280];
-const LANCE = { from: 470, to: 772, y: -5, radius: 14, coilFrom: 600, coilStep: 34 };
-export const DOCKING_BAYS = [-330, -175, -20].map((x) => ({ x, length: 74 }));
+const SPINE_TURRETS = [-205, -65, 75, 205];
+const LANCE = { from: 300, to: 772, y: -5, radius: 15, coilFrom: 380, coilStep: 32 };
+export const DOCKING_BAYS = [-460, -180, 60].map((x) => ({ x, length: 74 }));
+// Bulkhead frames: raised ribs on the flanks every `pitch` metres, `width` wide.
+export const HULL_FRAMES = { origin: 30, pitch: 130, width: 9, depth: 2.5, from: -740, to: 700 };
+export const isFrame = (x) => (((x - HULL_FRAMES.origin) % HULL_FRAMES.pitch) + HULL_FRAMES.pitch) % HULL_FRAMES.pitch < HULL_FRAMES.width;
+const RIB_EDGES = [HULL_EDGE.flank, HULL_EDGE.upperBelt, HULL_EDGE.belt];
 const CLUTTER_COUNT = 1300;
 const KEEL_CLUTTER_COUNT = 260;
 
@@ -36,20 +40,15 @@ function turretMatrix(x, y, z, yaw, scale) {
   return m.setPosition(x, y, z);
 }
 
-// Main battery along the spine, broadside turrets on pedestals at the deck edge, and a
+// Main battery along the spine, broadside turrets on the sponsons, and a
 // spray of point-defence mounts along the deck edges and citadel shoulders.
-function buildTurrets(materials, detail) {
+function buildTurrets(materials) {
   const geometry = turretGeometry();
   const main = [];
   for (const x of SPINE_TURRETS) main.push(turretMatrix(x, spineTopAt(x) - 1, 0, 0, 1));
-  for (const x of BROADSIDE_X) {
-    const s = stationAt(HULL_STATIONS, x);
-    const edgeZ = s.cw * 0.7 - 2;
-    const y = hullProfile(s)[1][1] + 1;
-    for (const side of [1, -1]) {
-      block(detail, x, y - 14, side * edgeZ, 24, 14, 24, 0.9, plateTint(0.9));
-      main.push(turretMatrix(x, y, side * edgeZ, side * 0.5, 0.55));
-    }
+  for (const { x } of SPONSONS) {
+    const mount = sponsonMount(x);
+    for (const side of [1, -1]) main.push(turretMatrix(mount.x, mount.y, side * mount.z, -side * 0.9, 0.55));
   }
   const pd = [];
   for (let x = -560; x < 440; x += 52) {
@@ -78,8 +77,8 @@ function clutterBase(x, z) {
   if (az < s.g + 4 || az > s.g + (s.cw - s.g) * 0.7 - 4) return null;
   if (x < -600 && az < engineBlockHalfAt(x) * 0.76) return engineBlockTopAt(x);
   if (az < citadelBaseAt(x) + 4) return null;
-  if (x < 470 && az < spineBaseAt(x) + 4) return null;
-  if (x > -240 && x < 420 && az > spineBaseAt(x) + 6) return null; // armour slabs carry their own
+  if (x < 330 && az < spineBaseAt(x) + 4) return null;
+  if (x > -240 && x < 300 && az > spineBaseAt(x) + 6) return null; // armour slabs carry their own
   return deckHeightAt(x, z);
 }
 
@@ -110,7 +109,7 @@ function addKeelClutter(detail, rand) {
     const x = -740 + rand() * 1220;
     const s = stationAt(HULL_STATIONS, x);
     const z = (rand() - 0.5) * 2 * (s.kw - 10);
-    if (Math.abs(z) < 30) continue;
+    if (Math.abs(z) < Math.max(30, s.g + 10)) continue;
     if (SHIP.liftEngines.some(({ pos, radius }) => Math.hypot(pos[0] - x, pos[2] - z) < radius * 1.8 + 14)) continue;
     const h = 1 + rand() * rand() * 7;
     block(detail, x, K - h, z, 3 + rand() * 14, h + 0.5, 3 + rand() * 9, 1.2, plateTint(0.85), true);
@@ -123,7 +122,7 @@ function addMasts(dark, rand) {
   const sites = [];
   for (let i = 0; i < 9; i++) sites.push([-640 + rand() * 150, (rand() - 0.5) * 160, TOP - 2 - rand() * 18]);
   sites.push([-566, -258, TOP], [-578, -252, TOP - 6], [-552, -262, TOP - 3]);
-  for (const x of [-120, 20, 160, 310]) sites.push([x, 0, spineTopAt(x) + 14 + rand() * 10]);
+  for (const x of [-135, 5, 140]) sites.push([x, 0, spineTopAt(x) + 14 + rand() * 10]);
   for (const [x, z, top] of sites) {
     const base = Math.max(stationAt(CITADEL, x).topY, x < -255 ? 0 : spineTopAt(x)) - 2;
     const foot = Math.abs(z) > 200 ? top - 26 : base;
@@ -145,11 +144,39 @@ function buildLance(hull) {
   hull.addGeometry(barrel, null, plateTint(0.8));
   const coils = [];
   for (let x = coilFrom; x < to - 10; x += coilStep) {
-    coils.push(new THREE.TorusGeometry(radius * 1.08, 1.4, 4, 16).rotateY(Math.PI / 2).translate(x, y, 0));
+    coils.push(new THREE.TorusGeometry(radius * 1.04, 1.0, 4, 16).rotateY(Math.PI / 2).translate(x, y, 0));
   }
-  coils.push(new THREE.CircleGeometry(radius * 0.6, 12).rotateY(Math.PI / 2).translate(to + 0.2, y, 0));
-  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.8, 2.6) });
+  coils.push(new THREE.CircleGeometry(radius * 0.35, 12).rotateY(Math.PI / 2).translate(to + 0.2, y, 0));
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.12, 0.35, 1.3) });
   return new THREE.Mesh(mergeGeometries(coils), glow);
+}
+
+// Raised bulkhead ribs across the flank faces: the rhythm that gives the side its scale.
+function addFlankRibs(hull) {
+  const { origin, pitch, width, depth, from, to } = HULL_FRAMES;
+  const first = origin + Math.ceil((from - origin) / pitch) * pitch;
+  for (let x0 = first; x0 < to; x0 += pitch) {
+    const x1 = x0 + width;
+    if (DOCKING_BAYS.some((b) => Math.abs(x0 - b.x) < b.length)) continue;
+    for (const edge of RIB_EDGES) {
+      const a = [surfacePoint(HULL_STATIONS, hullProfile, x0, edge, 0), surfacePoint(HULL_STATIONS, hullProfile, x0, edge, 1)];
+      const b = [surfacePoint(HULL_STATIONS, hullProfile, x1, edge, 0), surfacePoint(HULL_STATIONS, hullProfile, x1, edge, 1)];
+      const dz = a[1].z - a[0].z;
+      const dy = a[1].y - a[0].y;
+      const len = Math.hypot(dz, dy);
+      const [nz, ny] = [-dy / len, dz / len]; // outward, since profiles run clockwise
+      const out = (p, k) => [p.x, p.y + ny * k, p.z + nz * k];
+      const inner = [out(a[0], -0.5), out(a[1], -0.5), out(b[1], -0.5), out(b[0], -0.5)];
+      const outer = [out(a[0], depth), out(a[1], depth), out(b[1], depth), out(b[0], depth)];
+      const mid = out(a[0].clone().lerp(b[1], 0.5), -6);
+      const tint = plateTint(0.95);
+      hull.quad(outer[0], outer[1], outer[2], outer[3], mid, tint);
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        hull.quad(inner[i], inner[j], outer[j], outer[i], mid, tint);
+      }
+    }
+  }
 }
 
 // Docking bays: dark recesses in the starboard and port armour belt.
@@ -169,11 +196,13 @@ export function buildGreebles(materials) {
   const hull = new MeshBuilder();
   const dark = new MeshBuilder();
   const detail = new MeshBuilder();
-  const meshes = buildTurrets(materials, detail);
+  const meshes = buildTurrets(materials);
   addDeckClutter(detail, rand);
   addKeelClutter(detail, rand);
   addMasts(dark, rand);
   addDockingBays(dark);
+  addFlankRibs(hull);
+  hull.mirrorZ();
   meshes.push(buildLance(hull));
   return { hull: [hull.toGeometry()], dark: [dark.toGeometry()], detail: [detail.toGeometry()], meshes };
 }

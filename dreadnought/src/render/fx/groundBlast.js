@@ -5,7 +5,7 @@ import { createParticlePool } from './particles.js';
 // frame, so the clouds stay put (and keep rolling) after the ship has climbed away.
 const CAPACITY = 14000;
 const MAX_SPAWN_PER_FRAME = 450;
-const RATE = { flame: 34, dust: 24, billow: 6 }; // per second per engine at full strength
+const RATE = { flame: 22, dust: 24, billow: 6 }; // per second per engine at full strength
 const BURST = { flame: 110, dust: 70 }; // per engine on ignition
 const GLOW_RADIUS = 750;
 const GLOW_GAIN = 0.9; // fire light on the smoke at full thrust
@@ -19,6 +19,7 @@ const dustSpec = { life: 0, size0: 0, size1: 0, tau: 0, rise: 0, heat: 0.4, cool
 export function createGroundBlast(pad) {
   const pool = createParticlePool({ name: 'fx-ground-blast', capacity: CAPACITY, parent: pad.root, renderOrder: 1 });
   pool.uniforms.uGlowRadius.value = GLOW_RADIUS;
+  pool.uniforms.uGround.value = 1;
   const carry = new Float32Array(3); // fractional emission carried between frames per kind
   const glowPos = new THREE.Vector3();
   let glow = 0;
@@ -33,8 +34,8 @@ export function createGroundBlast(pad) {
     const r0 = impact.radius * rand(0.3, 1.6);
     const speed = rand(80, 170) * speedScale;
     flameSpec.life = rand(2.2, 4.5);
-    flameSpec.size0 = rand(18, 34);
-    flameSpec.size1 = rand(90, 170);
+    flameSpec.size0 = rand(22, 40);
+    flameSpec.size1 = rand(110, 200);
     flameSpec.cool = rand(1.0, 2.0);
     const p = impact.point;
     pool.spawn(p.x + c * r0, rand(8, 20), p.z + s * r0, c * speed, rand(2, 12), s * speed, flameSpec, time);
@@ -48,16 +49,16 @@ export function createGroundBlast(pad) {
     const c = Math.cos(a);
     const s = Math.sin(a);
     const r0 = billow ? rand(120, 320) : rand(10, 50);
-    const speed = (billow ? rand(25, 60) : rand(60, 140)) * speedScale;
+    const speed = (billow ? rand(30, 70) : rand(70, 160)) * speedScale;
     dustSpec.life = rand(30, 55);
-    dustSpec.size0 = billow ? rand(50, 80) : rand(25, 45);
-    dustSpec.size1 = billow ? rand(220, 340) : rand(150, 300);
+    dustSpec.size0 = billow ? rand(40, 60) : rand(20, 35);
+    dustSpec.size1 = billow ? rand(150, 240) : rand(90, 190);
     dustSpec.tau = rand(7, 12);
-    dustSpec.rise = billow ? rand(4, 8) : rand(0.8, 3);
+    dustSpec.rise = billow ? rand(2, 4) : rand(0.5, 2);
     dustSpec.heat = billow ? 0.15 : 0.22;
-    const vy = billow ? rand(10, 25) : rand(3, 14);
+    const vy = billow ? rand(5, 14) : rand(2, 9);
     const p = impact.point;
-    pool.spawn(p.x + c * r0, rand(10, 30), p.z + s * r0, c * speed, vy, s * speed, dustSpec, time);
+    pool.spawn(p.x + c * r0, rand(5, 20), p.z + s * r0, c * speed, vy, s * speed, dustSpec, time);
   }
 
   function emit(impact, kind, count, time) {

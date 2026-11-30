@@ -10,41 +10,53 @@ const K = SHIP.keelY;
 const D = SHIP.deckY;
 export const STERN_FACE_X = -770; // armoured stern bulkhead; the main bells stand proud of it to x = -800
 export const KEEL_FLAT_END = 500; // forward of this the keel rakes up into the prongs
-const KEEL_STRAKE = { from: -720, to: 470, depth: 10, halfWidth: 22 };
-const ENGINE_SHELF_TOP = D + 46;
+export const FORK_APEX_X = 300; // the bow splits into twin prongs forward of this
+const KEEL_STRAKE = { from: -720, to: FORK_APEX_X - 10, depth: 10, halfWidth: 22 };
+const RIB_TOP = D + 40;
+const COLLAR = { depth: 16, radius: 1.22, segments: 16 }; // armoured housing round each main bell
 
 // Hull stations, stern to bow. cw: half-beam at the armour belt, kw: keel half-width,
-// ky: keel height, dy: deck-edge height, crown: centreline deck height, g: half-gap of the fork.
-const st = (x, cw, kw, ky, dy, crown, g) => ({ x, cw, kw, ky, dy, crown, g });
+// ky: keel height, dy: deck-edge height, crown: centreline deck height, g: half-gap of the
+// fork, tr: depth of the flank trench.
+const st = (x, cw, kw, ky, dy, crown, g, tr) => ({ x, cw, kw, ky, dy, crown, g, tr });
 export const HULL_STATIONS = [
-  st(STERN_FACE_X, 398, 300, K, D - 2, D + 6, 0),
-  st(-640, SHIP.halfBeamStern, 292, K, D, D + 8, 0),
-  st(-420, 405, 268, K, D, D + 8, 0),
-  st(-150, 350, 232, K, D, D + 6, 0),
-  st(150, 272, 176, K, D - 5, D + 2, 0),
-  st(380, 200, 130, K, D - 12, D - 5, 0),
-  st(KEEL_FLAT_END, 166, 112, K, D - 18, D - 12, 0),
-  st(560, 150, 100, K + 6, D - 22, D - 16, 10),
-  st(680, 112, 80, K + 20, D - 32, D - 28, 28),
-  st(SHIP.length / 2, SHIP.halfBeamBow, 48, K + 42, D - 50, D - 46, 34),
+  st(STERN_FACE_X, 398, 300, K, D - 2, D + 6, 0, 12),
+  st(-640, SHIP.halfBeamStern, 292, K, D, D + 8, 0, 12),
+  st(-420, 405, 268, K, D, D + 8, 0, 12),
+  st(-150, 350, 232, K, D, D + 6, 0, 11),
+  st(150, 282, 186, K, D - 5, D + 2, 0, 10),
+  st(FORK_APEX_X, 252, 162, K, D - 10, D - 4, 0, 9),
+  st(400, 228, 142, K, D - 13, D - 8, 22, 8),
+  st(KEEL_FLAT_END, 202, 126, K, D - 18, D - 13, 38, 7),
+  st(560, 186, 116, K + 6, D - 22, D - 17, 42, 6),
+  st(680, 150, 100, K + 20, D - 32, D - 28, 46, 5),
+  st(760, 112, 84, K + 36, D - 46, D - 42, 46, 3),
+  st(SHIP.length / 2, SHIP.halfBeamBow, 54, K + 56, D - 64, D - 60, 40, 1),
 ];
 
-// Starboard half cross-section, [z, y] points. Edges: 0 deck, 1 deck-edge slope,
-// 2 upper flank, 3 armour belt, 4 lower flank, 5 keel, 6 inner wall (fork only).
+// Starboard half cross-section, [z, y] points running clockwise seen from the bow: deck,
+// sloped deck edge, upper flank, upper belt, a recessed trench, the main belt, lower flank,
+// keel and (where the bow forks) the inner wall.
 export function hullProfile(s) {
   const span = s.dy - s.ky;
   const w = (f) => s.g + (s.cw - s.g) * f;
+  const y = (f) => s.ky + span * f;
   return [
     [s.g, s.crown],
     [w(0.7), s.dy],
-    [w(0.9), s.ky + span * 0.8],
-    [s.cw, s.ky + span * 0.56],
-    [s.cw, s.ky + span * 0.34],
+    [w(0.9), y(0.8)],
+    [s.cw, y(0.64)],
+    [s.cw, y(0.56)],
+    [s.cw - s.tr, y(0.54)],
+    [s.cw - s.tr, y(0.45)],
+    [s.cw - 2, y(0.43)],
+    [s.cw - 2, y(0.3)],
     [s.kw, s.ky],
     [s.g, s.ky],
   ];
 }
-export const HULL_EDGE = { deck: 0, slope: 1, flank: 2, belt: 3, lower: 4, keel: 5 };
+export const HULL_EDGE = { deck: 0, slope: 1, flank: 2, upperBelt: 3, trenchRoof: 4, trench: 5, trenchFloor: 6, belt: 7, lower: 8, keel: 9, inner: 10 };
+const TRENCH_EDGES = new Set([HULL_EDGE.trenchRoof, HULL_EDGE.trench, HULL_EDGE.trenchFloor]);
 
 // Deck height at (x, z), following the crowned deck out to the deck edge.
 export function deckHeightAt(x, z) {
@@ -81,10 +93,11 @@ function addHullLoft(half) {
     plate: 30,
     capStart: false, // hidden inside the engine block's stern face
     capEnd: true,
+    shade: (i) => (TRENCH_EDGES.has(i) ? 0.45 : i === HULL_EDGE.keel ? 0.8 : 1),
     // The keel plate replaces the flat keel; the inner wall only exists where the bow forks.
     skipEdge: (i, x0, x1) =>
       (i === HULL_EDGE.keel && x1 <= KEEL_FLAT_END) ||
-      (i === 6 && stationAt(HULL_STATIONS, x0).g === 0 && stationAt(HULL_STATIONS, x1).g === 0),
+      (i === HULL_EDGE.inner && stationAt(HULL_STATIONS, x0).g === 0 && stationAt(HULL_STATIONS, x1).g === 0),
   });
 }
 
@@ -98,12 +111,17 @@ function circlePath(cx, cz, r, path) {
   return path;
 }
 
-// Flat keel at exactly keelY, with a round opening for every lift-engine port.
+// Flat keel at exactly keelY, notched by the fork and pierced by every lift-engine port.
 function addKeelPlate(full) {
   const flat = HULL_STATIONS.filter((s) => s.x <= KEEL_FLAT_END);
-  const shape = new THREE.Shape();
-  flat.forEach((s, i) => (i ? shape.lineTo(s.x, s.kw) : shape.moveTo(s.x, s.kw)));
-  [...flat].reverse().forEach((s) => shape.lineTo(s.x, -s.kw));
+  const forked = flat.filter((s) => s.x >= FORK_APEX_X);
+  const outline = [
+    ...flat.map((s) => [s.x, s.kw]),
+    ...[...forked].reverse().map((s) => [s.x, s.g]),
+    ...forked.slice(1).map((s) => [s.x, -s.g]),
+    ...[...flat].reverse().map((s) => [s.x, -s.kw]),
+  ];
+  const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, z)));
   for (const { pos, radius } of SHIP.liftEngines) shape.holes.push(circlePath(pos[0], pos[2], radius, new THREE.Path()));
   const toKeel = new THREE.Matrix4().makeTranslation(0, K, 0).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
   full.addGeometry(new THREE.ShapeGeometry(shape), toKeel, plateTint(0.82, 0));
@@ -119,19 +137,23 @@ function addKeelStrake(full) {
   }
 }
 
-// Armoured ribs and shelves around the bells, giving the stern face its recessed engine bay.
+// Armoured ribs between the bells and a heavy collar round each one, so the engines sit
+// in a deep, framed bay instead of on a flat wall.
 function addSternFrame(full) {
-  const depth = -800 - STERN_FACE_X;
-  const cx = STERN_FACE_X + depth / 2;
-  const sx = Math.abs(depth);
-  const ribH = ENGINE_SHELF_TOP - (K - 4);
+  const depth = STERN_FACE_X + 800;
+  const cx = STERN_FACE_X - depth / 2;
   for (const z of [96, 246, 394]) {
-    for (const side of [1, -1]) block(full, cx, K - 4, z * side, sx, ribH, z > 300 ? 22 : 14, 1, plateTint(0.9));
+    for (const side of [1, -1]) block(full, cx, K - 4, z * side, depth, RIB_TOP - K + 4, z > 300 ? 22 : 14, 0.75, plateTint(0.9));
   }
-  block(full, cx - 2, ENGINE_SHELF_TOP - 16, 0, sx + 4, 18, 820, 1, plateTint(0.9), true);
-  for (const side of [1, -1]) {
-    block(full, cx, K - 4, 171 * side, sx, 12, 136, 1, plateTint(0.9), true);
-    block(full, cx, K - 4, 320 * side, sx, 12, 132, 1, plateTint(0.9), true);
+  const toStern = new THREE.Matrix4().makeRotationZ(Math.PI / 2); // cylinder axis +Y → -X
+  const faceAft = new THREE.Matrix4().makeRotationY(-Math.PI / 2);
+  for (const { pos, radius } of SHIP.mainEngines) {
+    const r = radius * COLLAR.radius;
+    const x = STERN_FACE_X - COLLAR.depth / 2;
+    const shell = new THREE.CylinderGeometry(r, r * 1.06, COLLAR.depth, COLLAR.segments, 1, true);
+    full.addGeometry(shell, new THREE.Matrix4().makeTranslation(x, pos[1], pos[2]).multiply(toStern), plateTint(0.85));
+    const lip = new THREE.RingGeometry(radius * 0.88, r, COLLAR.segments);
+    full.addGeometry(lip, new THREE.Matrix4().makeTranslation(STERN_FACE_X - COLLAR.depth, pos[1], pos[2]).multiply(faceAft), plateTint(0.75));
   }
 }
 
@@ -140,9 +162,8 @@ export function buildHull() {
   addHullLoft(half);
   loft(half, ENGINE_BLOCK, engineBlockProfile, { step: 30, plate: 34, skipEdge: (i) => i === 5 });
   half.mirrorZ();
-  const full = half;
-  addKeelPlate(full);
-  addKeelStrake(full);
-  addSternFrame(full);
-  return { hull: [full.toGeometry()] };
+  addKeelPlate(half);
+  addKeelStrake(half);
+  addSternFrame(half);
+  return { hull: [half.toGeometry()] };
 }

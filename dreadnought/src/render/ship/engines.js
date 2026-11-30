@@ -11,7 +11,7 @@ const BELL_SEGMENTS = 32;
 const BELL_STEPS = 10;
 const BELL_SINK = 6; // main bell throats sit this far inside the stern face
 const LIFT_DEPTH = 1.2; // lift port depth, in port radii
-const IDLE_GLOW = 0.03;
+const IDLE_GLOW = 0.012; // embers only, so a cold bell reads as a dark cavity
 const MAIN_PEAK = 7;
 const LIFT_PEAK = 5;
 
@@ -19,10 +19,10 @@ const HOT = new THREE.Color(1.0, 0.86, 0.66);
 const WARM = new THREE.Color(1.0, 0.4, 0.1);
 // Temper tints from the hot lip outward, ending at the plain hull grey.
 const TEMPER = [
-  new THREE.Color(0.1, 0.09, 0.09),
-  new THREE.Color(0.34, 0.24, 0.15),
-  new THREE.Color(0.2, 0.2, 0.32),
-  new THREE.Color(0.27, 0.28, 0.29),
+  new THREE.Color(0.08, 0.07, 0.07),
+  new THREE.Color(0.42, 0.28, 0.16),
+  new THREE.Color(0.24, 0.24, 0.4),
+  new THREE.Color(0.3, 0.31, 0.32),
 ];
 
 function sampleRamp(ramp, t, out) {

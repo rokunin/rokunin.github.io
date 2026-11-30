@@ -53,6 +53,7 @@ ${atmosphereGlsl}
 ${planetSurfaceGlsl}
 ${cloudsGlsl}
 ${starsGlsl}
+uniform float uPlSiteCosine; // > 1 when the terrain patch is hidden
 varying vec3 vDir;
 
 void main() {
@@ -61,7 +62,7 @@ void main() {
   vec3 up = uPlCamUp;
   float r = PL_R + h;
   float mu = dot(d, up);
-  float jitter = plDither(gl_FragCoord.xy);
+  float jitter = 0.5 + 0.7 * (plDither(gl_FragCoord.xy) - 0.5);
 
   float tG0, tG1;
   bool ground = plRaySphere(r, mu, plShellC(h, 0.0), tG0, tG1) && tG0 > 0.0;
@@ -71,26 +72,33 @@ void main() {
 
   PlAtmo atmo = plAtmosphere(h, up, d, tGround, cloud ? tCloud : PL_FAR, jitter, 12);
 
-  vec3 background;
-  if (ground) {
-    vec3 n = normalize(up * r + d * tGround);
-    float footprint = tGround * uPlPixelAngle / max(-dot(d, n), 0.08);
-    background = plShadeSurface(n, d, max(footprint, 1.0));
-  } else {
-    float skyLum = dot(atmo.inscatter, vec3(0.2126, 0.7152, 0.0722));
-    background = plSun(d) + plStars(d) * exp(-skyLum * 60.0);
-  }
-  vec3 col = atmo.inscatter + atmo.transmit * background;
-
+  // Cloud first: an opaque deck spares the ground shading behind it.
+  float alpha = 0.0;
+  vec3 cloudLit = vec3(0.0);
   if (cloud) {
     vec3 cn = normalize(up * r + d * tCloud);
-    float footprint = tCloud * uPlPixelAngle / max(abs(dot(d, cn)), 0.05);
-    float alpha = plCloudCoverage(cn, max(footprint, 1.0));
-    if (alpha > 0.0) {
-      vec3 lit = plCloudRadiance(cn, alpha, max(footprint, 1.0), h > PL_CLOUD_ALT, d);
-      col = mix(col, atmo.inscatterNear + atmo.transmitNear * lit, alpha);
+    float footprint = max(tCloud * uPlPixelAngle / max(abs(dot(d, cn)), 0.05), 1.0);
+    vec3 warp = plCloudWarp(cn);
+    alpha = plCloudAlpha(cn, warp, footprint, d);
+    if (alpha > 0.0) cloudLit = plCloudRadiance(cn, warp, alpha, footprint, h > PL_CLOUD_ALT, d);
+  }
+
+  vec3 background = vec3(0.0);
+  if (alpha < 0.999) {
+    if (ground) {
+      vec3 n = normalize(up * r + d * tGround);
+      // Ground under the opaque part of the terrain patch is never seen: skip its shading.
+      if (dot(n, PL_PAD_DIR) < uPlSiteCosine) {
+        float footprint = tGround * uPlPixelAngle / max(-dot(d, n), 0.08);
+        background = plShadeSurface(n, d, max(footprint, 1.0));
+      }
+    } else {
+      float skyLum = dot(atmo.inscatter, vec3(0.2126, 0.7152, 0.0722));
+      background = plSun(d) + plStars(d) * exp(-skyLum * 250.0);
     }
   }
+  vec3 col = atmo.inscatter + atmo.transmit * background;
+  col = mix(col, atmo.inscatterNear + atmo.transmitNear * cloudLit, alpha);
   gl_FragColor = vec4(col, 1.0);
 }
 `;

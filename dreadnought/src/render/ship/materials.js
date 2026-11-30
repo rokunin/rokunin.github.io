@@ -41,16 +41,16 @@ function paintPlating() {
   const plates = layoutPlates(rand);
 
   for (const [x, y, w, h] of plates) {
-    g.fillStyle = grey(176 + rand() * 54);
+    g.fillStyle = grey(192 + rand() * 34);
     g.fillRect(x, y, w, h);
   }
   // Seams between plates.
-  g.strokeStyle = grey(58);
-  g.lineWidth = 3;
+  g.strokeStyle = grey(72);
+  g.lineWidth = 2;
   for (const [x, y, w, h] of plates) g.strokeRect(x, y, w, h);
 
   // Hatches, vents and access panels.
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 110; i++) {
     const w = 6 + rand() * 30;
     const h = 4 + rand() * 16;
     const x = rand() * (TEX_SIZE - w);
@@ -89,7 +89,7 @@ export function createShipMaterials() {
 
   // Main armour: mid grey, mostly rough, plate tints come from vertex colours.
   const hull = new THREE.MeshStandardMaterial({
-    color: linear(0.6, 0.62, 0.65),
+    color: linear(0.36, 0.375, 0.39),
     map: albedo,
     bumpMap: relief,
     bumpScale: 1.2,
@@ -111,8 +111,8 @@ export function createShipMaterials() {
   // Engine bells and heat-stained plating; the vertex colours carry the temper tints.
   const heat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.42,
-    metalness: 0.75,
+    roughness: 0.45,
+    metalness: 0.45,
     vertexColors: true,
     side: THREE.DoubleSide, // bell shells are seen from both sides
   });

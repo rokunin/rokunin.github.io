@@ -9,7 +9,7 @@ export const RAYLEIGH_GAIN = 1.25; // a 400 km world has short horizons; denser 
 export const MIE_SCALE_HEIGHT = 1200;
 export const MIE_BETA = 6e-6;
 const MIE_G = 0.78;
-const SKY_GAIN = 2.0; // stands in for the multiple scattering a single-scatter model lacks
+const SKY_GAIN = 1.7; // stands in for the multiple scattering a single-scatter model lacks
 export const SUN_IRRADIANCE = 3.2; // same intensity as the DirectionalLight in lighting.js
 
 const f = (v) => v.toFixed(1);
@@ -93,14 +93,19 @@ float plPhaseMie(float nu) {
 }
 
 // March [ta, tb] of the camera ray, accumulating optical depth and sun-lit in-scatter.
+// Inside the dense lower air the samples bunch toward the start of the segment (u^2
+// spacing), where the density is highest, which removes most of the dither noise.
 void plMarch(float h, vec3 up, vec3 dir, float ta, float tb, int n, float jitter,
              vec2 phase, inout vec3 od, inout vec3 sum) {
   float r = PL_R + h;
   float mu = dot(dir, up);
-  float ds = (tb - ta) / float(n);
+  float span = tb - ta;
+  float power = mix(2.0, 1.0, smoothstep(3000.0, 15000.0, h));
   for (int i = 0; i < 12; i++) {
     if (i >= n) break;
-    float t = ta + (float(i) + jitter) * ds;
+    float u = (float(i) + jitter) / float(n);
+    float t = ta + span * pow(u, power);
+    float ds = span * power * pow(u, power - 1.0) / float(n);
     float k = t * (2.0 * r * mu + t);
     float rs = sqrt(r * r + k);
     float hs = max(h + k / (r + rs), 0.0);

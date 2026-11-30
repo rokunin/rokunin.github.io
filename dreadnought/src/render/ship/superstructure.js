@@ -10,16 +10,16 @@ const D = SHIP.deckY;
 const [EYE_X, EYE_Y] = SHIP.bridge;
 const TOP = SHIP.towerTopY;
 const CITADEL_TOP = EYE_Y - 13; // the bridge floor sits just above this
-const SLAB = { from: -235, to: 420, pitch: 58, gap: 7, trench: 12 };
+const SLAB = { from: -235, to: 300, pitch: 58, gap: 7, trench: 12 };
 
 // Dorsal spine: base and top half-widths and top height along x.
 const sp = (x, base, top, topY) => ({ x, base, top, topY });
 export const SPINE = [
-  sp(-660, 74, 44, D + 52),
-  sp(-300, 66, 38, D + 46),
-  sp(120, 56, 30, D + 38),
-  sp(380, 40, 18, D + 16),
-  sp(470, 16, 6, D - 4),
+  sp(-660, 84, 46, D + 72),
+  sp(-300, 78, 40, D + 64),
+  sp(120, 64, 32, D + 48),
+  sp(250, 50, 22, D + 26),
+  sp(330, 18, 8, D - 2),
 ];
 export function spineProfile(s) {
   return [

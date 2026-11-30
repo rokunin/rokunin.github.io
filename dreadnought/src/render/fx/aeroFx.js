@@ -95,12 +95,12 @@ void main() {
   // Streaks: noise stretched along the airflow and swept downstream.
   float along = dot(vShip, uWind);
   vec3 across = vShip - along * uWind;
-  float streak = fxFbm(vec3(across * 0.035, (along + uTime * 420.0) * 0.0025));
-  streak = pow(clamp(streak * 1.6 - 0.35, 0.0, 1.0), 2.0);
+  float streak = fxFbm(across * 0.035 + uWind * ((along + uTime * 420.0) * 0.0025));
+  streak = pow(clamp(streak * 1.8 - 0.5, 0.0, 1.0), 3.0);
 
   float bow = smoothstep(-0.2, 1.0, along / uHalfLen); // strongest at the leading end
-  vec3 vapour = vec3(0.85, 0.92, 1.0) * streak * (0.4 + rim) * (0.3 + bow) * 0.9;
-  vec3 compression = vec3(1.0, 0.55, 0.35) * pow(facing, 3.0) * bow * 1.6;
+  vec3 vapour = vec3(0.85, 0.92, 1.0) * streak * (0.1 + 1.4 * rim) * (0.2 + bow) * 0.8;
+  vec3 compression = vec3(1.0, 0.5, 0.3) * pow(facing, 4.0) * (0.3 + bow) * (0.3 + rim) * 0.9;
   gl_FragColor = vec4((vapour + compression) * uLevel, 1.0);
 }
 `;

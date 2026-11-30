@@ -74,7 +74,7 @@ function reliefWeight(rho) {
 function mountainMask(x, z, rho) {
   const band = smoothstep(MOUNTAIN_INNER[0], MOUNTAIN_INNER[1], rho);
   const azimuth = Math.atan2(z, x);
-  const side = 0.55 + 0.45 * Math.cos(azimuth - 2.2) + 0.25 * fbm(x / 9000 + 7, z / 9000, 2);
+  const side = 0.55 + 0.3 * Math.cos(azimuth - 2.2) + 0.5 * fbm(x / 9000 + 7, z / 9000, 2);
   return band * Math.max(0, Math.min(1, side));
 }
 
@@ -94,16 +94,19 @@ export function terrainColour(x, z, height, slope, out) {
   const grain = fbm(x / 380, z / 380, 3);
   const rock = smoothstep(0.35, 0.75, slope) + smoothstep(250, 700, height) * 0.8;
   const snow = smoothstep(SNOW_LINE - 120, SNOW_LINE + 150, height + grain * 120) * (1 - smoothstep(0.9, 1.3, slope));
-  // Dry grass and dust; scrubbed bare ground close to the complex.
-  let r = 0.19 + 0.05 * grain;
-  let g = 0.16 + 0.035 * grain;
-  let b = 0.095 + 0.02 * grain;
+  // Patchwork of dry grass, olive scrub and bare soil.
+  const patch = fbm(x / 650 + 3, z / 650 - 8, 3);
+  const scrub = smoothstep(0.05, 0.3, patch);
+  const soil = smoothstep(-0.1, -0.35, patch);
+  let r = 0.2 + 0.05 * grain - 0.1 * scrub + 0.04 * soil;
+  let g = 0.165 + 0.035 * grain - 0.055 * scrub + 0.005 * soil;
+  let b = 0.095 + 0.02 * grain - 0.045 * scrub + 0.0 * soil;
   const scorched = 1 - smoothstep(1800, 3200, rho);
   r += 0.05 * scorched; g += 0.035 * scorched; b += 0.025 * scorched;
   const rk = Math.min(1, rock);
   r += (0.15 - r) * rk; g += (0.13 - g) * rk; b += (0.115 - b) * rk;
   r += (0.78 - r) * snow; g += (0.8 - g) * snow; b += (0.84 - b) * snow;
-  const local = 0.55 * (1 - smoothstep(6000, 22000, rho)) * (0.6 + 0.4 * grain);
+  const local = 0.8 * (1 - smoothstep(5000, 24000, rho)) * (0.7 + 0.3 * grain);
   out.r = r; out.g = g; out.b = b;
   out.weight = Math.min(1, Math.max(local, Math.max(rk, snow) * reliefWeight(rho) * 1.3));
   return out;

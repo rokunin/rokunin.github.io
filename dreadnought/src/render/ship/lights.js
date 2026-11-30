@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SHIP } from '../../config.js';
-import { HULL_STATIONS, hullProfile } from './hull.js';
+import { HULL_EDGE, HULL_STATIONS, hullProfile } from './hull.js';
 import { stationAt } from './shapes.js';
 
 // Navigation lights (red port, green starboard, white masthead and stern) that blink
@@ -15,14 +15,15 @@ const NAV_REST = 0.4;
 const RED = new THREE.Color(1, 0.06, 0.03);
 const GREEN = new THREE.Color(0.05, 1, 0.25);
 const WHITE = new THREE.Color(1, 0.95, 0.9);
-const RUNNING = { pitch: 36, from: -730, to: 470, base: 3, pulse: 9, speed: 260, width: 70 };
+const RUNNING = { pitch: 36, from: -730, to: 470, strakeEnd: 280, base: 3, pulse: 9, speed: 260, width: 70 };
 const AMBER = new THREE.Color(1, 0.7, 0.4);
 
 // Side light at hull station x, on the armour belt, for the given side (+1 starboard).
 function beltLight(x, side, t = 0.45) {
   const pts = hullProfile(stationAt(HULL_STATIONS, x));
-  const y = pts[3][1] + (pts[4][1] - pts[3][1]) * t;
-  return [x, y, side * (pts[3][0] + NAV_RADIUS)];
+  const [top, bottom] = [pts[HULL_EDGE.belt], pts[HULL_EDGE.belt + 1]];
+  const y = top[1] + (bottom[1] - top[1]) * t;
+  return [x, y, side * (top[0] + NAV_RADIUS)];
 }
 
 function navLights() {
@@ -43,7 +44,8 @@ function runningLights() {
   const out = [];
   for (let x = RUNNING.from; x <= RUNNING.to; x += RUNNING.pitch) {
     const kw = stationAt(HULL_STATIONS, x).kw;
-    out.push([x, K - 10.4, 15], [x, K - 10.4, -15], [x, K - 0.4, kw - 5], [x, K - 0.4, -(kw - 5)]);
+    out.push([x, K - 0.4, kw - 5], [x, K - 0.4, -(kw - 5)]);
+    if (x < RUNNING.strakeEnd) out.push([x, K - 10.4, 15], [x, K - 10.4, -15]);
   }
   return out;
 }

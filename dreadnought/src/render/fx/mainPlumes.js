@@ -4,8 +4,8 @@ import { createPlumeSet } from './plumeSet.js';
 
 const LENGTH_RADII = 16; // full-throttle sea-level plume length, in nozzle radii
 const LAYERS = [
-  { lengthScale: 1.0, radiusScale: 1.12, brightness: 1.4, core: 0 }, // turbulent envelope
-  { lengthScale: 0.5, radiusScale: 0.72, brightness: 5, core: 1 }, // white-hot core
+  { lengthScale: 1.0, radiusScale: 1.12, brightness: 0.55, core: 0 }, // turbulent envelope
+  { lengthScale: 0.5, radiusScale: 0.72, brightness: 2.4, core: 1 }, // white-hot core
 ];
 
 // Main engine plumes, attached to the ship group, exhausting toward ship -X.

@@ -137,12 +137,12 @@ void main() {
   float cell = fract(vAxial / SHOCK_SPACING + 0.5) - 0.5;
   float knot = exp(-pow(cell * SHOCK_SPACING / 0.45, 2.0)) * exp(-rFrac * rFrac * 9.0);
   knot *= exp(-vAxial / (SHOCK_SPACING * 4.5)) * step(SHOCK_SPACING * 0.5, vAxial);
-  density += knot * 2.5 * uAir * uCore;
+  density += knot * 1.6 * uAir * uCore;
 
   // Splash over the ground: a flat burning skirt that fades as it spreads.
   if (vSplash > 0.0) {
     float sp = exp(-vSplash / 7.0) * (0.6 + 0.8 * fxFbm(vLocal * 0.35 + vec3(0.0, uTime * 3.0, 0.0)));
-    density = sp * (1.0 - s * 0.5);
+    density = sp * (1.0 - s * 0.5) * mix(1.0, 0.25, uCore);
   }
 
   float flicker = 0.9 + 0.1 * sin(uTime * 53.0 + vSeed) + 0.08 * sin(uTime * 31.0 + vSeed * 1.7);

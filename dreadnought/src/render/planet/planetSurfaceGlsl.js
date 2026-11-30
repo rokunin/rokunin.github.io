@@ -1,3 +1,5 @@
+import { SUN_IRRADIANCE } from './atmosphereGlsl.js';
+
 // Procedural planet surface: continents, oceans, biomes, mountains, ice, and how the
 // ground is lit (sun through the atmosphere, sky ambient, ocean glint, night-side cities).
 // Shared by the backdrop and by the terrain mesh, so the mesh fades into identical colours.
@@ -51,21 +53,23 @@ PlSurface plSurface(vec3 n, float footprint) {
   vec3 land = mix(desert, steppe, smoothstep(-0.3, -0.14, moist));
   land = mix(land, grass, smoothstep(-0.02, 0.12, moist));
   land = mix(land, forest, smoothstep(0.12, 0.28, moist));
+  float hue = plFbm(n * 37.0 + vec3(2.3, 8.1, 0.7), plOctaves(10800.0, footprint, 4.0));
+  land = mix(land, land * vec3(0.62, 0.78, 0.55), smoothstep(0.0, 0.35, hue)); // scrub and fields
   land *= 1.0 + 0.3 * detail;
   land = mix(land, rock, smoothstep(0.22, 0.5, s.mountain));
-  land = mix(land, vec3(0.45, 0.38, 0.27), smoothstep(0.004, 0.0, e)); // beaches
+  land = mix(land, vec3(0.45, 0.38, 0.27), (1.0 - smoothstep(0.0, 0.004, e))); // beaches
   float snowLine = smoothstep(0.55, 0.72, s.mountain + 0.1 * detail);
   land = mix(land, snow, max(snowLine, s.cold));
 
   vec3 sea = mix(vec3(0.012, 0.05, 0.06), vec3(0.004, 0.012, 0.03), smoothstep(0.0, 0.09, -e));
-  sea = mix(sea, vec3(0.6, 0.65, 0.72), s.cold * smoothstep(0.06, 0.0, -e + 0.05 * detail));
+  sea = mix(sea, vec3(0.6, 0.65, 0.72), s.cold * (1.0 - smoothstep(0.0, 0.06, -e + 0.05 * detail)));
   s.albedo = mix(sea, land, s.land);
   return s;
 }
 
 // Sun irradiance on the ground, normalised so it equals the DirectionalLight at the pad.
 vec3 plSunOnGround(float h, float muS) {
-  return PL_SUN_COLOR * (${(3.2).toFixed(1)} / PL_PI) * plSunTransmittance(h, muS) * uPlSunTPadInv;
+  return PL_SUN_COLOR * (${SUN_IRRADIANCE.toFixed(2)} / PL_PI) * plSunTransmittance(h, muS) * uPlSunTPadInv;
 }
 
 vec3 plSkyAmbient(float muS) { return PL_SKY_AMBIENT * smoothstep(-0.15, 0.35, muS); }
@@ -93,13 +97,17 @@ vec3 plShadeSurface(vec3 n, vec3 viewDir, float footprint) {
     col += sun * spec * fres * (1.0 - s.cold);
   }
 
-  // City lights on the night side, clustered along habitable land.
-  float night = smoothstep(0.02, -0.12, muS);
+  // City lights on the night side: sparse towns in habitable regions. Below a pixel the
+  // points blend into their average glow, so distant views do not shimmer.
+  float night = 1.0 - smoothstep(-0.12, 0.02, muS);
   if (night > 0.0 && s.land > 0.5) {
-    float region = smoothstep(0.1, 0.45, plFbm(n * 9.0 + 2.7, 3.0));
-    float town = smoothstep(0.25, 0.6, plFbm(n * 160.0 + 1.3, plOctaves(2500.0, footprint, 3.0)));
+    float region = smoothstep(0.15, 0.5, plFbm(n * 9.0 + 2.7, 3.0));
+    float towns = smoothstep(0.1, 0.4, plFbm(n * 120.0 + 1.3, 2.0));
+    float points = smoothstep(0.72, 0.9, plNoise(n * 1400.0));
+    float sharp = 1.0 - smoothstep(150.0, 600.0, footprint);
+    float lit = mix(0.05, points, sharp) * towns * region;
     float habitable = (1.0 - smoothstep(0.1, 0.3, s.mountain)) * (1.0 - s.cold);
-    col += vec3(1.0, 0.55, 0.22) * 0.5 * night * region * town * habitable;
+    col += vec3(1.0, 0.58, 0.25) * 0.9 * night * lit * habitable;
   }
   return col;
 }

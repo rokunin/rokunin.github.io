@@ -21,7 +21,7 @@ export function createRandom(seed = 1) {
 const tintRandom = createRandom(7);
 
 // Slightly varied grey so neighbouring plates never read as one flat sheet.
-export function plateTint(base = 1, spread = 0.18) {
+export function plateTint(base = 1, spread = 0.26) {
   const v = base * (1 - spread / 2 + tintRandom() * spread);
   const warm = (tintRandom() - 0.5) * 0.05;
   return [v * (1 + warm), v, v * (1 - warm)];

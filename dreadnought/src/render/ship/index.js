@@ -5,6 +5,7 @@ import { buildGreebles } from './greebles.js';
 import { buildHull } from './hull.js';
 import { createLights } from './lights.js';
 import { createShipMaterials } from './materials.js';
+import { buildSponsons } from './sponsons.js';
 import { buildSuperstructure } from './superstructure.js';
 import { createWindows } from './windows.js';
 
@@ -37,7 +38,7 @@ export function createShip({ scene }) {
   const group = new THREE.Group();
   group.name = 'dreadnought';
   const materials = createShipMaterials();
-  const parts = [buildHull(), buildSuperstructure(), buildGreebles(materials)];
+  const parts = [buildHull(), buildSponsons(), buildSuperstructure(), buildGreebles(materials)];
   addMergedLayers(group, parts, materials);
   for (const part of parts) for (const mesh of part.meshes ?? []) group.add(mesh);
 

@@ -36,7 +36,8 @@ export function createPlanetUniforms(sunDir) {
     uPlPixelAngle: { value: 0.001 },
     uPlSunTPadInv: { value: padTransmittanceInverse(sunDir) },
     uPlPatchRadius: { value: 40000 }, // rim of the terrain patch, metres from the pad
-    uPlPatchFade: { value: 1 }, // shrinks the patch toward the pad as the camera climbs away
+    uPlSiteCosine: { value: 2 }, // cosine of the patch's opaque core around the pad, 2 = hidden
+    uPlFillLoss: { value: 0 }, // share of the sky fill light lighting.js has dimmed away
     uPlTime: { value: 0 },
   };
 }

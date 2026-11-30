@@ -43,7 +43,7 @@ export function createTrail(scene) {
     spec.life = rand(160, 260);
     spec.size0 = rand(70, 120) * (1 + (1 - air) * 2);
     spec.size1 = rand(380, 650) * (1 + (1 - air) * 2);
-    spec.opacity = 0.42 * strength * Math.min(1, air * 3);
+    spec.opacity = 0.7 * strength * Math.min(1, air * 3);
     spec.heat = 0.25 * strength;
     pool.spawn(x + rand(-25, 25), y + rand(-25, 25), rand(-25, 25), rand(-3, 3), rand(-2, 2), rand(-3, 3), spec, time);
   }

@@ -55,7 +55,7 @@ ${atmosphereGlsl}
 ${planetSurfaceGlsl}
 ${cloudsGlsl}
 uniform float uPlPatchRadius;
-uniform float uPlPatchFade;
+uniform float uPlFillLoss;
 varying vec3 vPlRel;
 varying vec3 vPlInscatter;
 varying vec3 vPlTransmit;
@@ -72,7 +72,7 @@ const dissolveBody = /* glsl */ `
 #ifdef PL_DISSOLVE
 {
   float rho = length(vPlLocal.xz);
-  float fade = smoothstep(uPlPatchRadius * 0.78, uPlPatchRadius, rho / max(uPlPatchFade, 1e-3));
+  float fade = smoothstep(uPlPatchRadius * 0.78, uPlPatchRadius, rho);
   if (plDither(gl_FragCoord.xy) < fade) discard;
 }
 #endif
@@ -84,11 +84,17 @@ const albedoBody = /* glsl */ `
   vec3 n = normalize(vPlLocal + vec3(0.0, PL_R, 0.0));
   float footprint = max(length(vPlRel) * uPlPixelAngle, 1.0);
   diffuseColor.rgb = mix(plSurface(n, footprint).albedo, diffuseColor.rgb, vPlOverride);
+  // Ground grain below the planet function's finest octave, for low and close views.
+  float grain = plFbm(vPlLocal * 0.035, plOctaves(28.0, footprint, 4.0));
+  diffuseColor.rgb *= 1.0 + 0.28 * grain * (1.0 - smoothstep(4.0, 40.0, footprint));
 }
 #endif
 `;
 
 const hazeBody = /* glsl */ `
+#ifndef PL_UNLIT
+outgoingLight += diffuseColor.rgb * PL_SKY_AMBIENT * uPlFillLoss;
+#endif
 outgoingLight = outgoingLight * vPlTransmit + vPlInscatter;
 if (uPlCamAlt > PL_CLOUD_ALT) {
   float dist = length(vPlRel);
@@ -97,9 +103,10 @@ if (uPlCamAlt > PL_CLOUD_ALT) {
   if (tc > 0.0 && tc < dist) {
     vec3 cn = normalize(uPlCamUp * (PL_R + uPlCamAlt) + dir * tc);
     float footprint = max(tc * uPlPixelAngle / max(abs(dot(dir, cn)), 0.05), 1.0);
-    float alpha = plCloudCoverage(cn, footprint);
+    vec3 warp = plCloudWarp(cn);
+    float alpha = plCloudAlpha(cn, warp, footprint, dir);
     if (alpha > 0.0) {
-      vec3 lit = plCloudRadiance(cn, alpha, footprint, true, dir);
+      vec3 lit = plCloudRadiance(cn, warp, alpha, footprint, true, dir);
       outgoingLight = mix(outgoingLight, vPlInscatterNear + vPlTransmitNear * lit, alpha);
     }
   }
@@ -108,6 +115,7 @@ if (uPlCamAlt > PL_CLOUD_ALT) {
 
 export function patchAtmosphere(material, uniforms, { surface = false, dissolve = false } = {}) {
   material.defines = { ...material.defines };
+  if (material.isMeshBasicMaterial) material.defines.PL_UNLIT = '';
   if (surface) material.defines.PL_SURFACE = '';
   if (dissolve) material.defines.PL_DISSOLVE = '';
   material.onBeforeCompile = (shader) => {
