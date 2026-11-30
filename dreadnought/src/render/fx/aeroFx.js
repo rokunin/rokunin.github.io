@@ -101,7 +101,7 @@ void main() {
 
   float bow = smoothstep(-0.2, 1.0, along / uHalfLen); // strongest at the leading end
   vec3 vapour = vec3(0.85, 0.92, 1.0) * streak * (0.1 + 1.4 * rim) * (0.2 + bow) * 0.8;
-  vec3 compression = vec3(1.0, 0.5, 0.3) * pow(facing, 4.0) * (0.3 + bow) * (0.3 + rim) * 0.9;
+  vec3 compression = vec3(1.0, 0.5, 0.3) * pow(facing, 4.0) * (0.3 + bow) * (0.3 + rim) * 0.35;
   gl_FragColor = vec4((vapour + compression) * uLevel, 1.0);
 }
 `;

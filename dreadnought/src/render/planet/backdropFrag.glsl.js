@@ -94,7 +94,7 @@ void main() {
       }
     } else {
       float skyLum = dot(atmo.inscatter, vec3(0.2126, 0.7152, 0.0722));
-      background = plSun(d) + plStars(d) * exp(-skyLum * 250.0);
+      background = plSun(d) + plStars(d) * exp(-skyLum * 900.0);
     }
   }
   vec3 col = atmo.inscatter + atmo.transmit * background;

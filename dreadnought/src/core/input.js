@@ -15,7 +15,6 @@ const ACTIONS = {
   Digit4: 'camera:bridge',
   KeyT: 'warp:next',
   KeyX: 'throttle:cut',
-  KeyZ: 'throttle:full',
   Backspace: 'restart',
 };
 

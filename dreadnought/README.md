@@ -18,11 +18,12 @@ cd dreadnought && python3 -m http.server 8080
 | `R` / `F` (or hold `Space`) | Lift thrusters up / down |
 | `W` / `S` | Main engines up / down |
 | `↑` / `↓` (or `E` / `Q`) | Pitch the bow up / down |
-| `Z` / `X` | All engines full / cut |
+| `X` | Cut all engines |
 | `C`, `1`–`4` | Cycle camera / chase, ground, stern, bridge |
 | Mouse drag, wheel | Orbit and zoom the chase camera |
 | `T` | Time warp ×1 / ×2 / ×4 |
 | `Backspace` | Restart on the pad |
+| `H` (hold), `M` | Show controls / mute |
 
 ## Architecture
 

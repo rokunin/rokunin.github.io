@@ -11,7 +11,7 @@ const DEG = Math.PI / 180;
 
 const DEFAULT_YAW = 38 * DEG; // from straight behind, swung toward starboard (the lit side)
 const DEFAULT_PITCH = 4 * DEG; // low: the hull looms above the horizon line
-const DEFAULT_DISTANCE = 2900;
+const DEFAULT_DISTANCE = 2300;
 const MIN_DISTANCE = 500;
 const MAX_DISTANCE = 9000;
 const MIN_PITCH = -35 * DEG;
