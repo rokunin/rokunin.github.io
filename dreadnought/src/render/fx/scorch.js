@@ -92,7 +92,7 @@ void main() {
   float cracks = fxFbm(vec3(vPos * 0.12, 3.0));
   heat *= 0.55 + 0.9 * n * (0.6 + 0.8 * cracks);
   float charA = clamp(charring * (0.6 + 0.6 * n), 0.0, 0.85);
-  vec3 glow = fxHeatColor(heat * 1.1) * heat * heat * 9.0;
+  vec3 glow = fxHeatColor(heat * 1.1) * heat * heat * 5.0;
   if (charA < 0.002 && heat < 0.002) discard;
   gl_FragColor = vec4(vec3(0.025, 0.02, 0.017) * charA + glow, charA);
 }

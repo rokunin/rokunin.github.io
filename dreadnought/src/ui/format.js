@@ -58,8 +58,9 @@ export function formatPressure(pa) {
 
 export function formatDensity(rho) {
   if (!Number.isFinite(rho)) return { value: SPECIAL.none, unit: '' };
-  const digits = rho >= 0.1 ? 3 : rho >= 0.001 ? 4 : 0;
-  return { value: rho <= 0 || digits === 0 ? '0' : rho.toFixed(digits), unit: UNITS.density };
+  if (rho <= 0) return { value: '0', unit: UNITS.density };
+  if (rho < 0.001) return { value: rho.toExponential(1).replace('e-', 'e' + MINUS), unit: UNITS.density };
+  return { value: rho.toFixed(rho >= 0.1 ? 3 : 4), unit: UNITS.density };
 }
 
 // Mission clock: "01:14" or "1:02:05".

@@ -40,6 +40,12 @@ function initialState() {
 }
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const THROTTLE_SETTLED = 1e-4; // below this gap the engines are taken to have reached the command
+
+function followCommand(actual, command, timeConstant, dt) {
+  const next = actual + (command - actual) * (1 - Math.exp(-dt / timeConstant));
+  return Math.abs(command - next) < THROTTLE_SETTLED ? command : next;
+}
 
 // Commands move at a fixed rate while held; actual thrust follows with a first-order lag.
 function updateThrottles(state, controls, dt) {
@@ -47,8 +53,8 @@ function updateThrottles(state, controls, dt) {
   if (controls.fullAll) state.mainCmd = state.liftCmd = 1;
   state.mainCmd = clamp01(state.mainCmd + (controls.main || 0) * FLIGHT.throttleRate * dt);
   state.liftCmd = clamp01(state.liftCmd + (controls.lift || 0) * FLIGHT.throttleRate * dt);
-  state.mainThrottle += (state.mainCmd - state.mainThrottle) * (1 - Math.exp(-dt / FLIGHT.mainSpool));
-  state.liftThrottle += (state.liftCmd - state.liftThrottle) * (1 - Math.exp(-dt / FLIGHT.liftSpool));
+  state.mainThrottle = followCommand(state.mainThrottle, state.mainCmd, FLIGHT.mainSpool, dt);
+  state.liftThrottle = followCommand(state.liftThrottle, state.liftCmd, FLIGHT.liftSpool, dt);
 }
 
 // Quantities derived from position and velocity, kept current every step.

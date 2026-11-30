@@ -57,7 +57,7 @@ export const SHIP = {
 
 export const FLIGHT = {
   mainAccel: 30, // m/s^2 at full main throttle, along the bow
-  liftAccel: 16, // m/s^2 at full lift throttle, along the dorsal axis
+  liftAccel: 11.5, // m/s^2 at full lift throttle, along the dorsal axis
   mainSpool: 4.5, // seconds for actual thrust to follow the command (time constant)
   liftSpool: 3.5,
   throttleRate: 0.35, // command change per second while a key is held

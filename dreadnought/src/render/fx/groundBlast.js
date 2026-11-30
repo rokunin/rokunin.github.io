@@ -5,15 +5,16 @@ import { createParticlePool } from './particles.js';
 // frame, so the clouds stay put (and keep rolling) after the ship has climbed away.
 const CAPACITY = 14000;
 const MAX_SPAWN_PER_FRAME = 450;
-const RATE = { flame: 34, dust: 24, column: 7 }; // per second per engine at full strength
+const RATE = { flame: 34, dust: 26, column: 4 }; // per second per engine at full strength
 const BURST = { flame: 110, dust: 70 }; // per engine on ignition
 const GLOW_RADIUS = 750;
+const GLOW_GAIN = 0.9; // fire light on the smoke at full thrust
 
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // Reusable spawn specs (mutated before each spawn, never reallocated).
-const flameSpec = { life: 0, size0: 0, size1: 0, tau: 2.5, rise: 3, heat: 1, cool: 0, opacity: 0.9 };
-const dustSpec = { life: 0, size0: 0, size1: 0, tau: 0, rise: 0, heat: 0.4, cool: 3, opacity: 0.6 };
+const flameSpec = { life: 0, size0: 0, size1: 0, tau: 2.5, rise: 3, heat: 1, cool: 0, opacity: 0.5 };
+const dustSpec = { life: 0, size0: 0, size1: 0, tau: 0, rise: 0, heat: 0.4, cool: 3, opacity: 0.85 };
 
 export function createGroundBlast(pad) {
   const pool = createParticlePool({ capacity: CAPACITY, parent: pad.root, renderOrder: 1 });
@@ -47,14 +48,14 @@ export function createGroundBlast(pad) {
     const r0 = rand(10, 50);
     const speed = (column ? rand(8, 25) : rand(45, 115)) * speedScale;
     dustSpec.life = rand(28, 50);
-    dustSpec.size0 = rand(35, 70);
-    dustSpec.size1 = column ? rand(250, 380) : rand(220, 420);
+    dustSpec.size0 = rand(25, 45);
+    dustSpec.size1 = column ? rand(200, 300) : rand(150, 320);
     dustSpec.tau = rand(6, 11);
     dustSpec.rise = column ? rand(3, 6) : rand(0.8, 3);
     dustSpec.heat = column ? 0.55 : 0.4;
     const vy = column ? rand(15, 35) : rand(3, 16);
     const p = impact.point;
-    pool.spawn(p.x + c * r0, rand(15, 35), p.z + s * r0, c * speed, vy, s * speed, dustSpec, time);
+    pool.spawn(p.x + c * r0, rand(8, 20), p.z + s * r0, c * speed, vy, s * speed, dustSpec, time);
   }
 
   function emit(impact, kind, count, time) {
@@ -105,7 +106,7 @@ export function createGroundBlast(pad) {
     pool,
     get glow() { return glow; },
     update({ dt, timeWarp }, impacts, fxTime, shading) {
-      const simDt = Math.min(dt * timeWarp, 0.25);
+      const simDt = Math.min(dt * timeWarp, 0.4);
       let total = 0;
       for (const impact of impacts) total += impact.strength;
       budget = MAX_SPAWN_PER_FRAME;
@@ -115,7 +116,7 @@ export function createGroundBlast(pad) {
       pool.upload();
       shading.apply(pool.uniforms, fxTime);
       pool.uniforms.uGlowPos.value.copy(glowPos);
-      pool.uniforms.uGlow.value = glow * 3.5;
+      pool.uniforms.uGlow.value = glow * GLOW_GAIN;
     },
     clear() { pool.clear(); glow = 0; armed = true; },
   };

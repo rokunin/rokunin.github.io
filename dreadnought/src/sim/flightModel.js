@@ -2,8 +2,8 @@ import { FLIGHT, PLANET, SHIP } from '../config.js';
 import { density } from './atmosphere.js';
 
 // Forces and integration for a point-mass ship around a non-rotating point-mass planet.
-// All accelerations are per unit mass (m/s^2). Integration is semi-implicit Euler, which
-// is symplectic for the gravity term, so a coasting orbit keeps its energy.
+// All accelerations are per unit mass (m/s^2). Gravity is integrated with leapfrog
+// (kick-drift-kick), which is symplectic, so a coasting orbit keeps its energy.
 
 const GROUND_RADIUS = PLANET.radius + SHIP.restHeight;
 const CONTACT_TOLERANCE = 1e-3; // metres above the rest height that still count as touching
@@ -55,16 +55,18 @@ function crash(state, up, gLocal) {
 // Free flight: gravity, thrust and drag, then a touchdown check against the ground.
 function stepFree(state, felt, dt) {
   const { pos, vel } = state;
-  const { r } = localFrame(pos);
-  const g = gravityAt(pos, r);
-  vel.x += (g.x + felt.x) * dt;
-  vel.y += (g.y + felt.y) * dt;
+  const g0 = gravityAt(pos, localFrame(pos).r);
+  vel.x += felt.x * dt + g0.x * dt * 0.5;
+  vel.y += felt.y * dt + g0.y * dt * 0.5;
   pos.x += vel.x * dt;
   pos.y += vel.y * dt;
+  const after = localFrame(pos);
+  const g1 = gravityAt(pos, after.r);
+  vel.x += g1.x * dt * 0.5;
+  vel.y += g1.y * dt * 0.5;
   state.accel.x = felt.x;
   state.accel.y = felt.y;
 
-  const after = localFrame(pos);
   if (after.r >= GROUND_RADIUS) return;
 
   // Touchdown: too fast is a crash, otherwise the hull settles and only slides along.

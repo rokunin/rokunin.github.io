@@ -5,8 +5,8 @@ import { createPlumeSet } from './plumeSet.js';
 const LENGTH_RADII = 30; // full-throttle sea-level plume length, in nozzle radii
 const BLAST_REACH = 1500; // beyond this nozzle-to-ground distance the ground feels nothing
 const LAYERS = [
-  { lengthScale: 1.0, radiusScale: 1.15, brightness: 2.2, core: 0 },
-  { lengthScale: 0.45, radiusScale: 0.7, brightness: 9, core: 1 },
+  { lengthScale: 1.0, radiusScale: 1.15, brightness: 1.3, core: 0 },
+  { lengthScale: 0.45, radiusScale: 0.7, brightness: 4.5, core: 1 },
 ];
 
 // Lift thruster plumes under the keel (exhaust toward ship -Y). Also works out where each

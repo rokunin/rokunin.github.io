@@ -11,7 +11,7 @@ import { createTrail } from './trail.js';
 // The fire: engine plumes, ground blast, scorch, ascent trail, engine light and Max-Q
 // effects. Effects run on their own clock (real time × time warp), so smoke keeps pace with
 // the sim under warp, and they restart cleanly when the sim does.
-const MAX_SIM_DT = 0.25;
+const MAX_SIM_DT = 0.4; // the loop caps a frame at 0.1 s, times the largest warp
 
 export function createFx({ scene, ship }) {
   ship.group.updateMatrixWorld();

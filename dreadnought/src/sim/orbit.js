@@ -12,7 +12,8 @@ export function orbitExtremes(pos, vel, mu = PLANET.mu, radius = PLANET.radius) 
   const ecc = Math.sqrt(Math.max(0, 1 + (2 * energy * h * h) / (mu * mu)));
 
   const rPeri = p / (1 + ecc);
-  const rApo = energy < 0 && ecc < 1 ? p / (1 - ecc) : Infinity;
+  // r_apo + r_peri = 2a; this stays accurate for near-radial (ecc ~ 1) trajectories.
+  const rApo = energy < 0 ? -mu / energy - rPeri : Infinity;
   return { apoapsis: rApo - radius, periapsis: rPeri - radius };
 }
 

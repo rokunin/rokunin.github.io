@@ -77,12 +77,12 @@ function createParticleMaterial() {
     uniforms: {
       uTime: { value: 0 },
       uSunView: { value: new THREE.Vector3(0, 1, 0) },
-      uSunColor: { value: new THREE.Color(2.2, 2.05, 1.85) },
+      uSunColor: { value: new THREE.Color(1.5, 1.4, 1.25) },
       uAmbient: { value: new THREE.Color(0.35, 0.4, 0.5) },
       uGlowPos: { value: new THREE.Vector3() }, // pool-local centre of the fire light
       uGlow: { value: 0 },
       uGlowRadius: { value: 600 },
-      uAlbedo: { value: new THREE.Color(0.46, 0.41, 0.35) },
+      uAlbedo: { value: new THREE.Color(0.34, 0.3, 0.26) },
       uFade: { value: 1 }, // global opacity multiplier
     },
     vertexShader: VERTEX,
@@ -151,18 +151,18 @@ void main() {
   float r = length(vUv);
   if (r > 1.0) discard;
   float n = fxFbm(vec3(vUv * 2.2, vSeed + vAge * 0.06));
-  float mask = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9);
+  float mask = smoothstep(1.0, 0.5, r + (n - 0.5) * 0.9);
   if (mask <= 0.001) discard;
 
   // Puff shading: treat the sprite as a lumpy sphere lit by the sun, warm from the fire.
   vec3 nrm = normalize(vec3(vUv + (n - 0.5) * 0.8, sqrt(max(0.0, 1.0 - r * r)) + 0.2));
-  float sun = clamp(dot(nrm, uSunView) * 0.6 + 0.4, 0.0, 1.0);
+  float sun = clamp(dot(nrm, uSunView) * 0.7 + 0.3, 0.0, 1.0) * (0.55 + 0.9 * n);
   vec3 lit = uAlbedo * (uAmbient * (0.6 + 0.4 * n) + uSunColor * sun);
   lit += vec3(1.0, 0.38, 0.1) * vGlow * (0.5 + n);
   float smokeA = mask * vAlpha * uFade;
 
   float fire = smoothstep(0.08, 0.7, vHeat);
-  vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 7.0 * vHeat * vHeat);
+  vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 3.0 * vHeat * vHeat);
   float fireA = mask * mask * fire * vAlpha * uFade;
   smokeA *= 1.0 - 0.85 * fire;
   gl_FragColor = vec4(lit * smokeA + fireCol * fireA, smokeA);
