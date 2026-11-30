@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HEAT_RAMP_GLSL, NOISE_GLSL } from './noiseGlsl.js';
+import { RENDER_ORDER } from './renderOrder.js';
 
 // Glowing, slowly cooling scorch on the pad surface under each lift thruster, plus the
 // permanent char it leaves. One decal plane in the pad frame, one draw call.
@@ -27,7 +28,7 @@ export function createScorch(pad, spotCount) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'fx-scorch';
   mesh.position.y = LIFT;
-  mesh.renderOrder = 0;
+  mesh.renderOrder = RENDER_ORDER.scorch;
   pad.root.add(mesh);
 
   return {

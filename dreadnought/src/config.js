@@ -82,7 +82,7 @@ export const RENDER = {
   far: 2_000_000,
   // Direction toward the sun in the world frame (normalised by env.js).
   sunDir: [0.55, 0.45, 0.7],
-  bloom: { strength: 0.9, radius: 0.6, threshold: 0.85 },
+  bloom: { strength: 0.45, radius: 0.6, threshold: 1.2 },
   exposure: 1.0,
 };
 

@@ -30,8 +30,8 @@ export const HULL_STATIONS = [
   st(KEEL_FLAT_END, 202, 126, K, D - 18, D - 13, 38, 7),
   st(560, 186, 116, K + 6, D - 22, D - 17, 42, 6),
   st(680, 150, 100, K + 20, D - 32, D - 28, 46, 5),
-  st(760, 112, 84, K + 36, D - 46, D - 42, 46, 3),
-  st(SHIP.length / 2, SHIP.halfBeamBow, 54, K + 56, D - 64, D - 60, 40, 1),
+  st(760, 108, 82, K + 38, D - 48, D - 44, 46, 3),
+  st(SHIP.length / 2, SHIP.halfBeamBow, 50, K + 62, D - 70, D - 66, 42, 1),
 ];
 
 // Starboard half cross-section, [z, y] points running clockwise seen from the bow: deck,
@@ -56,7 +56,8 @@ export function hullProfile(s) {
   ];
 }
 export const HULL_EDGE = { deck: 0, slope: 1, flank: 2, upperBelt: 3, trenchRoof: 4, trench: 5, trenchFloor: 6, belt: 7, lower: 8, keel: 9, inner: 10 };
-const TRENCH_EDGES = new Set([HULL_EDGE.trenchRoof, HULL_EDGE.trench, HULL_EDGE.trenchFloor]);
+// Per-face albedo so the big facets read as separate armour courses, the trench as a shadow line.
+const EDGE_SHADE = [1, 0.9, 1.05, 0.82, 0.45, 0.4, 0.45, 0.95, 0.85, 0.8, 0.7];
 
 // Deck height at (x, z), following the crowned deck out to the deck edge.
 export function deckHeightAt(x, z) {
@@ -93,7 +94,7 @@ function addHullLoft(half) {
     plate: 30,
     capStart: false, // hidden inside the engine block's stern face
     capEnd: true,
-    shade: (i) => (TRENCH_EDGES.has(i) ? 0.45 : i === HULL_EDGE.keel ? 0.8 : 1),
+    shade: (i) => EDGE_SHADE[i] ?? 1,
     // The keel plate replaces the flat keel; the inner wall only exists where the bow forks.
     skipEdge: (i, x0, x1) =>
       (i === HULL_EDGE.keel && x1 <= KEEL_FLAT_END) ||

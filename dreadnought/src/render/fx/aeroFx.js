@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SHIP } from '../../config.js';
 import { NOISE_GLSL } from './noiseGlsl.js';
+import { RENDER_ORDER } from './renderOrder.js';
 
 // Max-Q: a thin sheath hugging the hull that shows vapour/compression streaks flowing past
 // and a faint glow on the faces that meet the oncoming air. It fades in with dynamic
@@ -30,7 +31,7 @@ export function createAeroFx(shipGroup) {
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  mesh.renderOrder = 3;
+  mesh.renderOrder = RENDER_ORDER.aero;
   shipGroup.add(mesh);
   const vel = new THREE.Vector3();
 

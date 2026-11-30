@@ -9,11 +9,11 @@ import { PORT_SEGMENTS } from './shapes.js';
 
 const BELL_SEGMENTS = 32;
 const BELL_STEPS = 10;
-const BELL_SINK = 6; // main bell throats sit this far inside the stern face
+const BELL_SINK = -1; // throats stand just proud of the stern face, which would hide them
 const LIFT_DEPTH = 1.2; // lift port depth, in port radii
 const IDLE_GLOW = 0.012; // embers only, so a cold bell reads as a dark cavity
-const MAIN_PEAK = 7;
-const LIFT_PEAK = 5;
+const MAIN_PEAK = 3;
+const LIFT_PEAK = 2.5;
 
 const HOT = new THREE.Color(1.0, 0.86, 0.66);
 const WARM = new THREE.Color(1.0, 0.4, 0.1);
@@ -63,7 +63,7 @@ function stainRing(radius, matrix) {
 }
 
 function glowColor(t, c) {
-  return c.copy(HOT).multiplyScalar(2.2).lerp(WARM.clone().multiplyScalar(0.7), Math.pow(t, 0.6));
+  return c.copy(HOT).multiplyScalar(1.4).lerp(WARM.clone().multiplyScalar(0.45), Math.pow(t, 0.6));
 }
 
 // Glowing interior cone plus a white-hot throat disc, in local bell space.
@@ -72,13 +72,13 @@ function glowParts(length, radius, throatFraction, matrix) {
   const disc = new THREE.CircleGeometry(radius * throatFraction * 1.02, BELL_SEGMENTS).rotateX(-Math.PI / 2);
   disc.deleteAttribute('uv');
   cone.deleteAttribute('uv');
-  return [cone, finish(disc, (x, y, z, c) => c.copy(HOT).multiplyScalar(3), matrix)];
+  return [cone, finish(disc, (x, y, z, c) => c.copy(HOT).multiplyScalar(1.8), matrix)];
 }
 
 function buildMainEngines(heat, glow) {
-  const length = -800 - STERN_FACE_X + BELL_SINK;
   const toStern = new THREE.Matrix4().makeRotationZ(Math.PI / 2); // bell axis +Y → exhaust -X
   for (const { pos, radius } of SHIP.mainEngines) {
+    const length = STERN_FACE_X - pos[0] + BELL_SINK; // exit exactly at pos
     const place = new THREE.Matrix4().makeTranslation(pos[0] + length, pos[1], pos[2]).multiply(toStern);
     const shell = finish(bellGeometry(length, radius * 1.04, 0.5), (x, y, z, c) => sampleRamp(TEMPER, 0.25 + 0.6 * (1 - y / length), c), place);
     shell.deleteAttribute('uv');

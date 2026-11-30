@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createPlumeGeometry, createPlumeMaterial } from './plumeMaterial.js';
+import { RENDER_ORDER } from './renderOrder.js';
 
 const NO_GROUND = 1e5;
 
@@ -19,7 +20,7 @@ export function createPlumeSet({ name, engines, exhaustDir, length, layers }) {
     material.uniforms.uLength.value = length;
     const mesh = new THREE.InstancedMesh(geometry, material, engines.length);
     mesh.frustumCulled = false; // the shell is reshaped in the vertex shader
-    mesh.renderOrder = 2;
+    mesh.renderOrder = RENDER_ORDER.plumes;
     placeInstances(mesh, engines, exhaustDir);
     group.add(mesh);
   }

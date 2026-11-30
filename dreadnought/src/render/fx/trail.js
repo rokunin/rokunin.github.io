@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLANET, SHIP } from '../../config.js';
 import { createParticlePool } from './particles.js';
+import { RENDER_ORDER } from './renderOrder.js';
 
 // Smoke and vapour column left along the flight path while in the atmosphere.
 // Trail points are sim coordinates (double precision in JS), stored relative to a fixed sim
@@ -19,7 +20,7 @@ export function createTrail(scene) {
   const root = new THREE.Group();
   root.name = 'fx-trail-root';
   scene.add(root);
-  const pool = createParticlePool({ name: 'fx-trail', capacity: CAPACITY, parent: root, renderOrder: 1 });
+  const pool = createParticlePool({ name: 'fx-trail', capacity: CAPACITY, parent: root, renderOrder: RENDER_ORDER.smoke });
   pool.uniforms.uGlowRadius.value = 500;
   const last = { x: 0, y: 0 }; // last emission point, sim coordinates relative to the anchor
   let hasLast = false;

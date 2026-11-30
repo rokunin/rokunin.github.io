@@ -48,6 +48,7 @@ varying float vSeed;
 varying vec3 vLocal;
 varying vec3 vNormalV;
 varying vec3 vViewPos;
+varying vec3 vAxisV;    // exhaust axis in view space
 const float SHOCK_SPACING = ${SHOCK_SPACING.toFixed(2)};
 `;
 
@@ -97,6 +98,7 @@ void main() {
   vec4 mv = viewMatrix * model * vec4(local, 1.0);
   vViewPos = mv.xyz;
   vNormalV = normalize(mat3(viewMatrix) * mat3(model) * normal);
+  vAxisV = normalize(mat3(viewMatrix) * mat3(model) * vec3(0.0, 1.0, 0.0));
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }
@@ -147,6 +149,9 @@ void main() {
 
   float flicker = 0.9 + 0.1 * sin(uTime * 53.0 + vSeed) + 0.08 * sin(uTime * 31.0 + vSeed * 1.7);
   float vacuumFade = mix(0.22, 1.0, uAir);
+  // Seen straight down the axis every shell stacks up; hold it back so the stern view stays readable.
+  float endOn = abs(dot(vAxisV, normalize(vViewPos)));
+  density *= mix(1.0, 0.35, endOn * endOn);
   vec3 col = plumeColor(s, rFrac) * density * uBrightness * uThrottle * flicker * vacuumFade;
   gl_FragColor = vec4(col, 1.0);
 }

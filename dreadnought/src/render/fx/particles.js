@@ -12,7 +12,7 @@ import { HEAT_RAMP_GLSL, NOISE_GLSL } from './noiseGlsl.js';
 
 const FLOATS = 4;
 
-export function createParticlePool({ name, capacity, parent, renderOrder = 1 }) {
+export function createParticlePool({ name, capacity, parent, renderOrder }) {
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -84,7 +84,6 @@ function createParticleMaterial() {
       uGlow: { value: 0 },
       uGlowRadius: { value: 600 },
       uAlbedo: { value: new THREE.Color(0.3, 0.27, 0.24) },
-      uFade: { value: 1 }, // global opacity multiplier
       uGround: { value: 0 }, // 1: the pool's local y = 0 is the ground; puffs sit on it softly
     },
     vertexShader: VERTEX,
@@ -147,7 +146,7 @@ const FRAGMENT = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uSunView, uSunColor, uAmbient, uAlbedo;
-uniform float uFade, uGround;
+uniform float uGround;
 varying vec2 vUv;
 varying float vHeat, vAlpha, vSeed, vAge, vGlow, vHeight, vSize;
 ${NOISE_GLSL}
@@ -168,11 +167,11 @@ void main() {
   vec3 lit = uAlbedo * (uAmbient * (0.5 + 0.5 * selfShadow) + uSunColor * sun);
   lit += vec3(1.0, 0.36, 0.09) * vGlow * (0.4 + n) * (1.1 - 0.5 * vUv.y); // fire light from below
   float groundFade = mix(1.0, smoothstep(0.0, max(15.0, vSize * 0.35), vHeight), uGround);
-  float smokeA = mask * vAlpha * uFade * groundFade;
+  float smokeA = mask * vAlpha * groundFade;
 
   float fire = smoothstep(0.08, 0.7, vHeat);
   vec3 fireCol = fxHeatColor(vHeat + (n - 0.5) * 0.3) * (1.0 + 2.0 * vHeat * vHeat);
-  float fireA = mask * mask * fire * vAlpha * uFade * groundFade;
+  float fireA = mask * mask * fire * vAlpha * groundFade;
   smokeA *= 1.0 - 0.85 * fire;
   gl_FragColor = vec4(lit * smokeA + fireCol * fireA, smokeA);
 }

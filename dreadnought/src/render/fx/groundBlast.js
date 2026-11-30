@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { createParticlePool } from './particles.js';
+import { RENDER_ORDER } from './renderOrder.js';
 
 // Fire and dust thrown out where the lift plumes hit the ground. Particles live in the pad
 // frame, so the clouds stay put (and keep rolling) after the ship has climbed away.
 const CAPACITY = 14000;
 const MAX_SPAWN_PER_FRAME = 450;
-const RATE = { flame: 22, dust: 24, billow: 6 }; // per second per engine at full strength
+const RATES = [22, 24, 6]; // flame, dust wall, billow: per second per engine at full strength
 const BURST = { flame: 110, dust: 70 }; // per engine on ignition
 const GLOW_RADIUS = 750;
 const GLOW_GAIN = 0.9; // fire light on the smoke at full thrust
@@ -17,7 +18,7 @@ const flameSpec = { life: 0, size0: 0, size1: 0, tau: 2.5, rise: 3, heat: 1, coo
 const dustSpec = { life: 0, size0: 0, size1: 0, tau: 0, rise: 0, heat: 0.4, cool: 3, opacity: 0.85 };
 
 export function createGroundBlast(pad) {
-  const pool = createParticlePool({ name: 'fx-ground-blast', capacity: CAPACITY, parent: pad.root, renderOrder: 1 });
+  const pool = createParticlePool({ name: 'fx-ground-blast', capacity: CAPACITY, parent: pad.root, renderOrder: RENDER_ORDER.smoke });
   pool.uniforms.uGlowRadius.value = GLOW_RADIUS;
   pool.uniforms.uGround.value = 1;
   const carry = new Float32Array(3); // fractional emission carried between frames per kind
@@ -70,11 +71,10 @@ export function createGroundBlast(pad) {
   }
 
   function emitContinuous(impacts, simDt, time) {
-    const rates = [RATE.flame, RATE.dust, RATE.billow];
     for (let kind = 0; kind < 3; kind++) {
       for (const impact of impacts) {
         if (impact.strength <= 0.01) continue;
-        carry[kind] += rates[kind] * impact.strength * simDt;
+        carry[kind] += RATES[kind] * impact.strength * simDt;
         const whole = Math.floor(carry[kind]);
         carry[kind] -= whole;
         emit(impact, kind, whole, time);
