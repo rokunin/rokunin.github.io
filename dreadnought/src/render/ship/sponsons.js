@@ -22,7 +22,7 @@ export function sponsonStations(xc) {
   });
 }
 
-// Starboard sponson section, clockwise seen from the bow; edge 2 is the outer face.
+// Starboard sponson section, clockwise seen from the bow.
 export function sponsonProfile(s) {
   return [
     [s.cw - 14, s.top + 4],
@@ -33,7 +33,6 @@ export function sponsonProfile(s) {
     [s.cw - 14, s.bot - 4],
   ];
 }
-export const SPONSON_FACE_EDGE = 2;
 
 // Where the broadside turret of the sponson at xc stands (starboard side).
 export function sponsonMount(xc) {
