@@ -3,12 +3,13 @@
 // `vite build --mode test --outDir <dir>` (dev/harness/build.py) builds the test page: the same build plus the debug registry.
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig(async ({ mode }) => {
   const plugins = [viteSingleFile({ removeViteModuleLoader: true })];
   if (mode === 'test') {
     const { default: testSeams } = await import('./dev/harness/vite-test.js');
-    plugins.push(testSeams(new URL('./dev/harness/names.txt', import.meta.url).pathname));
+    plugins.push(testSeams(fileURLToPath(new URL('./dev/harness/names.txt', import.meta.url))));
   }
   return {
     root: 'src',

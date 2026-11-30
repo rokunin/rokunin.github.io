@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="robots" content="noindex">
+<base href="../"><meta name="robots" content="noindex"><meta name="chubz-lab" content="2">
 <script>
 // the lab's clock stands still, and a sound started then computes a non-finite AudioParam and throws: ignore such values here
 { const pd = Object.getOwnPropertyDescriptor(AudioParam.prototype, 'value'); Object.defineProperty(AudioParam.prototype, 'value', { get: pd.get, set(v) { if (Number.isFinite(v)) pd.set.call(this, v); } });
@@ -27,21 +27,7 @@ window.__hx = {            // the test build's frame clock
   step(n, dt) { this.frozen = true; if (dt) this.stepDt = dt; this.queue += n || 1; },
 };
 
-// Test-only stand-in for Claude's room API: tabs of one browser find each other over a BroadcastChannel.
-// ?mock = artifact-style room, ?p2p = the Trystero path (served by trystero_shim.js), no query = solo, lobby skipped.
-if (!location.search.includes('mock') && !location.search.includes('p2p')) window.__skipLobby = true;
-if (location.search.includes('mock')) (() => {
-  const me = Math.random().toString(36).slice(2, 10), bc = new BroadcastChannel('room'), st = new Map(), hs = [];
-  let mine = {};
-  const snap = () => [{ peer: me, by: null, isMe: true, sameTab: true, kind: 'viewer', guest: false, presence: mine, updatedAt: Date.now() },
-    ...[...st].map(([peer, v]) => ({ peer, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: v.p, updatedAt: v.t }))];
-  const fire = () => hs.forEach(h => h({ peers: snap(), joined: [], left: [], updated: [] }));
-  bc.onmessage = e => { if (e.data.peer !== me) { st.set(e.data.peer, { p: e.data.p, t: Date.now() }); fire(); } };
-  setInterval(() => { bc.postMessage({ peer: me, p: mine }); for (const [k, v] of st) if (Date.now() - v.t > 2500) { st.delete(k); fire(); } }, 300);
-  const room = { peers: snap, onPeers(h) { hs.push(h); setTimeout(fire, 0); return () => {}; }, presence(p) { mine = { ...mine, ...p }; bc.postMessage({ peer: me, p: mine }); return Promise.resolve(); }, connected: () => true };
-  window.claude = { use: async n => n === 'room' ? room : null };
-})();
-
+window.__skipLobby = true; window.claude = { use: async () => null };
 </script>
 
 <meta charset="utf-8">
@@ -78578,155 +78564,415 @@ function createMultiplayer(GAME) {
 <div id="asc"></div>
 <div id="results"></div>
 
-<script>
-// The look lab (Roman, 26.11.2026): the game's test build frozen on staged scenes, with an extra post pass (SSAO and ground mist,
-// after kevintngo/cinderwatch, MIT) and sliders for it. Nothing here ships: build.py glues this onto a test-mode build as lab/index.html.
-(async () => {
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
-  for (let i = 0; i < 600 && !window.__dbg; i++) await sleep(100);
-  const d = window.__dbg, hx = window.__hx, T = d.THREE, run = (body, a) => (new Function('d', 'a', body))(d, a);
-  document.querySelector('#rides button[data-ride=halo]').click();
-  for (let i = 0; i < 300 && !(d.car && d.car.alive && d.ride === 'halo'); i++) await sleep(100);
-  d.car.maxHp = 1e6; d.car.hp = 1e6; await sleep(1200);
 
-  // ---- the pass: sits right after the scene render, in HDR, before bloom and the grade ----
-  const comp = d.composer;
-  for (const rt of [comp.renderTarget1, comp.renderTarget2]) { rt.depthTexture = new T.DepthTexture(rt.width, rt.height); rt.depthTexture.type = T.UnsignedIntType; rt.dispose(); }
-  const U0 = {
-    tDiffuse: { value: null }, tDepth: { value: null }, uInvVP: { value: new T.Matrix4() }, uCamDir: { value: new T.Vector3() }, uPx: { value: new T.Vector2() },
-    uAO: { value: new T.Vector4(0, 1.2, 0, 0) },        // strength, radius (m), show AO only, -
-    uAOuv: { value: new T.Vector2() },                  // the radius in uv
-    uMist: { value: new T.Vector4(0, 0.2, 1.2, 0.6) },  // density, base height, falloff height, patchiness
-    uMistCol: { value: new T.Vector3(0.5, 0.42, 0.5) }, uMistGlow: { value: 1 }, uGlowUv: { value: new T.Vector2() },
+<script>
+/*
+# Cinderwatch
+
+The lab's depth AO, spatial light approximation for mist/particles, and noise
+functions adapt ideas and shader code from https://github.com/kevintngo/cinderwatch
+at commit 6640b81286df8b1fd2e5a745b48211c4a9323f83 (src/20-post.js, src/40-fx.js).
+
+MIT License
+
+Copyright (c) 2026 kevintngo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+// Lab-only lighting study, 30.11.2026. No hooks or effects are shipped in src/.
+// Spatially lit mist/particles and depth AO are adapted from Cinderwatch (MIT).
+// See THIRD_PARTY_NOTICES.md. This is an artistic approximation, not volumetric GI.
+function createLabLighting(d) {
+  const T = d.THREE, scene = d.scene, N = 6;
+  const origin = new T.Vector3(), rig = new T.Group();
+  rig.name = 'lab-light-rig'; scene.add(rig);
+  const originalLights = [];
+  scene.traverse(o => { if (o.isDirectionalLight || o.isHemisphereLight) originalLights.push([o, o.intensity]); });
+  const state = {
+    enhanced: true, local: true, localPower: 1, shadows: true, ambient: 0.45,
+    ao: true, aoPower: 2.6, aoRadius: 0.9, aoOnly: false,
+    mist: true, mistDensity: 0.24, mistHeight: 1.35, mistPatch: 0.7, mistLight: 1,
+    particles: true, particleLight: true, particleAmount: 0.65,
+    surfaces: true, wear: 0.55, wetness: 0.65, relief: 1.25,
+    animate: true, speed: 1, hueKeep: 0.7,
   };
-  const pass = new T.ShaderPass({ uniforms: U0,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-precision highp float; varying vec2 vUv;
-uniform sampler2D tDiffuse, tDepth; uniform mat4 uInvVP; uniform vec3 uCamDir, uMistCol; uniform vec2 uPx, uAOuv, uGlowUv; uniform vec4 uAO, uMist; uniform float uMistGlow;
-float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
-vec3 wpos(vec2 uv, float z){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-void main(){
-  vec3 col = texture2D(tDiffuse, vUv).rgb; float z = texture2D(tDepth, vUv).x;
-  if (z < 0.9999) {
-    vec3 P = wpos(vUv, z);
-    if (uAO.x > 0.0) {
-      float zr = texture2D(tDepth, vUv + vec2(uPx.x, 0.0)).x, zl = texture2D(tDepth, vUv - vec2(uPx.x, 0.0)).x;
-      float zu = texture2D(tDepth, vUv + vec2(0.0, uPx.y)).x, zd = texture2D(tDepth, vUv - vec2(0.0, uPx.y)).x;
-      vec3 dx = abs(zr - z) < abs(z - zl) ? wpos(vUv + vec2(uPx.x, 0.0), zr) - P : P - wpos(vUv - vec2(uPx.x, 0.0), zl);
-      vec3 dy = abs(zu - z) < abs(z - zd) ? wpos(vUv + vec2(0.0, uPx.y), zu) - P : P - wpos(vUv - vec2(0.0, uPx.y), zd);
-      vec3 N = normalize(cross(dx, dy)); if (dot(N, uCamDir) > 0.0) N = -N;
-      float occ = 0.0, ang = bayer4(gl_FragCoord.xy) * 6.2831853, r2 = uAO.y * uAO.y;
-      for (int i = 0; i < 20; i++) {
-        float fi = (float(i) + 0.5) / 20.0, a = ang + float(i) * 2.39996;
-        vec2 suv = vUv + vec2(cos(a), sin(a)) * sqrt(fi) * uAOuv;
-        vec3 V = wpos(suv, texture2D(tDepth, suv).x) - P; float vv = dot(V, V);
-        occ += max(0.0, dot(V, N) - 0.04) / (vv + 0.03) * step(vv, r2);
-      }
-      float ao = clamp(1.0 - occ * uAO.x * 0.05, 0.0, 1.0);
-      ao = mix(ao, 1.0, smoothstep(0.8, 1.5, max(col.r, max(col.g, col.b))));     // what glows is not shaded
-      col = uAO.z > 0.5 ? vec3(ao * ao * ao * 0.5) : col * ao;
-    }
-    if (uMist.x > 0.0) {
-      float n = vn(P.xz * 0.16 + 3.0) * 0.65 + vn(P.xz * 0.47 + 11.0) * 0.35;
-      float tau = min(uMist.x * exp(-(max(P.y, 0.0) - uMist.y) / uMist.z), 1.6) * mix(1.0, smoothstep(0.3, 0.8, n), uMist.w);
-      vec3 L = uMistCol, g = vec3(0.0);                   // the mist picks up what glows around it: a wide ring of taps, only the HDR part
-      float a0 = bayer4(gl_FragCoord.xy + 2.0) * 6.2831853;
-      for (int i = 0; i < 12; i++) { float a = a0 + float(i) * 2.39996, fi = (float(i) + 0.5) / 12.0;
-        g += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * sqrt(fi) * uGlowUv).rgb - 0.9, 0.0); }
-      L += g / 12.0 * uMistGlow;
-      col = mix(col, L, 1.0 - exp(-tau));
-    }
+  const defaults = { ...state };
+  const U = {
+    tDiffuse: { value: null }, tDepth: { value: null }, uInvVP: { value: new T.Matrix4() },
+    uCamDir: { value: new T.Vector3() }, uPx: { value: new T.Vector2() }, uAOuv: { value: new T.Vector2() },
+    uAO: { value: new T.Vector4() }, uMist: { value: new T.Vector4() },
+    uTime: { value: 1 }, uMistGain: { value: 1 }, uMistAmb: { value: new T.Color('#343849') },
+    uLightPos: { value: Array.from({ length: N }, () => new T.Vector4()) },
+    uLightCol: { value: Array.from({ length: N }, () => new T.Vector3()) },
+    uLightDir: { value: Array.from({ length: N }, () => new T.Vector4(0, -1, 0, -1)) },
+  };
+  const noiseGLSL = `
+float labHash(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+float labNoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+ return mix(mix(labHash(i),labHash(i+vec2(1,0)),f.x),mix(labHash(i+vec2(0,1)),labHash(i+vec2(1)),f.x),f.y); }`;
+  const lightGLSL = `
+uniform vec4 uLightPos[${N}], uLightDir[${N}]; uniform vec3 uLightCol[${N}];
+vec3 labIncident(vec3 P){ vec3 L=vec3(0.0);
+ for(int i=0;i<${N};i++){
+  vec3 dv=P-uLightPos[i].xyz; float dd=dot(dv,dv), dist=sqrt(dd);
+  float reach=max(0.0,1.0-dist/max(0.01,uLightPos[i].w));
+  float cone=1.0;
+  if(uLightDir[i].w>-0.5) cone=smoothstep(uLightDir[i].w,min(0.999,uLightDir[i].w+0.16),dot(dv/max(dist,0.001),uLightDir[i].xyz));
+  L+=uLightCol[i]*reach*reach*cone/(1.0+dd*0.035);
+ } return L; }`;
+
+  // Two real local lights with bounded shadow maps, shared by surfaces, air and smoke.
+  const iron = new T.MeshStandardMaterial({ color: 0x302a35, roughness: 0.7, metalness: 0.55 });
+  const lamps = [];
+  for (const [x, z, color, power] of [[-5, 1.5, 0xffa45c, 2.5], [6, -4, 0x9eacff, 1.7]]) {
+    const fixture = new T.Group(); fixture.position.set(x, 0, z); rig.add(fixture);
+    const pole = new T.Mesh(new T.CylinderGeometry(0.09, 0.15, 5.6, 6), iron);
+    pole.position.y = 2.8; pole.castShadow = true; fixture.add(pole);
+    const hood = new T.Mesh(new T.ConeGeometry(0.65, 0.4, 8), iron); hood.position.y = 5.7; fixture.add(hood);
+    const bulbMat = new T.MeshBasicMaterial({ color });
+    const bulb = new T.Mesh(new T.SphereGeometry(0.25, 8, 6), bulbMat); bulb.position.y = 5.4; fixture.add(bulb);
+    const light = new T.SpotLight(color, 0, 22, 0.93, 0.72, 2);
+    light.position.set(x, 5.35, z); light.target.position.set(x * 0.35, 0, z * 0.35);
+    light.castShadow = true; light.shadow.mapSize.set(1024, 1024);
+    light.shadow.camera.near = 0.3; light.shadow.camera.far = 24;
+    light.shadow.bias = -0.00025; light.shadow.normalBias = 0.04;
+    light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
+    rig.add(light, light.target); lamps.push({ light, bulbMat, color: new T.Color(color), power });
   }
-  gl_FragColor = vec4(col, 1.0);
+
+  // Patch only mapped world materials; keep their baked maps and existing puddle shader.
+  const materialUniforms = {
+    uLabSurface: { value: 0 }, uLabWear: { value: 0.55 }, uLabWet: { value: 0.65 },
+  };
+  const materials = [], seen = new Set();
+  scene.traverse(o => {
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+      if (!m?.isMeshStandardMaterial || !m.map || !m.roughnessMap || seen.has(m)) continue;
+      seen.add(m);
+      const original = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m), cacheKey = key();
+      const normalScale = m.normalScale.clone();
+      m.onBeforeCompile = (sh, renderer) => {
+        original.call(m, sh, renderer);
+        if (!sh.fragmentShader.includes('#include <lights_physical_fragment>')) throw new Error('Lab: material lighting anchor changed');
+        Object.assign(sh.uniforms, materialUniforms);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLabWorld;');
+        sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
+          vec4 labWorld=vec4(transformed,1.0);
+          #ifdef USE_INSTANCING
+          labWorld=instanceMatrix*labWorld;
+          #endif
+          vLabWorld=(modelMatrix*labWorld).xyz;
+          #include <project_vertex>`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vLabWorld; uniform float uLabSurface,uLabWear,uLabWet;
+          ${noiseGLSL}`);
+        // Preserve the original shader exactly when the comparison switch is off.
+        sh.fragmentShader = sh.fragmentShader.replace(
+          'float wetMask = smoothstep( 0.675, 0.725, texture2D( roughnessMap, wuv ).b );',
+          'float wetMask = smoothstep( 0.675, 0.725, texture2D( roughnessMap, wuv ).b ); wetMask *= mix(1.0,uLabWet,uLabSurface);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `
+          if(uLabSurface>0.5){
+            vec3 wn=inverseTransformDirection(nonPerturbedNormal,viewMatrix);
+            float n=labNoise(vLabWorld.xz*0.19+vLabWorld.y*0.07);
+            float grit=labNoise(vLabWorld.xz*1.7+vLabWorld.y*0.3);
+            float foot=(1.0-smoothstep(0.12,1.6,vLabWorld.y))*(1.0-smoothstep(0.45,0.9,wn.y));
+            float stain=smoothstep(0.38,0.73,n)*uLabWear;
+            diffuseColor.rgb*=mix(1.0,0.64,stain)*mix(vec3(1.0),vec3(0.72,0.77,0.70),foot*uLabWear);
+            roughnessFactor=clamp(roughnessFactor+(grit-0.5)*uLabWear*0.22,0.06,1.0);
+            // Water is a dielectric: avoid turning the whole puddle into a mirror of orange sky.
+            metalnessFactor=mix(metalnessFactor,min(metalnessFactor,0.16),uLabWet);
+          }
+          #include <lights_physical_fragment>`);
+      };
+      m.customProgramCacheKey = () => cacheKey + '|lab-surface-v2'; m.needsUpdate = true;
+      materials.push({ m, normalScale });
+    }
+  });
+
+  const pass = new T.ShaderPass({ uniforms: U,
+    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader: `precision highp float; varying vec2 vUv;
+uniform sampler2D tDiffuse,tDepth;uniform mat4 uInvVP;uniform vec3 uCamDir,uMistAmb;
+uniform vec2 uPx,uAOuv;uniform vec4 uAO,uMist;uniform float uTime,uMistGain;
+${noiseGLSL}
+${lightGLSL}
+vec3 wpos(vec2 uv,float z){vec4 p=uInvVP*vec4(uv*2.0-1.0,z*2.0-1.0,1.0);return p.xyz/p.w;}
+void main(){
+ vec3 col=texture2D(tDiffuse,vUv).rgb;float z=texture2D(tDepth,vUv).x;
+ if(z<0.9999){
+  vec3 P=wpos(vUv,z);
+  if(uAO.x>0.0){
+   float zr=texture2D(tDepth,vUv+vec2(uPx.x,0)).x,zl=texture2D(tDepth,vUv-vec2(uPx.x,0)).x;
+   float zu=texture2D(tDepth,vUv+vec2(0,uPx.y)).x,zd=texture2D(tDepth,vUv-vec2(0,uPx.y)).x;
+   vec3 dx=abs(zr-z)<abs(z-zl)?wpos(vUv+vec2(uPx.x,0),zr)-P:P-wpos(vUv-vec2(uPx.x,0),zl);
+   vec3 dy=abs(zu-z)<abs(z-zd)?wpos(vUv+vec2(0,uPx.y),zu)-P:P-wpos(vUv-vec2(0,uPx.y),zd);
+   vec3 N=normalize(cross(dx,dy));if(dot(N,uCamDir)>0.0)N=-N;
+   float occ=0.0,r2=uAO.y*uAO.y;
+   float ang=mod(floor(gl_FragCoord.x)+2.0*floor(gl_FragCoord.y),4.0)*1.5708;
+   for(int i=0;i<12;i++){
+    float fi=(float(i)+0.5)/12.0,a=ang+float(i)*2.39996;
+    vec2 suv=vUv+vec2(cos(a),sin(a))*sqrt(fi)*uAOuv;
+    if(suv.x<0.0||suv.x>1.0||suv.y<0.0||suv.y>1.0)continue;
+    float sz=texture2D(tDepth,suv).x;if(sz>=0.9999)continue;
+    vec3 V=wpos(suv,sz)-P;float vv=dot(V,V);
+    occ+=max(0.0,dot(V,N)-0.035)/(vv+0.03)*step(vv,r2);
+   }
+   float ao=clamp(1.0-occ*uAO.x/12.0,0.12,1.0);
+   ao=mix(ao,1.0,smoothstep(1.0,2.5,max(col.r,max(col.g,col.b))));
+   if(uAO.z>0.5){gl_FragColor=vec4(vec3(ao*0.4),1);return;}
+   col*=ao;
+  }
+  if(uMist.x>0.0){
+   vec2 wind=vec2(uTime*0.032,uTime*0.017);
+   float n=labNoise(P.xz*0.16+wind)*0.65+labNoise(P.xz*0.47-wind*1.7+11.0)*0.35;
+   float tau=min(uMist.x*exp(-(max(P.y,0.0)-uMist.y)/uMist.z),1.4)*mix(1.0,smoothstep(0.3,0.8,n),uMist.w);
+   vec3 L=uMistAmb+labIncident(P+vec3(0,0.35,0))*uMistGain;
+   col=mix(col,L,1.0-exp(-tau));
+  }
+ }
+ gl_FragColor=vec4(col,1);
 }` });
-  const U = pass.uniforms;                               // ShaderPass clones what it is given
-  pass.enabled = false;
-  const render0 = pass.render.bind(pass);
-  pass.render = (renderer, writeBuffer, readBuffer, dt, mask) => { U.tDepth.value = readBuffer.depthTexture; return render0(renderer, writeBuffer, readBuffer, dt, mask); };
+  // ShaderPass clones uniforms: use its actual objects for both air and particles.
+  const u = pass.uniforms;
+  const comp = d.composer;
+  for (const rt of [comp.renderTarget1, comp.renderTarget2]) {
+    rt.depthTexture = new T.DepthTexture(rt.width, rt.height); rt.depthTexture.type = T.UnsignedIntType; rt.dispose();
+  }
+  const drawPass = pass.render.bind(pass);
+  pass.render = (renderer, write, read, dt, mask) => { u.tDepth.value = read.depthTexture; drawPass(renderer, write, read, dt, mask); };
   comp.insertPass(pass, 1);
 
-  // ---- scenes: staged, played a fixed number of frames, then the clock stands ----
-  const SCENES = [{"label": "Хало + меч + руки", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(11); d.abilities.cubes = true; d.abLv.jump = 3; d.castUlt('hands', d.car.pos.x - 9, d.car.pos.z + 3, d.car.heading, false); d.castUlt('sword', d.car.pos.x + 8, d.car.pos.z - 2, d.car.heading, false); d.landPower(3); d.special();", "n": 14, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Хало вблизи", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(6); d.abilities.cubes = true; d.abLv.jump = 3; d.landPower(3); d.special();", "n": 3, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Меч", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(9); d.castUlt('sword', d.car.pos.x + 3, d.car.pos.z + 3, d.car.heading, false);", "n": 25, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Руки", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(9); d.castUlt('hands', d.car.pos.x, d.car.pos.z, d.car.heading, false);", "n": 45, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Купол", "ride": "unicorn", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(8); d.abilities.bomb = true; d.abLv.bomb = 2; d.special();", "n": 6, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Стена огня", "ride": "buggy", "x": 60, "z": -120, "h": 0.4, "extra": "d.bossSetPos(d.car.pos.x + 12, d.car.pos.z - 6); d.bossLava(d.car.pos.x + 12, d.car.pos.z - 6, 30, 99); d.setView(11);", "n": 20, "nudge": "d.car.pos.x -= 15; d.car.pos.z -= 4;", "rng": "(() => { const seed = 7004; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Логово", "ride": "buggy", "x": null, "z": null, "h": 1.2, "extra": "d.setView(14);", "n": 2, "nudge": "", "rng": "(() => { const seed = 7003; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Лут", "ride": "buggy", "x": 90, "z": 60, "h": 2.8, "extra": "d.dropCoins(new d.THREE.Vector3(d.car.pos.x + 13, 0, d.car.pos.z + 13), 24, 10); d.setView(6);", "n": 30, "nudge": "d.car.pos.x += 10; d.car.pos.z += 10;", "rng": "(() => { const seed = 7005; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Поле", "ride": "buggy", "x": 20, "z": 30, "h": 0.7, "extra": "d.setView(12);", "n": 2, "nudge": "", "rng": "(() => { const seed = 7000; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}], STAGE = "\nconst [seed, x, z, heading] = a;\nwindow.eval(a[4]);                                       // Math.random seeded again: the scene draws the same numbers every run\nconst hx = window.__hx; hx.freeze(); d.elapsed = 100;                    // the game's clock drives pulses, orbits and shader noise\nd.clearSwarm(); d.calm(); d.PH.brk = 999; d.fireCooldown = 1e9; d.setView(18);\nd.car.pos.set(x, 0, z); d.car.vel.set(0, 0, 0); d.car.speed = 0; d.car.heading = heading;\nd.camFocus.copy(d.car.pos); d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET); d.camera.lookAt(d.camFocus);\nfor (const P of d.pedestals) P.g.visible = false;            // each player's pedestals are laid out at random: not part of the picture\n";
-  let nudge = '';
-  function render() {
-    run(nudge + `d.calm(); d.car.vel.set(0, 0, 0);
-      d.camFocus.copy(d.car.pos); d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET); d.camera.lookAt(d.camFocus); d.camera.updateMatrixWorld();
-      const gp = d.gradePass; gp.uniforms.time.value = 1.0; gp.uniforms.hurt.value = 0; gp.uniforms.lowHp.value = 0; d.renderer.shadowMap.needsUpdate = true;`);
-    const cam = d.camera, rt = comp.renderTarget1;
-    U.uInvVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); cam.getWorldDirection(U.uCamDir.value);
-    U.uPx.value.set(1 / rt.width, 1 / rt.height);
-    const w = cam.right - cam.left, h = cam.top - cam.bottom;
-    U.uAOuv.value.set(U.uAO.value.y / w, U.uAO.value.y / h); U.uGlowUv.value.set(4 / w, 4 / h);
-    pass.enabled = U.uAO.value.x > 0 || U.uMist.value.x > 0;
-    comp.render(); nudge = '';
-  }
-  let busy = false;
-  async function stage(s) {
-    if (busy) return; busy = true; status.textContent = s.label + '…';
-    if (d.ride !== s.ride) { hx.thaw(); run('d.setRide(a);', s.ride); await sleep(600); }
-    let x = s.x, z = s.z; if (x === null) [x, z] = run('return [d.LAIR_POS.x - 12, d.LAIR_POS.z + 6];');
-    run(STAGE + s.extra + '\nwindow.__hx.step(a[5], 1 / 30);', [7, x, z, s.h, s.rng, s.n]);
-    for (let i = 0; i < 3000 && hx.queue > 0; i++) await sleep(20);
-    await sleep(120); nudge = s.nudge || ''; render(); status.textContent = s.label; busy = false;
-  }
+  // Deterministic instanced smoke + wheel dust. Only lab time moves; gameplay stays frozen.
+  const geo = new T.InstancedBufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0],3));
+  geo.setIndex([0,1,2,0,2,3]);
+  const seeds = new Float32Array(96 * 4);
+  const rand = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < 96; i++) seeds.set([rand(i+1),rand(i+101),rand(i+201),i%2],i*4);
+  geo.setAttribute('iSeed',new T.InstancedBufferAttribute(seeds,4)); geo.instanceCount=64;
+  const particleUniforms = {
+    uTime: u.uTime, uOrigin: { value: origin }, uParticleLit: { value: 1 },
+    uLightPos: u.uLightPos, uLightCol: u.uLightCol, uLightDir: u.uLightDir,
+    uParticleAmb: { value: new T.Color('#77798a') },
+  };
+  const particleMat = new T.ShaderMaterial({ transparent:true, depthWrite:false, uniforms:particleUniforms,
+    vertexShader:`attribute vec4 iSeed;uniform float uTime,uParticleLit;uniform vec3 uOrigin,uParticleAmb;
+varying vec2 vUv;varying vec3 vLight;varying float vAge,vKind,vSeed;
+${lightGLSL}
+void main(){
+ vKind=iSeed.w;vSeed=iSeed.x;vAge=fract(iSeed.x+uTime*mix(0.14,0.09,vKind));vUv=position.xy;
+ vec3 p;
+ if(vKind<0.5)p=vec3(-1.0-vAge*7.0,0.22+vAge*(0.7+iSeed.z),2.0+(iSeed.y-0.5)*2.8+vAge*0.6);
+ else p=vec3(-5.0+sin(iSeed.y*6.28+vAge*3.0)*vAge,0.3+vAge*4.5,1.5+vAge*1.4+(iSeed.z-0.5)*vAge);
+ p+=uOrigin;
+ vLight=mix(vec3(0.44),uParticleAmb+labIncident(p)*0.8,uParticleLit);
+ float sz=mix(0.3+vAge*1.1,0.45+vAge*1.5,vKind);
+ vec4 mv=viewMatrix*vec4(p,1);mv.xy+=position.xy*sz;gl_Position=projectionMatrix*mv;
+}`,
+    fragmentShader:`precision highp float;varying vec2 vUv;varying vec3 vLight;varying float vAge,vKind,vSeed;
+${noiseGLSL}
+void main(){
+ float n=labNoise(vUv*2.8+vSeed*19.0+vec2(0,-vAge));
+ float a=1.0-smoothstep(0.3,1.0,length(vUv)+(n-0.5)*0.45);
+ a*=smoothstep(0.0,0.13,vAge)*(1.0-smoothstep(0.45,1.0,vAge))*mix(0.2,0.26,vKind);
+ vec3 tint=mix(vec3(0.62,0.47,0.33),vec3(0.46,0.49,0.56),vKind);
+ gl_FragColor=vec4(tint*vLight*(0.8+n*0.35),a);
+}` });
+  const particles = new T.Mesh(geo,particleMat); particles.name='lab-lit-smoke-dust'; particles.frustumCulled=false;
+  particles.renderOrder=3; scene.add(particles);
 
-  // ---- the panel ----
-  const css = document.createElement('style'); css.textContent = `
-#lab{position:fixed;top:8px;right:8px;z-index:99999;width:250px;max-height:calc(100vh - 16px);overflow:auto;background:#17131ee6;color:#eee;font:12px/1.35 system-ui,sans-serif;border:1px solid #fff3;border-radius:10px;padding:8px 10px}
-#lab h4{margin:8px 0 4px;font-size:12px;color:#ffc86a}#lab label{display:flex;align-items:center;gap:6px;margin:3px 0}#lab label span{flex:0 0 78px}#lab input[type=range]{flex:1;min-width:0}
-#lab b{flex:0 0 30px;text-align:right;font-weight:400;opacity:.8}#lab button{background:#2c2538;color:#eee;border:1px solid #fff3;border-radius:6px;padding:5px 7px;margin:2px 2px 2px 0;font:inherit}
-#lab button.on{background:#ffc86a;color:#201a10}#lab.min>:not(#labhead){display:none}.labkeep>:not(.labkeep):not(#lab):not(script):not(style){display:none!important}
-#labhead{display:flex;justify-content:space-between;align-items:center;font-weight:600}`;
+  const samples = new T.Group(); samples.name='lab-material-samples'; scene.add(samples);
+  const worldMats = materials.map(x => x.m);
+  for (let i=0;i<3 && worldMats.length;i++) {
+    const mesh = new T.Mesh(new T.BoxGeometry(1.6,1.1+i*0.55,1.5),worldMats[Math.min(i+1,worldMats.length-1)]);
+    mesh.position.set(-2.5+i*2.3,(1.1+i*0.55)/2,-1.8);
+    mesh.castShadow=true;mesh.receiveShadow=true;samples.add(mesh);
+  }
+  function place(pos, sampleScene) { origin.copy(pos); rig.position.copy(pos); samples.position.copy(pos); samples.visible=sampleScene; }
+  const pos = new T.Vector3(), target = new T.Vector3();
+  let frame=0, lastShadowState='';
+  function update(time, force=false) {
+    const active=state.enhanced; u.uTime.value=time;
+    for (const [l,intensity] of originalLights) l.intensity=intensity*(active?state.ambient:1);
+    const shadowState=String(active&&state.local&&state.shadows);
+    for (let i=0;i<lamps.length;i++) {
+      const {light,bulbMat,color,power}=lamps[i];
+      const flicker=1+0.035*Math.sin(time*5.3+i)+0.025*Math.sin(time*11.7+i*2);
+      light.intensity=active&&state.local?power*Math.PI*state.localPower*flicker:0;
+      light.castShadow=active&&state.local&&state.shadows;
+      bulbMat.color.copy(color).multiplyScalar(light.intensity>0?3:0.15);
+      if(force||shadowState!==lastShadowState||frame%3===i)light.shadow.needsUpdate=true;
+    }
+    lastShadowState=shadowState;frame++;
+    u.uAO.value.set(active&&state.ao?state.aoPower:0,state.aoRadius,state.aoOnly?1:0,0);
+    u.uMist.value.set(active&&state.mist?state.mistDensity:0,0.15,state.mistHeight,state.mistPatch);
+    u.uMistGain.value=state.mistLight;
+    pass.enabled=active&&(state.ao||state.mist);
+    materialUniforms.uLabSurface.value=active&&state.surfaces?1:0;
+    materialUniforms.uLabWear.value=state.wear;materialUniforms.uLabWet.value=state.wetness;
+    for(const {m,normalScale} of materials)m.normalScale.copy(normalScale).multiplyScalar(active&&state.surfaces?state.relief:1);
+    particles.visible=state.particles;
+    geo.instanceCount=Math.round(state.particleAmount*48)*2;
+    particleUniforms.uParticleLit.value=active&&state.particleLight?1:0;
+    d.gradePass.uniforms.hueKeep.value=state.hueKeep;
+    scene.updateMatrixWorld(true);
+    const candidates=[];
+    scene.traverse(l=>{
+      if(!(l.isPointLight||l.isSpotLight)||l.intensity<=0.001)return;
+      for(let p=l;p;p=p.parent)if(!p.visible)return;
+      l.getWorldPosition(pos);
+      candidates.push({l,score:l.intensity/(1+pos.distanceToSquared(origin)*0.08)});
+    });
+    candidates.sort((a,b)=>b.score-a.score);
+    for(let i=0;i<N;i++){
+      const l=candidates[i]?.l;
+      if(!l){u.uLightCol.value[i].set(0,0,0);continue;}
+      l.getWorldPosition(pos);u.uLightPos.value[i].set(pos.x,pos.y,pos.z,l.distance||30);
+      u.uLightCol.value[i].set(l.color.r,l.color.g,l.color.b).multiplyScalar(l.intensity*0.18);
+      if(l.isSpotLight){l.target.getWorldPosition(target);target.sub(pos).normalize();u.uLightDir.value[i].set(target.x,target.y,target.z,Math.cos(l.angle));}
+      else u.uLightDir.value[i].set(0,-1,0,-1);
+    }
+    const cam=d.camera,rt=comp.renderTarget1;
+    u.uInvVP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).invert();cam.getWorldDirection(u.uCamDir.value);
+    u.uPx.value.set(1/rt.width,1/rt.height);
+    u.uAOuv.value.set(state.aoRadius/(cam.right-cam.left),state.aoRadius/(cam.top-cam.bottom));
+    d.renderer.shadowMap.needsUpdate=true;
+  }
+  return {state,defaults,U:u,pass,place,update,lamps,particles,materials,materialUniforms};
+}
+
+// Lab-only controller. Roman reviews the look; checks cover compilation and controls.
+(async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i=0;i<600&&!window.__dbg;i++) await sleep(100);
+  if(!window.__dbg) throw new Error('Не загрузилась тестовая сцена');
+  const d=window.__dbg,hx=window.__hx,run=(body,a)=>(new Function('d','a',body))(d,a);
+  document.querySelector('#rides button[data-ride=halo]').click();
+  for(let i=0;i<300&&!(d.car&&d.car.alive&&d.ride==='halo');i++)await sleep(100);
+  d.car.maxHp=1e6;d.car.hp=1e6;await sleep(1200);
+  const look=createLabLighting(d),st=look.state,SCENES=[{"label": "Хало + меч + руки", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(11); d.abilities.cubes = true; d.abLv.jump = 3; d.castUlt('hands', d.car.pos.x - 9, d.car.pos.z + 3, d.car.heading, false); d.castUlt('sword', d.car.pos.x + 8, d.car.pos.z - 2, d.car.heading, false); d.landPower(3); d.special();", "n": 14, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Хало вблизи", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(6); d.abilities.cubes = true; d.abLv.jump = 3; d.landPower(3); d.special();", "n": 3, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Меч", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(9); d.castUlt('sword', d.car.pos.x + 3, d.car.pos.z + 3, d.car.heading, false);", "n": 25, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Руки", "ride": "halo", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(9); d.castUlt('hands', d.car.pos.x, d.car.pos.z, d.car.heading, false);", "n": 45, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Купол", "ride": "unicorn", "x": -20, "z": 120, "h": 2.2, "extra": "d.setView(8); d.abilities.bomb = true; d.abLv.bomb = 2; d.special();", "n": 6, "nudge": "", "rng": "(() => { const seed = 7002; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Стена огня", "ride": "buggy", "x": 60, "z": -120, "h": 0.4, "extra": "d.bossSetPos(d.car.pos.x + 12, d.car.pos.z - 6); d.bossLava(d.car.pos.x + 12, d.car.pos.z - 6, 30, 99); d.setView(11);", "n": 20, "nudge": "d.car.pos.x -= 15; d.car.pos.z -= 4;", "rng": "(() => { const seed = 7004; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Логово", "ride": "buggy", "x": null, "z": null, "h": 1.2, "extra": "d.setView(14);", "n": 2, "nudge": "", "rng": "(() => { const seed = 7003; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Лут", "ride": "buggy", "x": 90, "z": 60, "h": 2.8, "extra": "d.dropCoins(new d.THREE.Vector3(d.car.pos.x + 13, 0, d.car.pos.z + 13), 24, 10); d.setView(6);", "n": 30, "nudge": "d.car.pos.x += 10; d.car.pos.z += 10;", "rng": "(() => { const seed = 7005; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Поле", "ride": "buggy", "x": 20, "z": 30, "h": 0.7, "extra": "d.setView(12);", "n": 2, "nudge": "", "rng": "(() => { const seed = 7000; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}, {"label": "Свет и поверхности", "ride": "buggy", "x": 20, "z": 30, "h": 0.7, "extra": "d.setView(11);", "n": 2, "nudge": "", "rng": "(() => { const seed = 7000; let s; window.__reseed = () => { s = seed >>> 0; }; window.__reseed(); Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();"}],STAGE="\nconst [seed, x, z, heading] = a;\nwindow.eval(a[4]);                                       // Math.random seeded again: the scene draws the same numbers every run\nconst hx = window.__hx; hx.freeze(); d.elapsed = 100;                    // the game's clock drives pulses, orbits and shader noise\nd.clearSwarm(); d.calm(); d.PH.brk = 999; d.fireCooldown = 1e9; d.setView(18);\nd.car.pos.set(x, 0, z); d.car.vel.set(0, 0, 0); d.car.speed = 0; d.car.heading = heading;\nd.camFocus.copy(d.car.pos); d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET); d.camera.lookAt(d.camFocus);\nfor (const P of d.pedestals) P.g.visible = false;            // each player's pedestals are laid out at random: not part of the picture\n",STORE='chubzLab2';
+  const hash=new URLSearchParams(location.hash.slice(1)),requested=Number(hash.get('s')??9);
+  const cur=Number.isInteger(requested)&&requested>=0&&requested<SCENES.length?requested:9;
+  let saved={};try{saved=JSON.parse(hash.get('settings')||localStorage.getItem(STORE)||'{}');}catch(_){}
+  for(const key of Object.keys(st))if(typeof saved?.[key]===typeof st[key]&&(typeof st[key]!=='number'||Number.isFinite(saved[key])))st[key]=saved[key];
+  if(hash.get('look')==='new')st.enhanced=true;
+  let ready=false,busy=true,time=3,lastTick=0,ratio=0;
+  const controls=[],save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st));}catch(_){}};
+  const css=document.createElement('style');css.textContent=`
+#lab{position:fixed;top:10px;right:10px;z-index:99999;width:290px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;background:#17131ef0;color:#eee;font:12px/1.4 system-ui,sans-serif;border:1px solid #ffffff30;border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px #0006}
+#lab label{display:flex;align-items:center;gap:6px;margin:7px 0}#lab label span{flex:0 0 118px}#lab input[type=range]{min-width:50px;flex:1;accent-color:#ffc886}#lab input[type=checkbox]{accent-color:#ffc886}
+#lab b{flex:0 0 32px;text-align:right;font-weight:400;color:#c5bfcd}#lab button{background:#302738;color:#eee;border:1px solid #ffffff26;border-radius:5px;padding:6px 8px;margin:2px 3px 2px 0;font:inherit;cursor:pointer}#lab button.on{background:#ffc886;color:#201a10;border-color:#ffc886}#lab button:focus-visible{outline:2px solid white;outline-offset:2px}
+#labhead{display:flex;align-items:center;justify-content:space-between;font-weight:600}#labhead small{display:block;font-weight:400;color:#aaa2b4}#lab.min>:not(#labhead){display:none}#labscenes{display:flex;flex-wrap:wrap}#labscenes button{font-size:11px}#labst{margin-top:6px;color:#b6adbf}#lab details{border-top:1px solid #ffffff15;margin-top:8px;padding-top:7px}#lab summary{cursor:pointer;color:#ffc886;font-weight:600}#lab .hint{font-size:11px;color:#aaa2b4;margin:7px 0}.labkeep>:not(.labkeep):not(#lab):not(script):not(style){display:none!important}
+@media(max-width:600px){#lab{width:270px;font-size:11px}#lab label span{flex-basis:110px}}
+`;
   document.head.appendChild(css);
-  const el = document.createElement('div'); el.id = 'lab'; document.body.appendChild(el);
-  for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'wheel']) el.addEventListener(ev, e => e.stopPropagation());
-  el.innerHTML = '<div id="labhead"><span>Свет: проба</span><button id="labmin">—</button></div><div id="labscenes"></div><div id="labst" style="opacity:.7"></div>';
-  const status = el.querySelector('#labst');
-  el.querySelector('#labmin').onclick = () => el.classList.toggle('min');
-  const sb = el.querySelector('#labscenes');
-  // a scene is staged once per page load (what the last one cast would stay in the world), so a scene button reloads the page
-  const save = () => { try { localStorage.setItem('chubzLab', JSON.stringify(cfg)); } catch (e) {} };
-  let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('chubzLab')) || {}; } catch (e) {}
-  const cur = Math.min(SCENES.length - 1, Math.max(0, +(location.hash.match(/s=(\d+)/) || [0, 0])[1]));
-  SCENES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.label; if (i === cur) b.classList.add('on');
-    b.onclick = () => { if (i !== cur) { location.hash = 's=' + i; location.reload(); } }; sb.appendChild(b); });
-  const head = t => { const h = document.createElement('h4'); h.textContent = t; el.appendChild(h); };
-  const slider = (name, min, max, step, val, set) => { const l = document.createElement('label'); l.innerHTML = `<span>${name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b>${val}</b>`;
-    const i = l.querySelector('input'), o = l.querySelector('b'); if (cfg[name] !== undefined) { i.value = cfg[name]; o.textContent = i.value; }
-    i.oninput = () => { o.textContent = i.value; set(+i.value); cfg[name] = +i.value; save(); if (!busy) render(); }; set(+i.value); el.appendChild(l); };
-  const check = (name, val, set) => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" ${val ? 'checked' : ''}><span style="flex:1">${name}</span>`;
-    const i = l.querySelector('input'); if (cfg[name] !== undefined) i.checked = cfg[name];
-    i.onchange = () => { set(i.checked); cfg[name] = i.checked; save(); if (!busy) render(); }; set(i.checked); el.appendChild(l); };
-  const st = { ao: true, aoK: 3, mist: true, mistK: 0.25 };
-  const sync = () => { U.uAO.value.x = st.ao ? st.aoK : 0; U.uMist.value.x = st.mist ? st.mistK : 0; };
-  head('SSAO (тени в углах)');
-  check('SSAO включено', true, v => { st.ao = v; sync(); });
-  slider('сила AO', 0, 8, 0.1, 3, v => { st.aoK = v; sync(); });
-  slider('радиус, м', 0.3, 4, 0.1, 1.2, v => { U.uAO.value.y = v; });
-  check('показать только AO', false, v => { U.uAO.value.z = v ? 1 : 0; });
-  head('Туман у земли');
-  check('туман включён', true, v => { st.mist = v; sync(); });
-  slider('плотность', 0, 2, 0.05, 0.25, v => { st.mistK = v; sync(); });
-  slider('высота, м', 0.2, 6, 0.1, 1.2, v => { U.uMist.value.z = v; });
-  slider('клочья', 0, 1, 0.05, 0.6, v => { U.uMist.value.w = v; });
-  slider('свет от свечений', 0, 4, 0.1, 1, v => { U.uMistGlow.value = v; });
-  { const l = document.createElement('label'); l.innerHTML = '<span>цвет</span><input type="color" value="#8a7a96">'; const i = l.querySelector('input');
-    if (cfg.mistCol) i.value = cfg.mistCol;
-    const set = () => { const c = new T.Color(i.value); U.uMistCol.value.set(c.r, c.g, c.b); }; i.oninput = () => { set(); cfg.mistCol = i.value; save(); if (!busy) render(); }; set(); el.appendChild(l); }
-  { const b = document.createElement('button'); b.textContent = 'сбросить настройки'; b.onclick = () => { try { localStorage.removeItem('chubzLab'); } catch (e) {} location.reload(); }; el.appendChild(b); }
-  head('Свечения (билд 151)');
-  slider('цвет в ярком', 0, 1, 0.05, 0.7, v => { d.gradePass.uniforms.hueKeep.value = v; });
-  addEventListener('resize', () => setTimeout(() => { if (!busy) render(); }, 250));
-  window.__lab = { U, pass, render, stage, SCENES };
-  for (let n = d.renderer.domElement; n && n !== document.body; n = n.parentElement) n.classList.add('labkeep');   // the game's HUD, minimap and markers: out of the picture
-  document.body.classList.add('labkeep');
+  const el=document.createElement('div');el.id='lab';document.body.appendChild(el);
+  for(const ev of ['pointerdown','pointerup','mousedown','mouseup','click','touchstart','touchend','keydown','wheel'])el.addEventListener(ev,e=>e.stopPropagation());
+  el.innerHTML='<div id="labhead"><span>Лаборатория света<small>Проба 2 · car-proto-next</small></span><button id="labmin" aria-label="Свернуть панель">—</button></div><div id="labcompare"></div><div id="labst">Подготовка сцены…</div><p class="hint">Один ракурс, два варианта. Движение воздуха можно остановить.</p><details><summary>Сцена</summary><div id="labscenes"></div></details>';
+  const status=el.querySelector('#labst'),compare=el.querySelector('#labcompare');
+  el.querySelector('#labmin').onclick=()=>el.classList.toggle('min');
+  const button=(parent,text,action)=>{const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.appendChild(b);return b;};
+  function syncButtons(){
+    baseButton.classList.toggle('on',!st.enhanced);newButton.classList.toggle('on',st.enhanced);
+    baseButton.setAttribute('aria-pressed',String(!st.enhanced));newButton.setAttribute('aria-pressed',String(st.enhanced));
+    pauseButton.textContent=st.animate?'Пауза воздуха':'Движение воздуха';
+  }
+  const change=()=>{save();syncButtons();if(ready&&!busy)render(true);};
+  const baseButton=button(compare,'Базовый',()=>{st.enhanced=false;change();});
+  const newButton=button(compare,'Новый',()=>{st.enhanced=true;change();});
+  const pauseButton=button(compare,'Пауза воздуха',()=>{st.animate=!st.animate;change();});
+  SCENES.forEach((s,i)=>{
+    const b=button(el.querySelector('#labscenes'),s.label,()=>{if(i===cur)return;const next=new URL(location.href);next.hash=new URLSearchParams({s:String(i)}).toString();location.replace(next.href);location.reload();});
+    if(i===cur)b.classList.add('on');
+  });
+  const section=(title,open=false)=>{const box=document.createElement('details');box.open=open;const s=document.createElement('summary');s.textContent=title;box.appendChild(s);el.appendChild(box);return box;};
+  function slider(parent,name,key,min,max,step){
+    st[key]=Math.min(max,Math.max(min,st[key]));
+    const label=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input'),out=document.createElement('b');
+    span.textContent=name;input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',name);
+    const sync=()=>{input.value=st[key];out.textContent=Number(st[key].toFixed(2));};sync();controls.push(sync);
+    input.oninput=()=>{st[key]=+input.value;sync();change();};label.append(span,input,out);parent.appendChild(label);
+  }
+  function check(parent,name,key){
+    const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
+    input.type='checkbox';span.textContent=name;span.style.flex='1';
+    const sync=()=>{input.checked=st[key];};sync();controls.push(sync);
+    input.onchange=()=>{st[key]=input.checked;change();};label.append(input,span);parent.appendChild(label);
+  }
+  let box=section('Локальный свет',true);
+  check(box,'Включить локальные огни','local');check(box,'Тени от огней','shadows');
+  slider(box,'Яркость огней','localPower',0,3,0.05);slider(box,'Общий свет','ambient',0.15,1.2,0.05);
+  box=section('Контактные тени',true);check(box,'Контактные тени','ao');
+  slider(box,'Сила затемнения','aoPower',0,5,0.1);slider(box,'Радиус, м','aoRadius',0.2,2.5,0.05);check(box,'Только затемнение','aoOnly');
+  box=section('Дымка');check(box,'Дымка у земли','mist');
+  slider(box,'Плотность','mistDensity',0,1,0.025);slider(box,'Высота, м','mistHeight',0.25,4,0.05);
+  slider(box,'Неоднородность','mistPatch',0,1,0.05);slider(box,'Свет в дымке','mistLight',0,3,0.05);
+  box=section('Дым и пыль');check(box,'Показывать дым и пыль','particles');check(box,'Освещать частицы','particleLight');
+  slider(box,'Количество','particleAmount',0,1,0.05);slider(box,'Скорость воздуха','speed',0.1,2,0.1);
+  box=section('Материалы поверхностей');check(box,'Обработка поверхностей','surfaces');
+  slider(box,'Износ и пятна','wear',0,1,0.05);slider(box,'Мокрота','wetness',0,1,0.05);slider(box,'Рельеф','relief',0,2,0.05);
+  box=section('Свечение');slider(box,'Сохранение цвета','hueKeep',0,1,0.05);
+  const bottom=document.createElement('div');bottom.style.marginTop='10px';el.appendChild(bottom);
+  button(bottom,'Сбросить',()=>{Object.assign(st,look.defaults);for(const sync of controls)sync();time=3;change();});
+  button(bottom,'Ссылка с настройками',async()=>{
+    const url=new URL(location.href);url.hash=new URLSearchParams({s:String(cur),settings:JSON.stringify(st)}).toString();
+    try{await navigator.clipboard.writeText(url.href);status.textContent='Ссылка скопирована';}
+    catch(_){const field=document.createElement('input');field.value=url.href;field.style.width='100%';bottom.appendChild(field);field.select();status.textContent='Скопируй ссылку из поля';}
+  });
+  syncButtons();
+  function render(force=false){
+    if(!ready||busy)return;
+    const wanted=Math.min(devicePixelRatio,1.25);
+    if(ratio!==wanted){ratio=wanted;d.renderer.setPixelRatio(ratio);d.composer.setPixelRatio(ratio);}
+    d.camera.updateMatrixWorld(true);look.update(time,force);
+    const rt=d.composer.renderTarget1;
+    for(const p of d.composer.passes)if(p.uniforms?.resolution)p.uniforms.resolution.value.set(1/rt.width,1/rt.height);
+    d.gradePass.uniforms.time.value=1;d.gradePass.uniforms.hurt.value=0;d.gradePass.uniforms.lowHp.value=0;
+    d.composer.render();
+  }
+  async function stage(s){
+    busy=true;if(d.ride!==s.ride){hx.thaw();d.setRide(s.ride);await sleep(600);}
+    let x=s.x,z=s.z;if(x===null)[x,z]=[d.LAIR_POS.x-12,d.LAIR_POS.z+6];
+    run(STAGE+s.extra+'\nwindow.__hx.step(a[5],1/30);',[7,x,z,s.h,s.rng,s.n]);
+    for(let i=0;i<3000&&hx.queue>0;i++)await sleep(20);
+    if(hx.queue>0)throw new Error('Сцена не завершила подготовку');await sleep(120);
+    run((s.nudge||'')+`d.calm();d.car.vel.set(0,0,0);d.camFocus.copy(d.car.pos);d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET);d.camera.lookAt(d.camFocus);d.camera.updateMatrixWorld();`);
+    look.place(d.car.pos,cur===9);busy=false;ready=true;render(true);
+    status.textContent=s.label+' · игра '+d.BUILD;window.__lab.ready=true;
+  }
+  window.__lab={version:2,ready:false,look,state:st,U:look.U,pass:look.pass,render,SCENES,
+    set(values){for(const key of Object.keys(st))if(typeof values[key]===typeof st[key]&&(typeof values[key]!=='number'||Number.isFinite(values[key])))st[key]=values[key];for(const sync of controls)sync();change();},get time(){return time;}};
+  for(let n=d.renderer.domElement;n&&n!==document.body;n=n.parentElement)n.classList.add('labkeep');document.body.classList.add('labkeep');
+  addEventListener('resize',()=>setTimeout(()=>render(true),100));
   await stage(SCENES[cur]);
-})();
+  function tick(now){
+    if(ready&&!busy&&st.animate&&!document.hidden&&now-lastTick>=1000/30){time+=Math.min((now-lastTick)/1000,0.05)*st.speed;lastTick=now;render();}
+    else if(!st.animate||document.hidden)lastTick=now;
+    requestAnimationFrame(tick);
+  }
+  lastTick=performance.now();requestAnimationFrame(tick);
+})().catch(error=>{
+  console.error(error);window.__labError=String(error.stack||error);
+  const message=document.createElement('pre');message.id='lab';message.textContent='Лаборатория не запустилась: '+error.message;
+  message.style.cssText='position:fixed;inset:20px;background:#281822;color:white;padding:20px;z-index:100000;white-space:pre-wrap';document.body.appendChild(message);
+});
 
 </script>
 </body>

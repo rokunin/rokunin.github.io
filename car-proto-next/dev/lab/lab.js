@@ -1,148 +1,115 @@
-// The look lab (Roman, 26.11.2026): the game's test build frozen on staged scenes, with an extra post pass (SSAO and ground mist,
-// after kevintngo/cinderwatch, MIT) and sliders for it. Nothing here ships: build.py glues this onto a test-mode build as lab/index.html.
+// Lab-only controller. Roman reviews the look; checks cover compilation and controls.
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  for (let i = 0; i < 600 && !window.__dbg; i++) await sleep(100);
-  const d = window.__dbg, hx = window.__hx, T = d.THREE, run = (body, a) => (new Function('d', 'a', body))(d, a);
+  for (let i=0;i<600&&!window.__dbg;i++) await sleep(100);
+  if(!window.__dbg) throw new Error('Не загрузилась тестовая сцена');
+  const d=window.__dbg,hx=window.__hx,run=(body,a)=>(new Function('d','a',body))(d,a);
   document.querySelector('#rides button[data-ride=halo]').click();
-  for (let i = 0; i < 300 && !(d.car && d.car.alive && d.ride === 'halo'); i++) await sleep(100);
-  d.car.maxHp = 1e6; d.car.hp = 1e6; await sleep(1200);
-
-  // ---- the pass: sits right after the scene render, in HDR, before bloom and the grade ----
-  const comp = d.composer;
-  for (const rt of [comp.renderTarget1, comp.renderTarget2]) { rt.depthTexture = new T.DepthTexture(rt.width, rt.height); rt.depthTexture.type = T.UnsignedIntType; rt.dispose(); }
-  const U0 = {
-    tDiffuse: { value: null }, tDepth: { value: null }, uInvVP: { value: new T.Matrix4() }, uCamDir: { value: new T.Vector3() }, uPx: { value: new T.Vector2() },
-    uAO: { value: new T.Vector4(0, 1.2, 0, 0) },        // strength, radius (m), show AO only, -
-    uAOuv: { value: new T.Vector2() },                  // the radius in uv
-    uMist: { value: new T.Vector4(0, 0.2, 1.2, 0.6) },  // density, base height, falloff height, patchiness
-    uMistCol: { value: new T.Vector3(0.5, 0.42, 0.5) }, uMistGlow: { value: 1 }, uGlowUv: { value: new T.Vector2() },
-  };
-  const pass = new T.ShaderPass({ uniforms: U0,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `
-precision highp float; varying vec2 vUv;
-uniform sampler2D tDiffuse, tDepth; uniform mat4 uInvVP; uniform vec3 uCamDir, uMistCol; uniform vec2 uPx, uAOuv, uGlowUv; uniform vec4 uAO, uMist; uniform float uMistGlow;
-float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
-float bayer4(vec2 a){ return bayer2(0.5 * a) * 0.25 + bayer2(a); }
-float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
-vec3 wpos(vec2 uv, float z){ vec4 p = uInvVP * vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
-void main(){
-  vec3 col = texture2D(tDiffuse, vUv).rgb; float z = texture2D(tDepth, vUv).x;
-  if (z < 0.9999) {
-    vec3 P = wpos(vUv, z);
-    if (uAO.x > 0.0) {
-      float zr = texture2D(tDepth, vUv + vec2(uPx.x, 0.0)).x, zl = texture2D(tDepth, vUv - vec2(uPx.x, 0.0)).x;
-      float zu = texture2D(tDepth, vUv + vec2(0.0, uPx.y)).x, zd = texture2D(tDepth, vUv - vec2(0.0, uPx.y)).x;
-      vec3 dx = abs(zr - z) < abs(z - zl) ? wpos(vUv + vec2(uPx.x, 0.0), zr) - P : P - wpos(vUv - vec2(uPx.x, 0.0), zl);
-      vec3 dy = abs(zu - z) < abs(z - zd) ? wpos(vUv + vec2(0.0, uPx.y), zu) - P : P - wpos(vUv - vec2(0.0, uPx.y), zd);
-      vec3 N = normalize(cross(dx, dy)); if (dot(N, uCamDir) > 0.0) N = -N;
-      float occ = 0.0, ang = bayer4(gl_FragCoord.xy) * 6.2831853, r2 = uAO.y * uAO.y;
-      for (int i = 0; i < 20; i++) {
-        float fi = (float(i) + 0.5) / 20.0, a = ang + float(i) * 2.39996;
-        vec2 suv = vUv + vec2(cos(a), sin(a)) * sqrt(fi) * uAOuv;
-        vec3 V = wpos(suv, texture2D(tDepth, suv).x) - P; float vv = dot(V, V);
-        occ += max(0.0, dot(V, N) - 0.04) / (vv + 0.03) * step(vv, r2);
-      }
-      float ao = clamp(1.0 - occ * uAO.x * 0.05, 0.0, 1.0);
-      ao = mix(ao, 1.0, smoothstep(0.8, 1.5, max(col.r, max(col.g, col.b))));     // what glows is not shaded
-      col = uAO.z > 0.5 ? vec3(ao * ao * ao * 0.5) : col * ao;
-    }
-    if (uMist.x > 0.0) {
-      float n = vn(P.xz * 0.16 + 3.0) * 0.65 + vn(P.xz * 0.47 + 11.0) * 0.35;
-      float tau = min(uMist.x * exp(-(max(P.y, 0.0) - uMist.y) / uMist.z), 1.6) * mix(1.0, smoothstep(0.3, 0.8, n), uMist.w);
-      vec3 L = uMistCol, g = vec3(0.0);                   // the mist picks up what glows around it: a wide ring of taps, only the HDR part
-      float a0 = bayer4(gl_FragCoord.xy + 2.0) * 6.2831853;
-      for (int i = 0; i < 12; i++) { float a = a0 + float(i) * 2.39996, fi = (float(i) + 0.5) / 12.0;
-        g += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * sqrt(fi) * uGlowUv).rgb - 0.9, 0.0); }
-      L += g / 12.0 * uMistGlow;
-      col = mix(col, L, 1.0 - exp(-tau));
-    }
-  }
-  gl_FragColor = vec4(col, 1.0);
-}` });
-  const U = pass.uniforms;                               // ShaderPass clones what it is given
-  pass.enabled = false;
-  const render0 = pass.render.bind(pass);
-  pass.render = (renderer, writeBuffer, readBuffer, dt, mask) => { U.tDepth.value = readBuffer.depthTexture; return render0(renderer, writeBuffer, readBuffer, dt, mask); };
-  comp.insertPass(pass, 1);
-
-  // ---- scenes: staged, played a fixed number of frames, then the clock stands ----
-  const SCENES = __SCENES__, STAGE = __STAGE__;
-  let nudge = '';
-  function render() {
-    run(nudge + `d.calm(); d.car.vel.set(0, 0, 0);
-      d.camFocus.copy(d.car.pos); d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET); d.camera.lookAt(d.camFocus); d.camera.updateMatrixWorld();
-      const gp = d.gradePass; gp.uniforms.time.value = 1.0; gp.uniforms.hurt.value = 0; gp.uniforms.lowHp.value = 0; d.renderer.shadowMap.needsUpdate = true;`);
-    const cam = d.camera, rt = comp.renderTarget1;
-    U.uInvVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); cam.getWorldDirection(U.uCamDir.value);
-    U.uPx.value.set(1 / rt.width, 1 / rt.height);
-    const w = cam.right - cam.left, h = cam.top - cam.bottom;
-    U.uAOuv.value.set(U.uAO.value.y / w, U.uAO.value.y / h); U.uGlowUv.value.set(4 / w, 4 / h);
-    pass.enabled = U.uAO.value.x > 0 || U.uMist.value.x > 0;
-    comp.render(); nudge = '';
-  }
-  let busy = false;
-  async function stage(s) {
-    if (busy) return; busy = true; status.textContent = s.label + '…';
-    if (d.ride !== s.ride) { hx.thaw(); run('d.setRide(a);', s.ride); await sleep(600); }
-    let x = s.x, z = s.z; if (x === null) [x, z] = run('return [d.LAIR_POS.x - 12, d.LAIR_POS.z + 6];');
-    run(STAGE + s.extra + '\nwindow.__hx.step(a[5], 1 / 30);', [7, x, z, s.h, s.rng, s.n]);
-    for (let i = 0; i < 3000 && hx.queue > 0; i++) await sleep(20);
-    await sleep(120); nudge = s.nudge || ''; render(); status.textContent = s.label; busy = false;
-  }
-
-  // ---- the panel ----
-  const css = document.createElement('style'); css.textContent = `
-#lab{position:fixed;top:8px;right:8px;z-index:99999;width:250px;max-height:calc(100vh - 16px);overflow:auto;background:#17131ee6;color:#eee;font:12px/1.35 system-ui,sans-serif;border:1px solid #fff3;border-radius:10px;padding:8px 10px}
-#lab h4{margin:8px 0 4px;font-size:12px;color:#ffc86a}#lab label{display:flex;align-items:center;gap:6px;margin:3px 0}#lab label span{flex:0 0 78px}#lab input[type=range]{flex:1;min-width:0}
-#lab b{flex:0 0 30px;text-align:right;font-weight:400;opacity:.8}#lab button{background:#2c2538;color:#eee;border:1px solid #fff3;border-radius:6px;padding:5px 7px;margin:2px 2px 2px 0;font:inherit}
-#lab button.on{background:#ffc86a;color:#201a10}#lab.min>:not(#labhead){display:none}.labkeep>:not(.labkeep):not(#lab):not(script):not(style){display:none!important}
-#labhead{display:flex;justify-content:space-between;align-items:center;font-weight:600}`;
+  for(let i=0;i<300&&!(d.car&&d.car.alive&&d.ride==='halo');i++)await sleep(100);
+  d.car.maxHp=1e6;d.car.hp=1e6;await sleep(1200);
+  const look=createLabLighting(d),st=look.state,SCENES=__SCENES__,STAGE=__STAGE__,STORE='chubzLab2';
+  const hash=new URLSearchParams(location.hash.slice(1)),requested=Number(hash.get('s')??9);
+  const cur=Number.isInteger(requested)&&requested>=0&&requested<SCENES.length?requested:9;
+  let saved={};try{saved=JSON.parse(hash.get('settings')||localStorage.getItem(STORE)||'{}');}catch(_){}
+  for(const key of Object.keys(st))if(typeof saved?.[key]===typeof st[key]&&(typeof st[key]!=='number'||Number.isFinite(saved[key])))st[key]=saved[key];
+  if(hash.get('look')==='new')st.enhanced=true;
+  let ready=false,busy=true,time=3,lastTick=0,ratio=0;
+  const controls=[],save=()=>{try{localStorage.setItem(STORE,JSON.stringify(st));}catch(_){}};
+  const css=document.createElement('style');css.textContent=`
+#lab{position:fixed;top:10px;right:10px;z-index:99999;width:290px;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;background:#17131ef0;color:#eee;font:12px/1.4 system-ui,sans-serif;border:1px solid #ffffff30;border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px #0006}
+#lab label{display:flex;align-items:center;gap:6px;margin:7px 0}#lab label span{flex:0 0 118px}#lab input[type=range]{min-width:50px;flex:1;accent-color:#ffc886}#lab input[type=checkbox]{accent-color:#ffc886}
+#lab b{flex:0 0 32px;text-align:right;font-weight:400;color:#c5bfcd}#lab button{background:#302738;color:#eee;border:1px solid #ffffff26;border-radius:5px;padding:6px 8px;margin:2px 3px 2px 0;font:inherit;cursor:pointer}#lab button.on{background:#ffc886;color:#201a10;border-color:#ffc886}#lab button:focus-visible{outline:2px solid white;outline-offset:2px}
+#labhead{display:flex;align-items:center;justify-content:space-between;font-weight:600}#labhead small{display:block;font-weight:400;color:#aaa2b4}#lab.min>:not(#labhead){display:none}#labscenes{display:flex;flex-wrap:wrap}#labscenes button{font-size:11px}#labst{margin-top:6px;color:#b6adbf}#lab details{border-top:1px solid #ffffff15;margin-top:8px;padding-top:7px}#lab summary{cursor:pointer;color:#ffc886;font-weight:600}#lab .hint{font-size:11px;color:#aaa2b4;margin:7px 0}.labkeep>:not(.labkeep):not(#lab):not(script):not(style){display:none!important}
+@media(max-width:600px){#lab{width:270px;font-size:11px}#lab label span{flex-basis:110px}}
+`;
   document.head.appendChild(css);
-  const el = document.createElement('div'); el.id = 'lab'; document.body.appendChild(el);
-  for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend', 'keydown', 'wheel']) el.addEventListener(ev, e => e.stopPropagation());
-  el.innerHTML = '<div id="labhead"><span>Свет: проба</span><button id="labmin">—</button></div><div id="labscenes"></div><div id="labst" style="opacity:.7"></div>';
-  const status = el.querySelector('#labst');
-  el.querySelector('#labmin').onclick = () => el.classList.toggle('min');
-  const sb = el.querySelector('#labscenes');
-  // a scene is staged once per page load (what the last one cast would stay in the world), so a scene button reloads the page
-  const save = () => { try { localStorage.setItem('chubzLab', JSON.stringify(cfg)); } catch (e) {} };
-  let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('chubzLab')) || {}; } catch (e) {}
-  const cur = Math.min(SCENES.length - 1, Math.max(0, +(location.hash.match(/s=(\d+)/) || [0, 0])[1]));
-  SCENES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.label; if (i === cur) b.classList.add('on');
-    b.onclick = () => { if (i !== cur) { location.hash = 's=' + i; location.reload(); } }; sb.appendChild(b); });
-  const head = t => { const h = document.createElement('h4'); h.textContent = t; el.appendChild(h); };
-  const slider = (name, min, max, step, val, set) => { const l = document.createElement('label'); l.innerHTML = `<span>${name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}"><b>${val}</b>`;
-    const i = l.querySelector('input'), o = l.querySelector('b'); if (cfg[name] !== undefined) { i.value = cfg[name]; o.textContent = i.value; }
-    i.oninput = () => { o.textContent = i.value; set(+i.value); cfg[name] = +i.value; save(); if (!busy) render(); }; set(+i.value); el.appendChild(l); };
-  const check = (name, val, set) => { const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" ${val ? 'checked' : ''}><span style="flex:1">${name}</span>`;
-    const i = l.querySelector('input'); if (cfg[name] !== undefined) i.checked = cfg[name];
-    i.onchange = () => { set(i.checked); cfg[name] = i.checked; save(); if (!busy) render(); }; set(i.checked); el.appendChild(l); };
-  const st = { ao: true, aoK: 3, mist: true, mistK: 0.25 };
-  const sync = () => { U.uAO.value.x = st.ao ? st.aoK : 0; U.uMist.value.x = st.mist ? st.mistK : 0; };
-  head('SSAO (тени в углах)');
-  check('SSAO включено', true, v => { st.ao = v; sync(); });
-  slider('сила AO', 0, 8, 0.1, 3, v => { st.aoK = v; sync(); });
-  slider('радиус, м', 0.3, 4, 0.1, 1.2, v => { U.uAO.value.y = v; });
-  check('показать только AO', false, v => { U.uAO.value.z = v ? 1 : 0; });
-  head('Туман у земли');
-  check('туман включён', true, v => { st.mist = v; sync(); });
-  slider('плотность', 0, 2, 0.05, 0.25, v => { st.mistK = v; sync(); });
-  slider('высота, м', 0.2, 6, 0.1, 1.2, v => { U.uMist.value.z = v; });
-  slider('клочья', 0, 1, 0.05, 0.6, v => { U.uMist.value.w = v; });
-  slider('свет от свечений', 0, 4, 0.1, 1, v => { U.uMistGlow.value = v; });
-  { const l = document.createElement('label'); l.innerHTML = '<span>цвет</span><input type="color" value="#8a7a96">'; const i = l.querySelector('input');
-    if (cfg.mistCol) i.value = cfg.mistCol;
-    const set = () => { const c = new T.Color(i.value); U.uMistCol.value.set(c.r, c.g, c.b); }; i.oninput = () => { set(); cfg.mistCol = i.value; save(); if (!busy) render(); }; set(); el.appendChild(l); }
-  { const b = document.createElement('button'); b.textContent = 'сбросить настройки'; b.onclick = () => { try { localStorage.removeItem('chubzLab'); } catch (e) {} location.reload(); }; el.appendChild(b); }
-  head('Свечения (билд 151)');
-  slider('цвет в ярком', 0, 1, 0.05, 0.7, v => { d.gradePass.uniforms.hueKeep.value = v; });
-  addEventListener('resize', () => setTimeout(() => { if (!busy) render(); }, 250));
-  window.__lab = { U, pass, render, stage, SCENES };
-  for (let n = d.renderer.domElement; n && n !== document.body; n = n.parentElement) n.classList.add('labkeep');   // the game's HUD, minimap and markers: out of the picture
-  document.body.classList.add('labkeep');
+  const el=document.createElement('div');el.id='lab';document.body.appendChild(el);
+  for(const ev of ['pointerdown','pointerup','mousedown','mouseup','click','touchstart','touchend','keydown','wheel'])el.addEventListener(ev,e=>e.stopPropagation());
+  el.innerHTML='<div id="labhead"><span>Лаборатория света<small>Проба 2 · car-proto-next</small></span><button id="labmin" aria-label="Свернуть панель">—</button></div><div id="labcompare"></div><div id="labst">Подготовка сцены…</div><p class="hint">Один ракурс, два варианта. Движение воздуха можно остановить.</p><details><summary>Сцена</summary><div id="labscenes"></div></details>';
+  const status=el.querySelector('#labst'),compare=el.querySelector('#labcompare');
+  el.querySelector('#labmin').onclick=()=>el.classList.toggle('min');
+  const button=(parent,text,action)=>{const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.appendChild(b);return b;};
+  function syncButtons(){
+    baseButton.classList.toggle('on',!st.enhanced);newButton.classList.toggle('on',st.enhanced);
+    baseButton.setAttribute('aria-pressed',String(!st.enhanced));newButton.setAttribute('aria-pressed',String(st.enhanced));
+    pauseButton.textContent=st.animate?'Пауза воздуха':'Движение воздуха';
+  }
+  const change=()=>{save();syncButtons();if(ready&&!busy)render(true);};
+  const baseButton=button(compare,'Базовый',()=>{st.enhanced=false;change();});
+  const newButton=button(compare,'Новый',()=>{st.enhanced=true;change();});
+  const pauseButton=button(compare,'Пауза воздуха',()=>{st.animate=!st.animate;change();});
+  SCENES.forEach((s,i)=>{
+    const b=button(el.querySelector('#labscenes'),s.label,()=>{if(i===cur)return;const next=new URL(location.href);next.hash=new URLSearchParams({s:String(i)}).toString();location.replace(next.href);location.reload();});
+    if(i===cur)b.classList.add('on');
+  });
+  const section=(title,open=false)=>{const box=document.createElement('details');box.open=open;const s=document.createElement('summary');s.textContent=title;box.appendChild(s);el.appendChild(box);return box;};
+  function slider(parent,name,key,min,max,step){
+    st[key]=Math.min(max,Math.max(min,st[key]));
+    const label=document.createElement('label'),span=document.createElement('span'),input=document.createElement('input'),out=document.createElement('b');
+    span.textContent=name;input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',name);
+    const sync=()=>{input.value=st[key];out.textContent=Number(st[key].toFixed(2));};sync();controls.push(sync);
+    input.oninput=()=>{st[key]=+input.value;sync();change();};label.append(span,input,out);parent.appendChild(label);
+  }
+  function check(parent,name,key){
+    const label=document.createElement('label'),input=document.createElement('input'),span=document.createElement('span');
+    input.type='checkbox';span.textContent=name;span.style.flex='1';
+    const sync=()=>{input.checked=st[key];};sync();controls.push(sync);
+    input.onchange=()=>{st[key]=input.checked;change();};label.append(input,span);parent.appendChild(label);
+  }
+  let box=section('Локальный свет',true);
+  check(box,'Включить локальные огни','local');check(box,'Тени от огней','shadows');
+  slider(box,'Яркость огней','localPower',0,3,0.05);slider(box,'Общий свет','ambient',0.15,1.2,0.05);
+  box=section('Контактные тени',true);check(box,'Контактные тени','ao');
+  slider(box,'Сила затемнения','aoPower',0,5,0.1);slider(box,'Радиус, м','aoRadius',0.2,2.5,0.05);check(box,'Только затемнение','aoOnly');
+  box=section('Дымка');check(box,'Дымка у земли','mist');
+  slider(box,'Плотность','mistDensity',0,1,0.025);slider(box,'Высота, м','mistHeight',0.25,4,0.05);
+  slider(box,'Неоднородность','mistPatch',0,1,0.05);slider(box,'Свет в дымке','mistLight',0,3,0.05);
+  box=section('Дым и пыль');check(box,'Показывать дым и пыль','particles');check(box,'Освещать частицы','particleLight');
+  slider(box,'Количество','particleAmount',0,1,0.05);slider(box,'Скорость воздуха','speed',0.1,2,0.1);
+  box=section('Материалы поверхностей');check(box,'Обработка поверхностей','surfaces');
+  slider(box,'Износ и пятна','wear',0,1,0.05);slider(box,'Мокрота','wetness',0,1,0.05);slider(box,'Рельеф','relief',0,2,0.05);
+  box=section('Свечение');slider(box,'Сохранение цвета','hueKeep',0,1,0.05);
+  const bottom=document.createElement('div');bottom.style.marginTop='10px';el.appendChild(bottom);
+  button(bottom,'Сбросить',()=>{Object.assign(st,look.defaults);for(const sync of controls)sync();time=3;change();});
+  button(bottom,'Ссылка с настройками',async()=>{
+    const url=new URL(location.href);url.hash=new URLSearchParams({s:String(cur),settings:JSON.stringify(st)}).toString();
+    try{await navigator.clipboard.writeText(url.href);status.textContent='Ссылка скопирована';}
+    catch(_){const field=document.createElement('input');field.value=url.href;field.style.width='100%';bottom.appendChild(field);field.select();status.textContent='Скопируй ссылку из поля';}
+  });
+  syncButtons();
+  function render(force=false){
+    if(!ready||busy)return;
+    const wanted=Math.min(devicePixelRatio,1.25);
+    if(ratio!==wanted){ratio=wanted;d.renderer.setPixelRatio(ratio);d.composer.setPixelRatio(ratio);}
+    d.camera.updateMatrixWorld(true);look.update(time,force);
+    const rt=d.composer.renderTarget1;
+    for(const p of d.composer.passes)if(p.uniforms?.resolution)p.uniforms.resolution.value.set(1/rt.width,1/rt.height);
+    d.gradePass.uniforms.time.value=1;d.gradePass.uniforms.hurt.value=0;d.gradePass.uniforms.lowHp.value=0;
+    d.composer.render();
+  }
+  async function stage(s){
+    busy=true;if(d.ride!==s.ride){hx.thaw();d.setRide(s.ride);await sleep(600);}
+    let x=s.x,z=s.z;if(x===null)[x,z]=[d.LAIR_POS.x-12,d.LAIR_POS.z+6];
+    run(STAGE+s.extra+'\nwindow.__hx.step(a[5],1/30);',[7,x,z,s.h,s.rng,s.n]);
+    for(let i=0;i<3000&&hx.queue>0;i++)await sleep(20);
+    if(hx.queue>0)throw new Error('Сцена не завершила подготовку');await sleep(120);
+    run((s.nudge||'')+`d.calm();d.car.vel.set(0,0,0);d.camFocus.copy(d.car.pos);d.camera.position.copy(d.car.pos).add(d.ISO_OFFSET);d.camera.lookAt(d.camFocus);d.camera.updateMatrixWorld();`);
+    look.place(d.car.pos,cur===9);busy=false;ready=true;render(true);
+    status.textContent=s.label+' · игра '+d.BUILD;window.__lab.ready=true;
+  }
+  window.__lab={version:2,ready:false,look,state:st,U:look.U,pass:look.pass,render,SCENES,
+    set(values){for(const key of Object.keys(st))if(typeof values[key]===typeof st[key]&&(typeof values[key]!=='number'||Number.isFinite(values[key])))st[key]=values[key];for(const sync of controls)sync();change();},get time(){return time;}};
+  for(let n=d.renderer.domElement;n&&n!==document.body;n=n.parentElement)n.classList.add('labkeep');document.body.classList.add('labkeep');
+  addEventListener('resize',()=>setTimeout(()=>render(true),100));
   await stage(SCENES[cur]);
-})();
+  function tick(now){
+    if(ready&&!busy&&st.animate&&!document.hidden&&now-lastTick>=1000/30){time+=Math.min((now-lastTick)/1000,0.05)*st.speed;lastTick=now;render();}
+    else if(!st.animate||document.hidden)lastTick=now;
+    requestAnimationFrame(tick);
+  }
+  lastTick=performance.now();requestAnimationFrame(tick);
+})().catch(error=>{
+  console.error(error);window.__labError=String(error.stack||error);
+  const message=document.createElement('pre');message.id='lab';message.textContent='Лаборатория не запустилась: '+error.message;
+  message.style.cssText='position:fixed;inset:20px;background:#281822;color:white;padding:20px;z-index:100000;white-space:pre-wrap';document.body.appendChild(message);
+});
