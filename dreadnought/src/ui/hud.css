@@ -1,3 +1,181 @@
+/* Page frame (shared with index.html) */
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 #view { display: block; width: 100vw; height: 100vh; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
+
+/* Palette and type: one cool primary, one amber accent, system monospace with tabular digits */
+.hud {
+  --fg: #d6ecff;
+  --fg-dim: rgba(214, 236, 255, 0.58);
+  --fg-faint: rgba(214, 236, 255, 0.32);
+  --cool: #86cfff;
+  --line: rgba(150, 210, 255, 0.38);
+  --amber: #ffb347;
+  --plate: rgba(3, 9, 16, 0.36);
+  --plate-edge: rgba(150, 210, 255, 0.22);
+  --shadow: 0 0 2px rgba(0, 0, 0, 0.95), 0 0 7px rgba(0, 0, 0, 0.55);
+  --gutter: 1.6em;
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  font-size: clamp(11.5px, 1.7vmin, 30px);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  text-shadow: var(--shadow);
+  line-height: 1.3;
+  user-select: none;
+  overflow: hidden;
+}
+.deck { position: absolute; inset: 0; transition: opacity 1.2s ease; will-change: transform; }
+.deck.is-dim { opacity: 0.12; }
+
+/* Phase banner and the single-line hint */
+.banner {
+  position: absolute; top: 1.3em; left: 50%; transform: translateX(-50%);
+  width: min(64em, calc(100vw - 16em)); text-align: center;
+}
+.banner-phase {
+  display: inline-block; padding: 0.15em 1.2em; letter-spacing: 0.5em; font-size: 0.95em;
+  color: var(--cool); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: var(--plate);
+}
+.banner.is-orbit .banner-phase { color: var(--fg); border-color: var(--cool); }
+.banner-hint {
+  margin-top: 0.7em; font-size: 1.05em; color: var(--fg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: 0.02em;
+}
+.banner-hint.is-warn { color: var(--amber); }
+.banner-hint.is-warn::before { content: '\25B2\2002'; font-size: 0.75em; vertical-align: 0.12em; }
+
+/* Status line: mission clock, time warp, camera */
+.status { position: absolute; top: 1.4em; left: var(--gutter); display: flex; gap: 1em; align-items: baseline; }
+.status-clock { font-size: 1.15em; letter-spacing: 0.06em; }
+.status-chip { display: none; padding: 0 0.6em; border: 1px solid var(--line); color: var(--cool); font-size: 0.85em; letter-spacing: 0.12em; }
+.status-chip.is-on { display: inline-block; }
+
+/* Instrument panels */
+.panel {
+  position: absolute; padding: 0.55em 0.9em 0.6em; background: var(--plate);
+  border-left: 1px solid var(--plate-edge);
+}
+.panel-flight { left: var(--gutter); top: 7em; }
+.panel-orbit { right: 7.2em; top: 7em; padding-right: 3.2em; border-left: none; border-right: 1px solid var(--plate-edge); }
+.panel-title { font-size: 0.72em; letter-spacing: 0.4em; color: var(--fg-faint); margin-bottom: 0.3em; }
+.panel-subtitle { margin-top: 0.7em; }
+.row { display: grid; grid-template-columns: 4.6em 6.6em 3.6em; align-items: baseline; position: relative; }
+.row-label { font-size: 0.78em; letter-spacing: 0.14em; color: var(--fg-dim); }
+.row-value { text-align: right; font-size: 1.28em; white-space: pre; }
+.row-unit { padding-left: 0.45em; font-size: 0.78em; color: var(--fg-dim); }
+.row.is-warn .row-value, .row.is-warn .row-label { color: var(--amber); }
+.row.is-safe .row-value { color: var(--cool); }
+.safe-badge {
+  position: absolute; left: calc(100% + 0.5em); top: 0.45em; font-size: 0.62em; letter-spacing: 0.2em;
+  padding: 0 0.35em; color: var(--cool); border: 1px solid var(--cool); opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.safe-badge.is-on { opacity: 1; }
+
+/* Throttle and pitch gauges: commanded mark (chevron) vs actual mark (bar) */
+.gauges { position: absolute; left: var(--gutter); bottom: 1.6em; display: flex; align-items: flex-end; gap: 1.5em; }
+.gauge { display: flex; flex-direction: column; align-items: center; gap: 0.35em; }
+.gauge-track {
+  position: relative; width: 0.55em; height: 9em; margin-left: 0.9em;
+  border: 1px solid var(--line); background: rgba(3, 9, 16, 0.3);
+}
+.gauge-tick { position: absolute; left: -0.3em; width: 0.3em; height: 1px; background: var(--line); }
+.gauge-fill {
+  position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0);
+  background: linear-gradient(to top, rgba(134, 207, 255, 0.55), rgba(134, 207, 255, 0.2));
+}
+.gauge-rider { position: absolute; inset: 0; transform: translateY(100%); }
+.gauge-rider i { position: absolute; display: block; }
+.gauge-actual i { top: -1px; left: -0.25em; right: -0.25em; height: 2px; background: var(--fg); box-shadow: 0 0 4px rgba(0, 0, 0, 0.8); }
+.gauge-cmd i {
+  top: -0.38em; left: -1.05em; width: 0; height: 0;
+  border-top: 0.38em solid transparent; border-bottom: 0.38em solid transparent;
+  border-left: 0.6em solid var(--cool); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.gauge-label { font-size: 0.75em; letter-spacing: 0.25em; color: var(--fg-dim); }
+.gauge-value { display: flex; flex-direction: column; align-items: center; white-space: pre; line-height: 1.15; }
+.gauge-act { font-size: 1.05em; }
+.gauge-cmdval { font-size: 0.75em; color: var(--cool); }
+.gauge-cmdval::before { content: '\25B8'; margin-right: 0.15em; }
+.gauge-pitch .dial { width: 9.6em; height: 9.6em; overflow: visible; }
+.dial-arc { fill: none; stroke: var(--line); stroke-width: 1; }
+.dial-horizon { stroke: var(--fg-faint); stroke-width: 0.8; stroke-dasharray: 2 2; }
+.dial-tick { stroke: var(--fg-dim); stroke-width: 1; }
+.dial-num { fill: var(--fg-dim); font-size: 6.5px; text-anchor: middle; font-family: inherit; }
+.dial-needle { stroke: var(--fg); stroke-width: 1.6; }
+.dial-cmd { fill: none; stroke: var(--cool); stroke-width: 1.4; stroke-linejoin: round; }
+.dial-hub { fill: var(--fg); }
+.dial-needle, .dial-cmd { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+
+/* Ascent progress strip on the right edge */
+.strip { position: absolute; right: 3em; top: 7em; bottom: 4.6em; width: 2px; }
+.strip-track { position: absolute; inset: 0; background: var(--line); }
+.strip-band {
+  position: absolute; bottom: 0; left: -0.3em; right: -0.3em;
+  background: linear-gradient(to top, rgba(134, 207, 255, 0.22), rgba(134, 207, 255, 0));
+}
+.strip-safe { position: absolute; top: 0; left: -0.3em; right: -0.3em; border-left: 1px dashed var(--cool); border-right: 1px dashed var(--cool); opacity: 0.6; }
+.strip-climb { position: absolute; inset: 0; background: var(--fg); transform-origin: 50% 100%; transform: scaleY(0); opacity: 0.8; }
+.strip-landmark { position: absolute; left: -0.55em; width: calc(1.1em + 2px); height: 1px; background: var(--fg-dim); }
+.strip-landmark-label {
+  position: absolute; right: 2.9em; top: -0.6em; font-size: 0.7em; letter-spacing: 0.15em; line-height: 1;
+  color: var(--fg-dim);
+}
+.lm-orbit { background: var(--cool); }
+.lm-orbit .strip-landmark-label { color: var(--cool); }
+.strip-rider { position: absolute; inset: 0; transform: translateY(100%); }
+.strip-rider.is-hidden { visibility: hidden; }
+.strip-rider i { position: absolute; display: block; }
+.strip-ship i {
+  top: -0.4em; left: -1.1em; width: 0; height: 0;
+  border-top: 0.4em solid transparent; border-bottom: 0.4em solid transparent;
+  border-left: 0.7em solid var(--fg); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+}
+.strip-apo i, .strip-peri i { top: 0; left: 0.35em; width: 0.6em; height: 1px; background: var(--cool); }
+.strip-peri i { background: var(--fg-dim); }
+.strip-rider b { position: absolute; left: 1.4em; top: -0.7em; font-size: 0.72em; line-height: 1; font-weight: normal; color: var(--cool); }
+.strip-peri b { color: var(--fg-dim); }
+
+/* Full-screen cards */
+.card {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; opacity: 0; visibility: hidden;
+  transition: opacity 1.4s ease, visibility 0s linear 1.4s;
+}
+.card.is-on { opacity: 1; visibility: visible; transition: opacity 1.4s ease, visibility 0s; }
+.card-title { background: radial-gradient(ellipse at center, rgba(2, 6, 12, 0.72), rgba(2, 6, 12, 0.9)); }
+.card-name { margin: 0.3em 0 0; font-weight: 300; font-size: 3.1em; letter-spacing: 0.42em; padding-left: 0.42em; color: var(--fg); }
+.card-kicker { font-size: 0.8em; letter-spacing: 0.3em; color: var(--cool); }
+.card-title .card-kicker { letter-spacing: 0.06em; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--fg-dim); }
+.card-rule { width: 18em; height: 1px; margin: 1.3em 0; background: linear-gradient(to right, transparent, var(--line), transparent); }
+.card-prompt { margin-top: 2em; font-size: 0.85em; letter-spacing: 0.3em; color: var(--cool); animation: hud-pulse 2.4s ease-in-out infinite; }
+@keyframes hud-pulse { 50% { opacity: 0.35; } }
+
+.controls {
+  display: grid; grid-template-columns: auto auto; gap: 0.35em 1.4em; margin: 0; text-align: left;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.controls dt { text-align: right; color: var(--cool); font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+.controls dd { margin: 0; color: var(--fg); }
+.card-help { background: rgba(2, 6, 12, 0.55); transition-duration: 0.25s; }
+
+.card-moment { justify-content: flex-start; padding-top: 22vh; }
+.card-big { font-size: 2.6em; font-weight: 300; letter-spacing: 0.32em; padding-left: 0.32em; text-transform: uppercase; }
+.card-detail { font-size: 0.95em; letter-spacing: 0.12em; color: var(--fg-dim); }
+.card-orbit .card-kicker { letter-spacing: 0.8em; padding-left: 0.8em; }
+.card-crash { background: rgba(10, 4, 0, 0.45); justify-content: center; padding-top: 0; transition-delay: 0.8s; }
+.card-crash.is-on { transition: opacity 1.4s ease 0.8s, visibility 0s; }
+.card-crash .card-kicker, .card-crash .card-big { color: var(--amber); }
+
+.key-reminder {
+  position: absolute; right: var(--gutter); bottom: 1.2em; font-size: 0.75em; letter-spacing: 0.1em;
+  color: var(--fg-faint); opacity: 0; transition: opacity 0.6s ease;
+}
+.key-reminder.is-on { opacity: 1; }
+
+/* Narrow screens: tighten the side panels so the centre stays free */
+@media (max-aspect-ratio: 4/3) {
+  .row { grid-template-columns: 4.2em 6em 3.2em; }
+}
