@@ -56,6 +56,10 @@ export function createInput(target = window) {
 
   return {
     controls,
+    // Queues a one-shot action from another source (on-screen buttons).
+    push(action) {
+      queue.push(action);
+    },
     // Returns and clears the one-shot actions pressed since the last call.
     drainActions() {
       return queue.splice(0, queue.length);

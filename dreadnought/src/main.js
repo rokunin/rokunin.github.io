@@ -11,6 +11,7 @@ import { createRenderer } from './render/renderer.js';
 import { createShip } from './render/ship/index.js';
 import { createSim } from './sim/index.js';
 import { createHud } from './ui/hud.js';
+import { createTouchControls } from './ui/touch/index.js';
 
 // Composition root: builds every system once, then runs sim → env → systems → draw.
 const canvas = document.getElementById('view');
@@ -18,6 +19,7 @@ const view = createRenderer(canvas);
 const sim = createSim();
 const input = createInput();
 const env = createEnv();
+const touch = createTouchControls({ push: input.push });
 const ctx = { scene: view.scene, camera: view.camera, renderer: view.renderer, canvas };
 
 const ship = createShip(ctx);
@@ -33,6 +35,7 @@ const systems = [
   createFx(ctx),
   createHud({ ...ctx, root: document.getElementById('hud') }),
   createAudio(ctx),
+  touch,
 ];
 
 let warpIndex = 0;
@@ -42,11 +45,17 @@ function handleAction(action) {
   const [group, arg] = action.split(':');
   if (group === 'camera') arg === 'next' ? rig.nextMode() : CAMERA_MODES.includes(arg) && rig.setMode(arg);
   else if (group === 'warp') warpIndex = (warpIndex + 1) % FLIGHT.timeWarps.length;
-  else if (group === 'throttle') input.controls[arg === 'cut' ? 'cutAll' : 'fullAll'] = true;
-  else if (action === 'restart') sim.reset();
+  else if (group === 'throttle') {
+    input.controls[arg === 'cut' ? 'cutAll' : 'fullAll'] = true;
+    touch.clearTargets();
+  } else if (action === 'restart') {
+    sim.reset();
+    touch.clearTargets();
+  }
 }
 
 function simulate(dt) {
+  touch.apply(input.controls, sim.state);
   sim.step(input.controls, dt);
   input.controls.cutAll = false;
   input.controls.fullAll = false;

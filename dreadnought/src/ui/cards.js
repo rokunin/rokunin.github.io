@@ -1,7 +1,8 @@
 import { PHASE } from '../config.js';
+import { isTouchDevice } from '../core/device.js';
 import { el, setClass, setText } from './dom.js';
 import { formatApoapsis, formatClock, formatPeriapsis, joinValue } from './format.js';
-import { CARDS, CONTROLS, KEY_REMINDER, LABELS, TITLE } from './strings.js';
+import { CARDS, CONTROLS, KEY_REMINDER, LABELS, TITLE, TOUCH_CONTROLS } from './strings.js';
 
 // Full-screen moments: the title card (until the first key press), the controls overlay
 // (while H is held), the "stable orbit" card and the crash card. Visibility is driven by
@@ -10,9 +11,9 @@ import { CARDS, CONTROLS, KEY_REMINDER, LABELS, TITLE } from './strings.js';
 const ORBIT_CARD_SECONDS = 9; // how long the orbit card stays before it fades
 const HELP_KEY = 'KeyH';
 
-function buildControlList(parent) {
+function buildControlList(parent, entries = CONTROLS) {
   const list = el('dl', 'controls', parent);
-  for (const [keys, action] of CONTROLS) {
+  for (const [keys, action] of entries) {
     el('dt', '', list, keys);
     el('dd', '', list, action);
   }
@@ -24,8 +25,8 @@ function buildTitle(parent) {
   el('div', 'card-kicker', card, TITLE.subtitle);
   el('h1', 'card-name', card, TITLE.name);
   el('div', 'card-rule', card);
-  buildControlList(card);
-  el('div', 'card-prompt', card, TITLE.prompt);
+  buildControlList(card, isTouchDevice ? TOUCH_CONTROLS : CONTROLS);
+  el('div', 'card-prompt', card, isTouchDevice ? TITLE.touchPrompt : TITLE.prompt);
   return card;
 }
 

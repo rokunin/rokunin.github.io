@@ -84,6 +84,11 @@ export const RENDER = {
   sunDir: [0.55, 0.45, 0.7],
   bloom: { strength: 0.45, radius: 0.6, threshold: 1.2 },
   exposure: 1.0,
+  // Render cost per device class; core/device.js picks one at startup.
+  quality: {
+    desktop: { maxPixelRatio: 2, shadowMapSize: 4096, msaaSamples: 4 },
+    mobile: { maxPixelRatio: 1.25, shadowMapSize: 2048, msaaSamples: 2 },
+  },
 };
 
 export const PHASE = Object.freeze({

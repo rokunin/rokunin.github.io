@@ -123,6 +123,9 @@ export function createAudio() {
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('pointerdown', wake);
+  // iOS only unlocks audio inside these gesture events, not on pointerdown.
+  window.addEventListener('touchend', wake);
+  window.addEventListener('click', wake);
 
   return {
     update(frame) {

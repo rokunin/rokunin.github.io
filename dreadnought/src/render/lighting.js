@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SHIP } from '../config.js';
+import { quality } from '../core/device.js';
 
 const SKY = new THREE.Color(0x9fc4ff);
 const GROUND = new THREE.Color(0x6b5a48);
@@ -10,7 +11,7 @@ const SHADOW_REACH = 3000;
 export function createLighting({ scene }) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   const half = SHIP.length * 0.75;
   Object.assign(sun.shadow.camera, {
     left: -half, right: half, top: half, bottom: -half, near: 100, far: SHADOW_REACH * 2,

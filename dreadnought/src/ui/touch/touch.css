@@ -1,0 +1,87 @@
+/* On-screen controls; present in the DOM always, shown only with body.is-touch */
+.touch {
+  --t-fg: #d6ecff;
+  --t-dim: rgba(214, 236, 255, 0.58);
+  --t-cool: #86cfff;
+  --t-line: rgba(150, 210, 255, 0.45);
+  --t-plate: rgba(3, 9, 16, 0.42);
+  --t-amber: #ffb347;
+  --t-pad: max(12px, env(safe-area-inset-left));
+  --t-pad-r: max(12px, env(safe-area-inset-right));
+  --t-pad-b: max(10px, env(safe-area-inset-bottom));
+  --t-track: min(46vh, 240px);
+  position: fixed; inset: 0; display: none; pointer-events: none; z-index: 2;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums; color: var(--t-fg);
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.95);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+body.is-touch .touch { display: block; }
+body.is-touch { touch-action: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+
+.touch-left, .touch-right {
+  position: absolute; bottom: var(--t-pad-b); display: flex; gap: 14px; align-items: flex-end;
+}
+.touch-left { left: var(--t-pad); }
+.touch-right { right: var(--t-pad-r); }
+
+/* Slider: a wide invisible hit area around a slim visible track */
+.tslider { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.tslider-track {
+  position: relative; width: 54px; height: var(--t-track); pointer-events: auto; touch-action: none;
+  border-radius: 10px; background: var(--t-plate); border: 1px solid var(--t-line);
+}
+.tslider-fill {
+  position: absolute; inset: 0; border-radius: 9px; transform-origin: 50% 100%; transform: scaleY(0);
+  background: linear-gradient(to top, rgba(255, 150, 60, 0.6), rgba(255, 200, 120, 0.18));
+}
+.tslider-tick { position: absolute; left: 8px; right: 8px; height: 1px; background: var(--t-line); }
+.tslider-rider { position: absolute; inset: 0; pointer-events: none; transform: translateY(100%); }
+.tslider-rider i { position: absolute; display: block; }
+.tslider-actual i { top: -1px; left: 4px; right: 4px; height: 2px; background: var(--t-fg); }
+.tslider-thumb i {
+  top: -11px; left: -5px; right: -5px; height: 22px; border-radius: 7px;
+  border: 2px solid var(--t-cool); background: rgba(134, 207, 255, 0.22);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.tslider-value { font-size: 14px; min-width: 3.2em; text-align: center; }
+.tslider-label { font-size: 10px; letter-spacing: 0.2em; color: var(--t-dim); }
+
+/* Action buttons along the bottom centre */
+.touch-buttons {
+  position: absolute; bottom: var(--t-pad-b); left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px;
+}
+.tbtn {
+  pointer-events: auto; touch-action: none; min-width: 52px; height: 44px; padding: 0 10px;
+  font: inherit; font-size: 12px; letter-spacing: 0.12em; color: var(--t-fg);
+  background: var(--t-plate); border: 1px solid var(--t-line); border-radius: 8px;
+}
+.tbtn:active { background: rgba(134, 207, 255, 0.3); }
+.tbtn-warn { color: var(--t-amber); border-color: rgba(255, 179, 71, 0.55); }
+
+.touch-rotate {
+  position: absolute; top: 40%; left: 50%; transform: translateX(-50%); display: none;
+  padding: 8px 14px; font-size: 13px; letter-spacing: 0.06em; text-align: center;
+  background: var(--t-plate); border: 1px solid var(--t-line); border-radius: 8px;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+@media (orientation: portrait) {
+  .touch-rotate { display: block; }
+  .touch-buttons { bottom: calc(var(--t-pad-b) + var(--t-track) + 50px); }
+}
+
+/* The HUD makes room: the sliders replace the keyboard gauges and key reminder */
+body.is-touch .hud .gauges,
+body.is-touch .hud .key-reminder { display: none; }
+/* Phone in landscape: shorter sliders, and the flight panel drops its air readouts
+   (density and dynamic pressure) so it ends above the throttle sliders. */
+@media (max-height: 520px) {
+  .touch { --t-track: 36vh; }
+  body.is-touch .hud { font-size: 10px; }
+  body.is-touch .hud .panel-flight, body.is-touch .hud .panel-orbit { top: 4.2em; }
+  body.is-touch .hud .panel-subtitle,
+  body.is-touch .hud .panel-subtitle ~ .row { display: none; }
+  body.is-touch .hud .strip { top: 4.6em; bottom: calc(36vh + 60px); }
+  body.is-touch .hud .banner { top: 0.6em; }
+}

@@ -5,6 +5,7 @@ export const TITLE = {
   name: 'DREADNOUGHT ASCENT',
   subtitle: 'Подъём линкора длиной 1,6 км со стартовой люльки на устойчивую орбиту',
   prompt: 'Нажмите любую клавишу',
+  touchPrompt: 'Коснитесь экрана',
 };
 
 // Control list shown on the title card and while H is held (mirrors the README table).
@@ -20,6 +21,29 @@ export const CONTROLS = [
   ['M', 'звук вкл / выкл'],
   ['H', 'держать: показать управление'],
 ];
+
+// Control list for phones and tablets, shown on the title card instead of the keys.
+export const TOUCH_CONTROLS = [
+  ['ПОД', 'левый ползунок: подъёмные двигатели'],
+  ['МАРШ', 'второй ползунок: маршевые двигатели'],
+  ['ТАНГ', 'правый ползунок: тангаж носа'],
+  ['СТОП', 'заглушить все двигатели'],
+  ['КАМ', 'следующая камера'],
+  ['×1', 'ускорение времени ×1 / ×2 / ×4'],
+  ['Палец', 'вращать камеру, двумя пальцами — приближать'],
+];
+
+// Labels of the on-screen controls.
+export const TOUCH = {
+  lift: 'ПОД',
+  main: 'МАРШ',
+  pitch: 'ТАНГ',
+  cut: 'СТОП',
+  camera: 'КАМ',
+  restart: 'ЗАНОВО',
+  fullscreen: 'ЭКРАН',
+  rotate: 'Поверните устройство горизонтально',
+};
 
 export const KEY_REMINDER = 'H — управление';
 
