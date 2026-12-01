@@ -33,12 +33,12 @@ export function createTelemetry(getInfo) {
       });
       const tx = w * 0.58;
       const rows = [
-        ['ОБЪЕКТ', info.name],
-        ['СЦЕПЛЕНИЕ', `${info.contacts?.filter(Boolean).length ?? 0}/4`],
-        ['ДАВЛЕНИЕ', `${info.pressure.toFixed(1)} кгс/см²`],
-        ['ЗАРЯД', `${Math.round(info.charge)} %`],
-        ['ДО ЦЕЛИ', info.distance != null ? `${info.distance.toFixed(1)} м` : '—'],
-        ['РЕЖИМ', info.mode],
+        ['UNIT', info.name],
+        ['GRIP', `${info.contacts?.filter(Boolean).length ?? 0}/4`],
+        ['PRESSURE', `${info.pressure.toFixed(1)} kgf/cm²`],
+        ['CHARGE', `${Math.round(info.charge)} %`],
+        ['TO TARGET', info.distance != null ? `${info.distance.toFixed(1)} m` : '—'],
+        ['MODE', info.mode],
       ];
       const lh = Math.min(22, h / 7.5);
       rows.forEach(([k, v], i) => {

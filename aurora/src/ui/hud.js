@@ -10,18 +10,18 @@ import { createTerminal } from './terminal.js';
 const html = /* html */ `
   <canvas class="markers"></canvas>
   <div class="osd">
-    <div class="osd-tl"><span class="cam-id">КН-01</span><span class="cam-place"></span></div>
-    <div class="osd-tr"><span class="rec">● ЗАП</span> <span class="clock"></span><br><span class="zoom"></span></div>
+    <div class="osd-tl"><span class="cam-id">CAM-01</span><span class="cam-place"></span></div>
+    <div class="osd-tr"><span class="rec">● REC</span> <span class="clock"></span><br><span class="zoom"></span></div>
     <div class="osd-bl"></div>
     <div class="osd-center"></div>
   </div>
   <div class="status">
-    <div class="group robots"><span class="label">РОБОТЫ</span></div>
-    <div class="group damage"><span class="label">ПОВРЕЖДЕНИЯ</span></div>
+    <div class="group robots"><span class="label">ROBOTS</span></div>
+    <div class="group damage"><span class="label">DAMAGE</span></div>
   </div>
   <div class="banner"></div>
   <div class="panel hidden">
-    <div class="panel-head"><span>ПУЛЬТ ДИСТ. РЕМОНТА «АВРОРА-РМ»</span><span><span class="star">★</span> ИЗД. 11Ф-РМ</span></div>
+    <div class="panel-head"><span>AURORA-RM REMOTE REPAIR CONSOLE</span><span><span class="star">★</span> MODEL 11F-RM</span></div>
     <div class="term"></div>
     <div class="game">
       <div class="game-title"><span class="gt-left"></span><span class="gt-right"></span></div>
@@ -29,7 +29,7 @@ const html = /* html */ `
       <div class="game-foot"><span class="gf-left"></span><span class="gf-right"></span></div>
     </div>
   </div>
-  <button class="skip">УСКОРИТЬ ▸▸</button>
+  <button class="skip">FAST FORWARD ▸▸</button>
   <div class="crt"></div>
 `;
 
@@ -106,7 +106,7 @@ export function createHud(root, { camera, clock, audio, rig }) {
         for (const r of list) {
           const chip = document.createElement('span');
           chip.className = `chip ${r.state}`;
-          chip.textContent = r.name.replace('РЕМ-', 'Р');
+          chip.textContent = r.name.replace('REM-', 'R');
           g.append(chip);
         }
       },
@@ -168,11 +168,11 @@ export function createHud(root, { camera, clock, audio, rig }) {
       terminal.update();
       markers.update(dt);
       const now = new Date(start + clock.time * 1000);
-      $('.clock').textContent = `БВ ${now.toTimeString().slice(0, 8)}`;
+      $('.clock').textContent = `OBT ${now.toTimeString().slice(0, 8)}`;
       const live = rig.live;
       $('.zoom').textContent = `ZOOM ×${(live.def.fov[1] / live.fov).toFixed(1)}`;
       const az = ((((live.yaw * 180) / Math.PI) % 360) + 360) % 360;
-      $('.osd-bl').textContent = `АЗ ${az.toFixed(0).padStart(3, '0')}°  УМ ${((live.pitch * 180) / Math.PI).toFixed(0)}°  СИГН ▮▮▮▮▯`;
+      $('.osd-bl').textContent = `AZ ${az.toFixed(0).padStart(3, '0')}°  EL ${((live.pitch * 180) / Math.PI).toFixed(0)}°  SIG ▮▮▮▮▯`;
       if (bannerTimer > 0) {
         bannerTimer -= dt;
         if (bannerTimer <= 0) $('.banner').classList.remove('show');

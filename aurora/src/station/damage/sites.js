@@ -47,7 +47,7 @@ function createBreach(mats, fx) {
   let leak = 1;
   let fixed = false;
   return {
-    id: 'breach', group, point, normal: n, crack, label: 'ПРОБОЙ ОБШИВКИ',
+    id: 'breach', group, point, normal: n, crack, label: 'HULL BREACH',
     stage(name, value) {
       if (name === 'weld') {
         weld.bead.reveal(value);
@@ -107,7 +107,7 @@ function createCable(mats, fx) {
   let arcLevel = 1;
   let fixed = false;
   return {
-    id: 'cable', group, point, normal: n, crack, label: 'ОБРЫВ КАБЕЛЯ СБ-2',
+    id: 'cable', group, point, normal: n, crack, label: 'SA-2 CABLE BREAK',
     stage(name, value) {
       if (name === 'wiring') {
         arcLevel = 1 - value * 0.7;
@@ -159,7 +159,7 @@ function createAntennaFault(mats, fx, dish) {
   let error = 1;
   let fixed = false;
   return {
-    id: 'antenna', group, point, normal: n, crack: makeCrack(29), label: 'РАССОГЛАСОВАНИЕ АНТЕННЫ',
+    id: 'antenna', group, point, normal: n, crack: makeCrack(29), label: 'ANTENNA MISALIGNED',
     stage(name, value) {
       if (name === 'sync') error = 1 - value;
       if (name === 'short') fx.sparks.shower(point, v3(0, 0.4, 1), 30, 2.5);
@@ -204,7 +204,7 @@ function createCoolant(mats, fx) {
   let flow = 1;
   let fixed = false;
   return {
-    id: 'coolant', group, point, normal: n, crack: makeCrack(43, 10), label: 'УТЕЧКА ОХЛАДИТЕЛЯ',
+    id: 'coolant', group, point, normal: n, crack: makeCrack(43, 10), label: 'COOLANT LEAK',
     stage(name, value) {
       if (name === 'weld') flow = 1 - value * 0.5;
       if (name === 'wiring' && value >= 1) flow = 0.35;

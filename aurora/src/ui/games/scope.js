@@ -65,13 +65,13 @@ export function createScope({ hud, input, audio, clock, bot }) {
             if (on) g.fillRect(sx + k * cw + 1, ly, cw - 2, 8);
             else g.strokeRect(sx + k * cw + 1, ly, cw - 2, 8);
           }
-          label(g, 'ЗАХВАТ', sx + sw * 0.62, ly + 4, { size: 10, color: PALETTE.amberDim });
+          label(g, 'LOCK', sx + sw * 0.62, ly + 4, { size: 10, color: PALETTE.amberDim });
           // Knobs.
           const ky = ly + (h - ly) * 0.52;
           const kr = Math.min((h - ly) * 0.3, w * 0.09);
           knobs = [
-            { key: 'f', x: w * 0.3, y: ky, r: kr, value: (s.f - F_RANGE[0]) / (F_RANGE[1] - F_RANGE[0]), name: 'ЧАСТОТА' },
-            { key: 'a', x: w * 0.7, y: ky, r: kr, value: (s.a - A_RANGE[0]) / (A_RANGE[1] - A_RANGE[0]), name: 'АМПЛИТУДА' },
+            { key: 'f', x: w * 0.3, y: ky, r: kr, value: (s.f - F_RANGE[0]) / (F_RANGE[1] - F_RANGE[0]), name: 'FREQUENCY' },
+            { key: 'a', x: w * 0.7, y: ky, r: kr, value: (s.a - A_RANGE[0]) / (A_RANGE[1] - A_RANGE[0]), name: 'AMPLITUDE' },
           ];
           for (const k of knobs) {
             glow(g, PALETTE.amber, s.drag?.key === k.key ? 14 : 6);
@@ -91,7 +91,7 @@ export function createScope({ hud, input, audio, clock, bot }) {
             }
             label(g, k.name, k.x, k.y + k.r + 14, { size: 10, align: 'center', color: PALETTE.amberDim });
           }
-          if (s.result) label(g, s.result === 'ok' ? 'СИНХРОНИЗАЦИЯ ЕСТЬ' : 'СИНХРОНИЗАЦИЯ СОРВАНА', w / 2, mid, { size: 14, align: 'center', color: s.result === 'ok' ? PALETTE.amber : PALETTE.alarm });
+          if (s.result) label(g, s.result === 'ok' ? 'SYNC LOCKED' : 'SYNC FAILED', w / 2, mid, { size: 14, align: 'center', color: s.result === 'ok' ? PALETTE.amber : PALETTE.alarm });
         },
         down(p) {
           const k = knobs?.find((kn) => Math.hypot(p.x - kn.x, p.y - kn.y) < kn.r * 1.6);
@@ -118,7 +118,7 @@ export function createScope({ hud, input, audio, clock, bot }) {
         audio?.knob();
       }
 
-      hud.setGame(view, { title: 'СИНХРОНИЗАЦИЯ', right: title, hint: hud.hint('РУЧКИ МЫШЬЮ · ← → ↑ ↓', 'ВРАЩАЙТЕ РУЧКИ') });
+      hud.setGame(view, { title: 'SYNC', right: title, hint: hud.hint('DRAG THE KNOBS · ← → ↑ ↓', 'TURN THE KNOBS') });
       const off = input.on((code, down) => ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(code) && down);
       audio?.scopeTone(true);
       await new Promise((resolve) => {
@@ -174,7 +174,7 @@ export function createScope({ hud, input, audio, clock, bot }) {
               s.done = 0.6;
             }
           } else s.done -= dt;
-          hud.gameFoot(`ОШИБКИ ${s.errors}/2   ВРЕМЯ ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
+          hud.gameFoot(`ERRORS ${s.errors}/2   TIME ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
           if (s.result && s.done <= 0) {
             resolve();
             return false;

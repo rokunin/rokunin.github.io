@@ -4,14 +4,14 @@ import * as THREE from 'three';
 // damage and the operator plays the mini-games in order. Any failed game costs the robot:
 // a discharge kills its foot magnets and it floats off.
 const UP = new THREE.Vector3(0, 1, 0);
-const NAMES = { weld: 'СВАРКА', wiring: 'КОММУТАЦИЯ', sync: 'СИНХРОНИЗАЦИЯ' };
+const NAMES = { weld: 'WELDING', wiring: 'REWIRING', sync: 'SYNC' };
 
 export async function repair(g, step) {
   const { robot, rig, clock, audio, hud, games, session, station, feed, fx } = g;
   const site = station.damage[step.site];
   if (step.face) await robot.turnTo(step.face);
   g.goal = site.point;
-  g.mode = 'РЕМОНТ';
+  g.mode = 'REPAIR';
   const mid = () => robot.position.clone().lerp(site.point, 0.6);
   rig.frame({ point: mid, radius: 0.5, fill: 0.5 });
   hud.markers.set({ damage: { p: site.point, label: site.label, radius: 0.22 } });
@@ -19,7 +19,9 @@ export async function repair(g, step) {
   hud.status.damage(session.damage);
 
   audio.alarm(1.6);
-  audio.voice(step.voice);
+  audio.say(step.voice);
+  for (const line of step.lines?.start ?? []) audio.say(line, { wait: 12 });
+  g.remindLast();
   for (const [i, line] of step.brief.entries()) await hud.terminal.print(line, { kind: i === 0 ? 'alarm' : '' });
 
   robot.state.crouch = 0.3;
@@ -29,11 +31,11 @@ export async function repair(g, step) {
 
   const total = step.games.length;
   for (const [k, game] of step.games.entries()) {
-    const title = `${NAMES[game.kind]} · ЭТАП ${k + 1}/${total}`;
+    const title = `${NAMES[game.kind]} · STAGE ${k + 1}/${total}`;
     const common = {
       label: `${k + 1}/${total}`,
       time: game.time,
-      onTimeLow: () => audio.voice('timeLow'),
+      onTimeLow: () => audio.say('timeLow', { wait: 3 }),
     };
     let result;
     if (game.kind === 'weld') {
@@ -68,8 +70,8 @@ export async function repair(g, step) {
           robot.wobble(0.8);
           feed.glitch(0.8);
           fx.sparks.arc(robot.arm.tipWorld(), site.point, 0.25);
-          hud.banner('КОРОТКОЕ ЗАМЫКАНИЕ', { alarm: true });
-          audio.voice('short');
+          hud.banner('SHORT CIRCUIT', { alarm: true });
+          audio.say('short', { wait: 2 });
         },
       });
     } else {
@@ -82,7 +84,7 @@ export async function repair(g, step) {
           session.errors++;
           site.stage('short');
           feed.glitch(0.6);
-          hud.banner('ПЕРЕГРУЗКА ПРИЁМНИКА', { alarm: true });
+          hud.banner('RECEIVER OVERLOAD', { alarm: true });
           audio.chirp('worry');
         },
       });
@@ -98,24 +100,28 @@ export async function repair(g, step) {
       hud.markers.set({ damage: null });
       session.damage[step.index - 1] = '';
       hud.status.damage(session.damage);
-      await hud.terminal.print(`${title}: СРЫВ. РАЗРЯД НА МАНИПУЛЯТОР.`, { kind: 'alarm' });
+      await hud.terminal.print(`${title}: FAILED. DISCHARGE THROUGH THE MANIPULATOR.`, { kind: 'alarm' });
       return false;
     }
-    if (k < total - 1) await hud.terminal.print(`${title}: ВЫПОЛНЕНО.`, { kind: 'dim' });
+    if (k < total - 1) {
+      for (const line of step.lines?.between ?? []) audio.say(line, { wait: 10 });
+      await hud.terminal.print(`${title}: DONE.`, { kind: 'dim' });
+    }
   }
 
   site.fix();
   session.fixed++;
   session.damage[step.index - 1] = 'done';
   hud.status.damage(session.damage);
-  hud.markers.set({ damage: { p: site.point, label: 'УСТРАНЕНО', radius: 0.22, fixed: true } });
+  hud.markers.set({ damage: { p: site.point, label: 'REPAIRED', radius: 0.22, fixed: true } });
   robot.arm.retract();
   robot.state.crouch = 0;
   audio.chirp('ok');
-  audio.voice('fixed');
+  audio.say('fixed');
+  for (const line of step.lines?.done ?? []) audio.say(line, { wait: 12 });
   audio.music.intensity(Math.min(1, session.fixed / 3));
-  hud.banner('ПОВРЕЖДЕНИЕ УСТРАНЕНО');
-  await hud.terminal.print('ПОВРЕЖДЕНИЕ УСТРАНЕНО.');
+  hud.banner('DAMAGE REPAIRED');
+  await hud.terminal.print('DAMAGE REPAIRED.');
   await clock.wait(1.2);
   hud.markers.set({ damage: null });
   rig.frame(g.robotFrame());

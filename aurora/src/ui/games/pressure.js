@@ -52,8 +52,8 @@ export function createPressure({ hud, input, audio, clock, bot }) {
             g.stroke();
             if (big) label(g, String(i / 2), tx, y + bh / 2 + 20, { size: 10, align: 'center', color: PALETTE.amberDim });
           }
-          label(g, 'кгс/см²', x1, y + bh / 2 + 34, { size: 10, align: 'right', color: PALETTE.amberDim });
-          label(g, 'ДАВЛЕНИЕ В МАГИСТРАЛИ', x0, y - bh / 2 - 14, { size: 11, color: PALETTE.amberDim });
+          label(g, 'kgf/cm²', x1, y + bh / 2 + 34, { size: 10, align: 'right', color: PALETTE.amberDim });
+          label(g, 'LINE PRESSURE', x0, y - bh / 2 - 14, { size: 11, color: PALETTE.amberDim });
           // Slider.
           const sx = X(s.p);
           const hot = s.phi > passes * 2 - 1;
@@ -70,9 +70,9 @@ export function createPressure({ hud, input, audio, clock, bot }) {
           g.closePath();
           g.fill();
           const pass = Math.min(passes, Math.floor(s.phi / 2) + 1);
-          label(g, `ПРОХОД ${pass}/${passes}`, x1, y - bh / 2 - 14, { size: 11, align: 'right', color: hot ? PALETTE.alarm : PALETTE.amberDim });
-          const verdict = { clean: 'ТОЛЧОК В НОРМЕ', hard: 'ТОЛЧОК НЕТОЧНЫЙ', short: 'НЕДОБОР ДАВЛЕНИЯ', long: 'ПЕРЕБОР ДАВЛЕНИЯ', overheat: 'ПЕРЕГРЕВ КЛАПАНА' };
-          const msg = s.result ? verdict[s.result] : hot ? 'ПЕРЕГРЕВ КЛАПАНА!' : hud.hint('ПРОБЕЛ — ТОЛЧОК', 'КАСАНИЕ — ТОЛЧОК');
+          label(g, `PASS ${pass}/${passes}`, x1, y - bh / 2 - 14, { size: 11, align: 'right', color: hot ? PALETTE.alarm : PALETTE.amberDim });
+          const verdict = { clean: 'PUSH NOMINAL', hard: 'PUSH OFF TARGET', short: 'UNDERPRESSURE', long: 'OVERPRESSURE', overheat: 'VALVE OVERHEAT' };
+          const msg = s.result ? verdict[s.result] : hot ? 'VALVE OVERHEATING!' : hud.hint('SPACE — PUSH', 'TAP — PUSH');
           const bad = s.result && s.result !== 'clean' && s.result !== 'hard';
           label(g, msg, w / 2, h * 0.86, { size: 13, align: 'center', color: bad || (hot && !s.result) ? PALETTE.alarm : PALETTE.amber });
         },
@@ -81,7 +81,7 @@ export function createPressure({ hud, input, audio, clock, bot }) {
         },
       };
 
-      hud.setGame(view, { title: 'ТОЛЧОК', right: title, hint: hud.hint('ПРОБЕЛ', 'КАСАНИЕ ШКАЛЫ') });
+      hud.setGame(view, { title: 'PUSH', right: title, hint: hud.hint('SPACE', 'TAP THE BAR') });
       hud.gameFoot('');
       const off = input.on((code, down) => {
         if (!down || (code !== 'Space' && code !== 'Enter')) return false;

@@ -54,7 +54,7 @@ const games = {
   wiring: createWiring(shared),
   scope: createScope(shared),
 };
-const director = createDirector({ clock, rig, hud, audio, station, robot, lighting, view, input, games, fx });
+const director = createDirector({ clock, rig, hud, audio, station, robot, lighting, view, input, games, fx, earth });
 
 input.on((code, down) => {
   if (down && code === 'KeyM') audio.toggleMute();

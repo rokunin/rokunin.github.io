@@ -31,48 +31,49 @@ function waitButton(screen, onGesture) {
 
 const statRows = (s) => `
   <table>
-    <tr><td>Устранено повреждений</td><td>${s.fixed} из 4</td></tr>
-    <tr><td>Прыжков: чистых / жёстких</td><td>${s.clean} / ${s.hard}</td></tr>
-    <tr><td>Ошибок оператора</td><td>${s.errors}</td></tr>
-    <tr><td>Потеряно роботов</td><td>${s.lost}</td></tr>
-    <tr><td>Время вылазки</td><td>${s.time}</td></tr>
+    <tr><td>Damage repaired</td><td>${s.fixed} of 4</td></tr>
+    <tr><td>Jumps: clean / hard</td><td>${s.clean} / ${s.hard}</td></tr>
+    <tr><td>Operator errors</td><td>${s.errors}</td></tr>
+    <tr><td>Robots lost</td><td>${s.lost}</td></tr>
+    <tr><td>Sortie time</td><td>${s.time}</td></tr>
   </table>`;
 
 export function createScreens(root) {
   return {
     title({ touch, onGesture }) {
       const screen = sheet(root, '', `
-        <h2>СИСТЕМА ДИСТАНЦИОННОГО РЕМОНТА</h2>
-        <h1>АВРОРА</h1>
-        <h2>ОРБИТАЛЬНАЯ СТАНЦИЯ · ВЫСОТА 360 КМ</h2>
-        <p>Станция получила повреждения. Экипаж в спускаемом аппарате. Выпустите ремонтных роботов
-        на внешнюю поверхность и ведите их по камерам наружного наблюдения.</p>
+        <h2>REMOTE REPAIR SYSTEM</h2>
+        <h1>AURORA</h1>
+        <h2>ORBITAL STATION · ALTITUDE 360 KM</h2>
+        <p>Something hit the station. You come to alone in the control module: the hull is
+        breached, the air is leaking out, and Earth is not answering. Send the repair robots out
+        through the service hatch and guide them across the hull through the external cameras.</p>
         <p class="dim">${touch
-          ? 'Сопла — касание схемы. Толчок — касание шкалы. Ремонт — пальцем на экране пульта.'
-          : 'Сопла — Q W / A S. Толчок — ПРОБЕЛ. Ремонт — мышью на экране пульта.'}
-        Запас: 3 робота. Лучше играть со звуком${touch ? '' : ' (M — выключить)'}.</p>
-        <p><button>ВКЛЮЧИТЬ ПУЛЬТ</button></p>`);
+          ? 'Nozzles: tap the diagram. Push: tap the bar. Repairs: use your finger on the console screen.'
+          : 'Nozzles: Q W / A S. Push: SPACE. Repairs: use the mouse on the console screen.'}
+        Three robots in the airlock. Best played with sound${touch ? '' : ' (M to mute)'}.</p>
+        <p><button>POWER UP THE CONSOLE</button></p>`);
       screen.classList.add('show');
       return waitButton(screen, onGesture).then(() => screen.remove());
     },
     finale(stats) {
       const screen = sheet(root, '', `
-        <h2>ВСЕ ПОВРЕЖДЕНИЯ УСТРАНЕНЫ</h2>
-        <h1>АВРОРА</h1>
-        <h2>ГЕРМЕТИЧНОСТЬ ВОССТАНОВЛЕНА · СТАНЦИЯ В НОРМЕ</h2>
+        <h2>ALL DAMAGE REPAIRED · STATION NOMINAL</h2>
+        <h1>AURORA</h1>
+        <h2>GROUND CONTACT: AUTOMATED MESSAGE ONLY</h2>
         ${statRows(stats)}
-        <div class="grade">ОЦЕНКА ОПЕРАТОРА: ${stats.grade}</div>
-        <p><button>НОВАЯ ВЫЛАЗКА</button></p>`);
+        <div class="grade">OPERATOR GRADE: ${stats.grade}</div>
+        <p><button>NEW SORTIE</button></p>`);
       screen.classList.add('show');
       return waitButton(screen).then(() => screen.remove());
     },
     defeat(stats) {
       const screen = sheet(root, 'alarm', `
-        <h2>СВЯЗЬ С ПОСЛЕДНИМ РОБОТОМ ПОТЕРЯНА</h2>
-        <h1>АВРОРА</h1>
-        <h2>РЕМОНТНЫЙ РЕСУРС ИСЧЕРПАН · СТАНЦИЯ ПОД УГРОЗОЙ</h2>
+        <h2>LINK TO THE LAST ROBOT LOST</h2>
+        <h1>AURORA</h1>
+        <h2>REPAIR RESOURCES EXHAUSTED · STATION IN DANGER</h2>
         ${statRows(stats)}
-        <p><button>ПОВТОРИТЬ ВЫЛАЗКУ</button></p>`);
+        <p><button>TRY AGAIN</button></p>`);
       screen.classList.add('show');
       return waitButton(screen).then(() => screen.remove());
     },

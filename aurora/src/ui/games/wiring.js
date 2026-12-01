@@ -158,14 +158,14 @@ export function createWiring({ hud, input, audio, clock, bot }) {
               g.restore();
             }
           }
-          label(g, 'ИСТ', ox - 8, oy + (pz.src + 0.5) * cell, { size: 11, align: 'right' });
-          label(g, 'НАГР', ox + cols * cell + 8, oy + (pz.dst + 0.5) * cell, { size: 11, align: 'left', color: s.f.solved ? '#ffe0a0' : PALETTE.amber });
+          label(g, 'SRC', ox - 8, oy + (pz.src + 0.5) * cell, { size: 11, align: 'right' });
+          label(g, 'LOAD', ox + cols * cell + 8, oy + (pz.dst + 0.5) * cell, { size: 11, align: 'left', color: s.f.solved ? '#ffe0a0' : PALETTE.amber });
           for (const gr of pz.grounds) {
             const gx = ox + (gr.x + 0.5) * cell;
             const gy = gr.dir === N ? oy - 8 : oy + rows * cell + 8;
             label(g, '⏚', gx, gy, { size: 14, align: 'center', color: PALETTE.alarm, blur: 8 });
           }
-          label(g, 'КОРПУС ⏚ — НЕ ПОДАВАТЬ', w / 2, h * 0.95, { size: 10, align: 'center', color: PALETTE.amberDim });
+          label(g, 'HULL ⏚ — KEEP CURRENT OFF', w / 2, h * 0.95, { size: 10, align: 'center', color: PALETTE.amberDim });
         },
         down(p) {
           if (!geom) return;
@@ -178,7 +178,7 @@ export function createWiring({ hud, input, audio, clock, bot }) {
         },
       };
 
-      hud.setGame(view, { title: 'КОММУТАЦИЯ', right: title, hint: hud.hint('МЫШЬ · СТРЕЛКИ + ПРОБЕЛ', 'КАСАНИЕ ПЛИТКИ') });
+      hud.setGame(view, { title: 'REWIRING', right: title, hint: hud.hint('MOUSE · ARROWS + SPACE', 'TAP A TILE') });
       const off = input.on((code, down) => {
         if (!down) return false;
         const [cx, cy] = s.cursor;
@@ -226,7 +226,7 @@ export function createWiring({ hud, input, audio, clock, bot }) {
               s.done = 0.6;
             }
           } else s.done -= dt;
-          hud.gameFoot(`ОШИБКИ ${s.errors}/2   ВРЕМЯ ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
+          hud.gameFoot(`ERRORS ${s.errors}/2   TIME ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
           if (s.result && s.done <= 0) {
             resolve();
             return false;

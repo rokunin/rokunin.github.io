@@ -60,7 +60,7 @@ export function createMarkers(canvas, camera) {
             g.lineTo(x + Math.cos(a + time) * r * 1.25, y + Math.sin(a + time) * r * 1.25);
           }
           g.stroke();
-          label(g, state.target.label ?? 'ТОЧКА ПРИЗЕМЛЕНИЯ', x + r + 8, y - r * 0.6, { size: 11 });
+          label(g, state.target.label ?? 'LANDING POINT', x + r + 8, y - r * 0.6, { size: 11 });
           if (state.target.distance) label(g, state.target.distance, x + r + 8, y - r * 0.6 + 14, { size: 11, color: PALETTE.amberDim });
         }
       }

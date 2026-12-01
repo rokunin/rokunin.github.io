@@ -36,6 +36,7 @@ const earthFrag = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uSpin;
   uniform float uTime;
+  uniform float uDoom;
   varying vec3 vNormalW;
   varying vec3 vViewW;
   ${noiseGlsl}
@@ -71,13 +72,19 @@ const earthFrag = /* glsl */ `
     float clouds = smoothstep(0.05, 0.42, fbm(cp + cw, 6) + 0.02);
     clouds *= 0.35 + 0.65 * smoothstep(-0.25, 0.25, fbm(p * 4.0 + 11.0, 3));
     clouds = max(clouds, smoothstep(0.25, 0.6, fbm(p * 70.0 + cw, 4)) * 0.5 * smoothstep(-0.1, 0.3, fbm(p * 3.0 + 2.0, 2)));
+    // The cataclysm (uDoom 0..1): ash spreads over the clouds, the land splits and burns.
+    float ashCover = smoothstep(-0.1, 0.35, fbm(p * 9.0 + cw * 0.5 + uTime * 0.01, 4) + 0.15);
+    clouds = mix(clouds, max(clouds, ashCover * 0.92), uDoom);
+    float rifts = smoothstep(0.045, 0.0, abs(fbm(p * 22.0 + 3.0, 5))) * mix(land, 1.0, 0.35);
+    float fires = smoothstep(0.5, 0.8, fbm(p * 60.0 + 9.0, 3) + 0.2) * land;
+    albedo = mix(albedo, albedo * vec3(0.4, 0.34, 0.3), uDoom);
 
     float ndl = dot(n, uSunDir);
     float day = smoothstep(-0.08, 0.25, ndl);
     float sun = max(ndl, 0.0);
     vec3 v = normalize(vViewW);
     vec3 col = albedo * sun * 2.2 * (1.0 - clouds * 0.9);
-    col += vec3(0.92, 0.95, 1.0) * clouds * (0.04 + sun * 0.78);
+    col += mix(vec3(0.92, 0.95, 1.0), vec3(0.2, 0.17, 0.15), uDoom) * clouds * (0.04 + sun * 0.78);
 
     vec3 hv = normalize(uSunDir + v);
     float glint = pow(max(dot(n, hv), 0.0), 180.0) * (1.0 - land) * (1.0 - clouds);
@@ -86,11 +93,16 @@ const earthFrag = /* glsl */ `
     float mu = max(dot(n, v), 0.0);
     float rim = pow(1.0 - mu, 6.0);
     vec3 haze = mix(vec3(0.95, 0.45, 0.2), vec3(0.3, 0.52, 1.0), smoothstep(0.0, 0.35, ndl));
+    haze = mix(haze, vec3(0.6, 0.38, 0.22), uDoom);
     col = mix(col, haze * 0.55, rim * day * 0.85);
     col += vec3(0.06, 0.13, 0.32) * day * (0.1 + 0.25 * pow(1.0 - mu, 2.0));
 
     float cities = smoothstep(0.62, 0.8, fbm(p * 42.0, 3) + 0.4) * land * (1.0 - ice) * (1.0 - clouds);
-    col += vec3(1.0, 0.62, 0.25) * cities * (1.0 - day) * 0.5;
+    col += vec3(1.0, 0.62, 0.25) * cities * (1.0 - day) * 0.5 * (1.0 - uDoom);
+    float burn = (rifts + fires * 0.6) * (1.0 - clouds * 0.45) * (0.75 + 0.25 * (1.0 - day));
+    burn *= 0.75 + 0.25 * sin(uTime * 3.0 + fbm(p * 80.0, 2) * 20.0);
+    col += vec3(3.2, 0.95, 0.22) * burn * uDoom;
+    col += vec3(0.6, 0.16, 0.03) * clouds * uDoom * 0.18 * (0.5 + 0.5 * fbm(p * 30.0 + uTime * 0.05, 3));
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -109,6 +121,7 @@ const sharedVert = /* glsl */ `
 const atmosphereFrag = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uInner;
+  uniform float uDoom;
   varying vec3 vNormalW;
   varying vec3 vViewW;
   void main() {
@@ -122,6 +135,7 @@ const atmosphereFrag = /* glsl */ `
     float glow = exp(-x * 5.5) * (1.0 - smoothstep(0.96, 1.0, x));
     float day = smoothstep(-0.25, 0.3, dot(n, uSunDir));
     vec3 col = mix(vec3(1.0, 0.42, 0.15), vec3(0.3, 0.55, 1.0), smoothstep(-0.05, 0.4, dot(n, uSunDir)));
+    col = mix(col, vec3(0.75, 0.42, 0.22), uDoom);
     gl_FragColor = vec4(col * glow * day * 0.6, 1.0);
   }
 `;
@@ -132,7 +146,7 @@ export function createEarth({ scene }, sunDir) {
   const group = new THREE.Group();
   group.renderOrder = -20;
 
-  const uniforms = { uSunDir: { value: sunDir.clone() }, uSpin: { value: 0.4 }, uTime: { value: 0 }, uInner: { value: 1 / 1.025 } };
+  const uniforms = { uSunDir: { value: sunDir.clone() }, uSpin: { value: 0.4 }, uTime: { value: 0 }, uInner: { value: 1 / 1.025 }, uDoom: { value: 0 } };
   const backdrop = { depthTest: false, depthWrite: false, fog: false };
   const earth = new THREE.Mesh(
     new THREE.SphereGeometry(radius, 128, 96),
@@ -159,6 +173,10 @@ export function createEarth({ scene }, sunDir) {
   for (const m of [earth, atmosphere]) m.frustumCulled = false;
 
   return {
+    // 0 = the Earth as it was; 1 = the catastrophe in full.
+    setDoom(v) {
+      uniforms.uDoom.value = v;
+    },
     update({ time, camera }) {
       group.position.set(camera.position.x, camera.position.y - d, camera.position.z);
       uniforms.uSpin.value = 0.4 + (time / ORBIT.period) * Math.PI * 2;

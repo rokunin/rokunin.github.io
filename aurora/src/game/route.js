@@ -31,7 +31,7 @@ export const ROUTE = [
   { type: 'walk', cam: 'KN02', path: [hull(-9.25), hull(-8), hull(DAMAGE.breach[0] - 0.47)] },
   {
     type: 'repair', cam: 'KN02', site: 'breach', voice: 'dmg1', index: 1,
-    brief: ['ВНИМАНИЕ. ПОВРЕЖДЕНИЕ 1/4.', 'БМ-1, ОТСЕК 3: ПРОБОЙ ОБШИВКИ МИКРОМЕТЕОРИТОМ.', 'УТЕЧКА АТМОСФЕРЫ 0,4 КГ/МИН.', 'ЗАДАЧА: ЗАВАРИТЬ ТРЕЩИНУ.'],
+    brief: ['WARNING. DAMAGE 1/4.', 'BM-1, COMPARTMENT 3: MICROMETEORITE HULL BREACH.', 'AIR LEAK 0.4 KG/MIN.', 'TASK: WELD THE CRACK.'],
     games: [{ kind: 'weld', time: 30 }],
   },
   { type: 'walk', cam: 'KN02', path: [hull(DAMAGE.breach[0] - 0.47), hull(-5.2), hull(MODULES.forward.x1 - 0.1), hull(-3.25), hull(MODULES.main.x0 + 0.1)] },
@@ -40,7 +40,8 @@ export const ROUTE = [
   { type: 'walk', cam: 'KN03', path: line(pt(TRUSS.x, TRUSS.topY, 3.5), pt(TRUSS.x, TRUSS.topY, DAMAGE.cable[2] - 0.28), 6) },
   {
     type: 'repair', cam: 'KN03', site: 'cable', voice: 'dmg2', index: 2,
-    brief: ['ВНИМАНИЕ. ПОВРЕЖДЕНИЕ 2/4.', 'СБ-2: ОБРЫВ СИЛОВОЙ ЦЕПИ. ПОТЕРЯ МОЩНОСТИ 34%.', 'ЗАДАЧА: ВОССТАНОВИТЬ КОММУТАЦИЮ, ЗАВАРИТЬ МУФТУ.'],
+    brief: ['WARNING. DAMAGE 2/4.', 'SA-2: POWER CIRCUIT BROKEN. POWER LOSS 34%.', 'TASK: RESTORE THE WIRING, WELD THE SLEEVE.'],
+    lines: { done: ['opBreathe'] },
     games: [{ kind: 'wiring', cols: 4, rows: 3, time: 36 }, { kind: 'weld', time: 26 }],
   },
   { type: 'jump', cam: 'KN03', id: 3, to: pt(4.35, radTop, 7.3), seq: 4, interval: 0.52, perfect: 0.065, good: 0.15, speed: 0.66, uneven: 0.3 },
@@ -48,7 +49,8 @@ export const ROUTE = [
   { type: 'jump', cam: 'KN04', id: 4, to: pt(P.x, P.y, P.z + 0.02), seq: 5, interval: 0.48, perfect: 0.06, good: 0.14, speed: 0.74, uneven: 0.5 },
   {
     type: 'repair', cam: 'KN04', site: 'antenna', voice: 'dmg3', index: 3, face: new THREE.Vector3(0, 0, -1),
-    brief: ['ВНИМАНИЕ. ПОВРЕЖДЕНИЕ 3/4.', 'ОНА: РАССОГЛАСОВАНИЕ ПРИВОДА 35°.', 'СВЯЗЬ С ЦУП НЕУСТОЙЧИВА.', 'ЗАДАЧА: ПЕРЕКОММУТИРОВАТЬ ПРИВОД, СИНХРОНИЗИРОВАТЬ.'],
+    brief: ['WARNING. DAMAGE 3/4.', 'HIGH-GAIN ANTENNA: DRIVE OFF BY 35°.', 'GROUND LINK UNSTABLE.', 'TASK: REWIRE THE DRIVE, SYNCHRONIZE.'],
+    lines: { start: ['opEarth'], between: ['opMolly'], done: ['opModules'] },
     games: [{ kind: 'wiring', cols: 5, rows: 3, time: 38 }, { kind: 'sync', time: 38, hold: 2.0, drift: 0.2 }],
   },
   { type: 'walk', cam: 'KN04', path: [pt(P.x, P.y, P.z + 0.02), pt(P.x + 0.28, P.y, P.z + 0.15)] },
@@ -56,7 +58,7 @@ export const ROUTE = [
   { type: 'walk', cam: 'KN05', path: [hull(13.6), hull(14.5), hull(DAMAGE.coolant[0] - 0.46)] },
   {
     type: 'repair', cam: 'KN05', site: 'coolant', voice: 'dmg4', index: 4,
-    brief: ['ВНИМАНИЕ. ПОВРЕЖДЕНИЕ 4/4.', 'БО-2: РАЗРЫВ КОНТУРА ОХЛАЖДЕНИЯ.', 'ТЕМПЕРАТУРА АГРЕГАТОВ РАСТЁТ.', 'ЗАДАЧА: ЗАВАРИТЬ, ПЕРЕКЛЮЧИТЬ, ЗАПУСТИТЬ НАСОС.'],
+    brief: ['WARNING. DAMAGE 4/4.', 'BO-2: COOLANT LOOP RUPTURED.', 'UNIT TEMPERATURE RISING.', 'TASK: WELD, SWITCH OVER, START THE PUMP.'],
     games: [{ kind: 'weld', time: 24 }, { kind: 'wiring', cols: 5, rows: 4, time: 40 }, { kind: 'sync', time: 34, hold: 2.4, drift: 0.34 }],
   },
 ];

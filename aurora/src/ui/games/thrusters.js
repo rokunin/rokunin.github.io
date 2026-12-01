@@ -6,7 +6,7 @@ import { circle, fitCanvas, glow, label } from '../draw.js';
 // their own tones, then the operator repeats the order. First mistake: destabilisation
 // and a replay. Second mistake on the same jump: the robot is lost.
 const KEYS = { KeyQ: 0, KeyW: 1, KeyA: 2, KeyS: 3, Numpad7: 0, Numpad9: 1, Numpad1: 2, Numpad3: 3 };
-const NAMES = ['ПЛ', 'ПП', 'ЗЛ', 'ЗП'];
+const NAMES = ['FL', 'FR', 'RL', 'RR'];
 const LETTERS = ['Q', 'W', 'A', 'S'];
 
 function makeSequence(length) {
@@ -84,7 +84,7 @@ export function createThrusters({ hud, input, audio, clock, bot }) {
           g.lineTo(cx, cy - bh * 0.8);
           g.lineTo(cx + bw * 0.18, cy - bh * 0.62);
           g.stroke();
-          label(g, 'ВПЕРЁД', cx, cy - bh * 0.92, { size: 10, align: 'center', color: PALETTE.amberDim });
+          label(g, 'FORWARD', cx, cy - bh * 0.92, { size: 10, align: 'center', color: PALETTE.amberDim });
           for (let i = 0; i < 4; i++) {
             const [x, y] = pos[i];
             const on = lit[i];
@@ -109,7 +109,7 @@ export function createThrusters({ hud, input, audio, clock, bot }) {
             if (done) g.fillRect(px0 + k * pipW + 3, h - 22, pipW - 6, 10);
             else g.strokeRect(px0 + k * pipW + 3, h - 22, pipW - 6, 10);
           }
-          const msg = s.phase === 'show' ? 'ЗАПОМНИТЕ ПОСЛЕДОВАТЕЛЬНОСТЬ' : s.phase === 'input' ? 'ПОВТОРИТЕ' : s.phase === 'replay' ? 'ДЕСТАБИЛИЗАЦИЯ — ПОВТОР' : s.result ? 'СРЫВ ОРИЕНТАЦИИ' : 'ОРИЕНТАЦИЯ ЗАДАНА';
+          const msg = s.phase === 'show' ? 'MEMORIZE THE SEQUENCE' : s.phase === 'input' ? 'REPEAT IT' : s.phase === 'replay' ? 'DESTABILIZED — REPLAY' : s.result ? 'ATTITUDE LOST' : 'ATTITUDE SET';
           label(g, msg, cx, h - 38, { size: 12, align: 'center', color: s.phase === 'replay' || s.result ? PALETTE.alarm : PALETTE.amber });
         },
         down(p) {
@@ -120,8 +120,8 @@ export function createThrusters({ hud, input, audio, clock, bot }) {
         },
       };
 
-      hud.setGame(view, { title: 'ОРИЕНТАЦИЯ', right: title, hint: hud.hint('КЛАВИШИ  Q W / A S', 'КАСАНИЕ СОПЛА') });
-      hud.gameFoot('ОШИБКИ 0/2');
+      hud.setGame(view, { title: 'ATTITUDE', right: title, hint: hud.hint('KEYS  Q W / A S', 'TAP THE NOZZLES') });
+      hud.gameFoot('ERRORS 0/2');
       const off = input.on((code, down) => {
         if (!down || !(code in KEYS)) return false;
         press(KEYS[code]);
@@ -138,7 +138,7 @@ export function createThrusters({ hud, input, audio, clock, bot }) {
               press(seq[s.entered]);
             }
           }
-          hud.gameFoot(`ОШИБКИ ${s.errors}/2`, s.errors > 0);
+          hud.gameFoot(`ERRORS ${s.errors}/2`, s.errors > 0);
           if (s.phase === 'show' && s.timer <= 0) {
             if (s.step < seq.length) {
               const i = seq[s.step++];

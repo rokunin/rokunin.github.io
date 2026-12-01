@@ -38,7 +38,8 @@ export const ROBOT = {
 
 export const GAME = {
   robots: 3,
-  names: ['РЕМ-1', 'РЕМ-2', 'РЕМ-3'],
+  names: ['REM-1', 'REM-2', 'REM-3'],
+  decals: ['РЕМ-1', 'РЕМ-2', 'РЕМ-3'], // stencilled on the robots themselves
   fastForward: 3, // time scale while a reserve robot runs back to the failure point
   skipScale: 9,
 };

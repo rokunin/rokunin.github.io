@@ -9,7 +9,9 @@ oscilloscope sync). Three robots, four damage sites. The design interview is in
 
 Plain ES modules and three.js (r187, vendored), no build step. Everything visible is built in code:
 geometry, painted hull textures, thermal blankets, foil, the Earth; all sound is synthesized with
-WebAudio except the informer's voice lines in `assets/voice/`.
+WebAudio except the voice lines in `assets/voice/`: the station computer and the operator (voices
+made with ElevenLabs Voice Design) and Mission Control's automated broadcast. The game is in English;
+the Cyrillic markings on the hull are part of the station.
 
 ## Run
 
@@ -51,8 +53,8 @@ src/
   robot/             model, IK legs with a trot gait, welding arm, jumps and tumbling
   cameras/           surveillance camera list and the pan/tilt servo rig
   ui/                amber console overlay, AR markers, teletype, pages, mini-games
-  audio/             WebAudio engine, effects, drone music, voice playback
-  game/              route data, the director (async script), actions, repairs, session
+  audio/             WebAudio engine, effects, drone music, voice queue and the three speaker chains
+  game/              route data, the director (async script), actions, repairs, finale, session
 ```
 
 ### Rules

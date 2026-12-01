@@ -15,7 +15,7 @@ export function createFeedSwitch({ clock, feed, rig, hud, audio }) {
     rig.setLive(key);
     hud.osd.set(def);
     hud.osd.rec(false);
-    hud.osd.center(`ПОДКЛЮЧЕНИЕ К ${def.id}…`, def.place);
+    hud.osd.center(`CONNECTING TO ${def.id}…`, def.place);
     await clock.wait(0.4);
     hud.osd.center('');
     audio.relay();

@@ -30,12 +30,15 @@ export async function hatchExit(g, { fast = false } = {}) {
   await clock.tween(1.1, (t) => hatch.setOpen(t * t * (3 - 2 * t)));
   audio.servo(0);
   audio.clank(0.8);
-  g.mode = 'ВЫХОД ИЗ ШЛЮЗА';
+  g.mode = 'EXITING AIRLOCK';
   await robot.climbOut(hatch.bottom, hatch.top, new THREE.Vector3(1, 0, 0));
   audio.chirp('ok');
   hatch.setWarning(false);
   rig.frame(g.robotFrame());
-  if (!fast) audio.voice('robotOut');
+  if (!fast) {
+    audio.say('robotOut');
+    if (g.session.robotIndex === 0) audio.say('opFirstOut');
+  }
   // Close the lid behind it once it has walked off.
   clock.wait(2.4).then(() => clock.tween(1.2, (t) => hatch.setOpen(1 - t)));
   return true;
@@ -54,15 +57,16 @@ export async function jump(g, step, { auto = false } = {}) {
   const centre = () => robot.position.clone().lerp(to.p, 0.5);
   rig.frame({ point: centre, radius: dist / 2 + 0.7, fill: 0.85 });
   g.goal = to.p;
-  g.mode = 'ПОДГОТОВКА К ПРЫЖКУ';
-  hud.markers.set({ path: arcPoints(from, to), target: { p: to.p, label: `ТОЧКА ${step.id}`, distance: `ДАЛЬНОСТЬ ${dist.toFixed(1)} М` } });
-  await hud.terminal.print(`ПРЫЖОК ${step.id}/5. РАСЧЁТ ТРАЕКТОРИИ… ${dist.toFixed(1)} М.`);
+  g.mode = 'JUMP PREP';
+  g.remindLast();
+  hud.markers.set({ path: arcPoints(from, to), target: { p: to.p, label: `POINT ${step.id}`, distance: `RANGE ${dist.toFixed(1)} M` } });
+  await hud.terminal.print(`JUMP ${step.id}/5. PLOTTING TRAJECTORY… ${dist.toFixed(1)} M.`);
   robot.state.crouch = 0.2;
 
   const orient = await games.thrusters.run({
     length: step.seq,
     interval: step.interval,
-    label: `ПРЫЖОК ${step.id}/5`,
+    label: `JUMP ${step.id}/5`,
     onFire: (i, phase) => robot.puff(i, phase === 'show' ? 0.3 : 0.45),
     onError: (n) => {
       session.errors++;
@@ -70,21 +74,21 @@ export async function jump(g, step, { auto = false } = {}) {
       feed.glitch(0.7);
       audio.chirp('worry');
       if (n === 1) {
-        hud.banner('ДЕСТАБИЛИЗАЦИЯ', { alarm: true });
-        audio.voice('destab');
+        hud.banner('DESTABILIZED', { alarm: true });
+        audio.say('destab', { wait: 2 });
       }
     },
   });
   if (orient === 'fail') {
     hud.markers.set({ path: null, target: null });
-    hud.banner('СРЫВ ОРИЕНТАЦИИ', { alarm: true });
+    hud.banner('ATTITUDE LOST', { alarm: true });
     for (let i = 0; i < 4; i++) robot.puff(i, 0.8);
     const kick = robot.up().multiplyScalar(0.7).add(robot.forward().cross(robot.up()).multiplyScalar(0.5));
     robot.tumble(kick, new THREE.Vector3(1, 0.2, 0.4), 3.4);
     return false;
   }
 
-  hud.terminal.print('ОРИЕНТАЦИЯ ЗАДАНА. НАБОР ДАВЛЕНИЯ.', { kind: 'dim' });
+  hud.terminal.print('ATTITUDE SET. CHARGING THE LINE.', { kind: 'dim' });
   const zone = Math.min(0.86, 0.14 + dist * 0.125);
   let kind = await games.pressure.run({
     zone,
@@ -92,19 +96,19 @@ export async function jump(g, step, { auto = false } = {}) {
     good: step.good,
     speed: step.speed,
     uneven: step.uneven,
-    label: `ПРЫЖОК ${step.id}/5`,
+    label: `JUMP ${step.id}/5`,
     onValue: (p) => {
       robot.state.crouch = 0.15 + p * 0.75;
       g.pressure = 2 + p * 8;
     },
   });
   if (kind === 'overheat') {
-    hud.banner('ПЕРЕГРЕВ КЛАПАНА', { alarm: true });
-    audio.voice('valve');
+    hud.banner('VALVE OVERHEAT', { alarm: true });
+    audio.say('valve', { wait: 2 });
     kind = 'long';
   }
   hud.markers.set({ path: null, target: null });
-  g.mode = 'ПОЛЁТ';
+  g.mode = 'IN FLIGHT';
   rig.frame({ point: centre, radius: dist / 2 + 0.6, fill: 0.8, rate: 1.4 });
   const result = await robot.jump(to, kind);
   g.pressure = 6.2;
@@ -113,27 +117,30 @@ export async function jump(g, step, { auto = false } = {}) {
     session.hard++;
     rig.kick(1);
     feed.glitch(0.5);
-    hud.banner('ЖЁСТКАЯ ПОСАДКА', { alarm: true });
-    audio.voice('hardLanding');
+    hud.banner('HARD LANDING', { alarm: true });
+    audio.say('hardLanding', { wait: 2 });
+    audio.say('opHard', { wait: 4 });
     audio.chirp('worry');
   } else {
     session.clean++;
-    hud.banner('ПРИЗЕМЛЕНИЕ В НОРМЕ');
+    hud.banner('LANDING NOMINAL');
     audio.chirp('ok');
   }
   rig.frame(g.robotFrame());
-  await hud.terminal.print(kind === 'hard' ? 'ЖЁСТКАЯ ПОСАДКА. СЦЕПЛЕНИЕ ВОССТАНОВЛЕНО.' : 'ПРИЗЕМЛЕНИЕ В НОРМЕ. СЦЕПЛЕНИЕ 4/4.', { kind: kind === 'hard' ? 'alarm' : '' });
+  await hud.terminal.print(kind === 'hard' ? 'HARD LANDING. GRIP RESTORED.' : 'LANDING NOMINAL. GRIP 4/4.', { kind: kind === 'hard' ? 'alarm' : '' });
   return true;
 }
 
 // The robot loses grip and drifts off; the camera tries to keep it, then gives up.
-export async function loseRobot(g, cause = 'СЦЕПЛЕНИЕ ПОТЕРЯНО') {
+export async function loseRobot(g, cause = 'GRIP LOST') {
   const { robot, rig, clock, audio, hud, session, feed } = g;
-  g.mode = 'ПОТЕРЯ СЦЕПЛЕНИЯ';
+  g.mode = 'GRIP LOST';
   g.alarm = true;
   hud.markers.set({ path: null, target: null, alarm: true, robotNote: cause });
   hud.banner(cause, { alarm: true, duration: 2.2 });
   audio.alarm(2.4);
+  // The operator's reaction; the last robot's loss is answered by the defeat itself.
+  if (session.lost < 2) audio.say(session.lost === 0 ? 'opLost1' : 'opLost2', { wait: 2 });
   rig.frame({ point: () => robot.bounds().center, radius: 0.3, fill: 0.08, rate: 2.0 });
   let gain = 1;
   const stop = clock.every((dt) => {
@@ -144,15 +151,15 @@ export async function loseRobot(g, cause = 'СЦЕПЛЕНИЕ ПОТЕРЯНО'
   hud.terminal.print(`${session.robotName}: ${cause}!`, { kind: 'alarm' });
   await clock.wait(3.6);
   stop();
-  await feed.lose('ОБЪЕКТ ВНЕ ЗОНЫ НАБЛЮДЕНИЯ', `СВЯЗЬ С ${session.robotName} ПОТЕРЯНА`);
-  audio.voice('lost');
+  await feed.lose('OBJECT OUT OF VIEW', `LINK TO ${session.robotName} LOST`);
+  audio.say('lost');
   robot.stopDrift();
   robot.setVisible(false);
   session.lost++;
   hud.markers.set({ robot: null, alarm: false, robotNote: '' });
   g.alarm = false;
   hud.status.robots(session.robotList());
-  await hud.terminal.print(`СВЯЗЬ С ${session.robotName} ПОТЕРЯНА.`, { kind: 'alarm' });
-  await hud.terminal.print(`ОСТАЛОСЬ РОБОТОВ: ${session.robotsLeft}.`, { kind: session.robotsLeft ? '' : 'alarm' });
+  await hud.terminal.print(`LINK TO ${session.robotName} LOST.`, { kind: 'alarm' });
+  await hud.terminal.print(`ROBOTS LEFT: ${session.robotsLeft}.`, { kind: session.robotsLeft ? '' : 'alarm' });
   await clock.wait(1.2);
 }

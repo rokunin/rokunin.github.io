@@ -100,7 +100,7 @@ export function createWeld({ hud, audio, clock, bot }) {
           const pulse = 1 + 0.25 * Math.sin(clock.time * 8);
           if (!s.pressing && !s.result) {
             circle(g, head.x, head.y, tol * pulse);
-            label(g, s.progress < 0.01 ? 'НАЧАЛО' : 'ПРОДОЛЖИТЬ', head.x, head.y - tol - 12, { size: 11, align: 'center' });
+            label(g, s.progress < 0.01 ? 'START' : 'CONTINUE', head.x, head.y - tol - 12, { size: 11, align: 'center' });
           }
           if (s.pointer && s.pressing) {
             glow(g, '#fff4dd', 18);
@@ -121,7 +121,7 @@ export function createWeld({ hud, audio, clock, bot }) {
           g.fillRect(gx - 3, gy + gh * (1 - s.heat), 6, gh * s.heat);
           label(g, 'T°', gx, gy - 10, { size: 10, align: 'center', color: PALETTE.amberDim });
           s.msgT = Math.max(0, s.msgT - dt);
-          const msg = s.result === 'ok' ? 'ШОВ ГОТОВ' : s.result ? 'СВАРКА СОРВАНА' : s.msgT > 0 ? s.msg : hud.hint('ВЕДИТЕ МЫШЬЮ ПО ТРЕЩИНЕ', 'ВЕДИТЕ ПАЛЬЦЕМ ПО ТРЕЩИНЕ');
+          const msg = s.result === 'ok' ? 'SEAM DONE' : s.result ? 'WELD FAILED' : s.msgT > 0 ? s.msg : hud.hint('TRACE THE CRACK WITH THE MOUSE', 'TRACE THE CRACK WITH A FINGER');
           label(g, msg, w / 2, h * 0.93, { size: 12, align: 'center', color: s.msgT > 0 || s.result === 'fail' ? PALETTE.alarm : PALETTE.amber });
         },
         down(p) {
@@ -132,7 +132,7 @@ export function createWeld({ hud, audio, clock, bot }) {
             s.pointer = p;
             audio?.weld(true);
           } else {
-            s.msg = 'ВЕДИТЕ ОТ МЕТКИ';
+            s.msg = 'START FROM THE MARK';
             s.msgT = 1;
           }
         },
@@ -142,7 +142,7 @@ export function createWeld({ hud, audio, clock, bot }) {
           const n = nearest(p);
           if (n.d > tol) {
             audio?.weld(false);
-            mistake('ОТКЛОНЕНИЕ ОТ ШВА');
+            mistake('OFF THE SEAM');
             return;
           }
           if (n.s > s.progress && n.s - s.progress < 0.18) s.progress = n.s;
@@ -161,7 +161,7 @@ export function createWeld({ hud, audio, clock, bot }) {
         },
       };
 
-      hud.setGame(view, { title: 'СВАРКА', right: title, hint: hud.hint('МЫШЬ', 'КАСАНИЕ') });
+      hud.setGame(view, { title: 'WELDING', right: title, hint: hud.hint('MOUSE', 'TOUCH') });
       await new Promise((resolve) => {
         clock.every((dt) => {
           if (!s.result && bot?.on) {
@@ -193,7 +193,7 @@ export function createWeld({ hud, audio, clock, bot }) {
             if (s.heat >= 1) {
               s.heat = 0.35;
               audio?.weld(false);
-              mistake('ПЕРЕГРЕВ ШВА');
+              mistake('SEAM OVERHEATED');
             }
             if (s.left <= 0) {
               s.result = 'fail';
@@ -203,7 +203,7 @@ export function createWeld({ hud, audio, clock, bot }) {
           } else {
             s.done -= dt;
           }
-          hud.gameFoot(`ОШИБКИ ${s.errors}/2   ВРЕМЯ ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
+          hud.gameFoot(`ERRORS ${s.errors}/2   TIME ${formatClock(s.left)}`, s.errors > 0 || s.left < 8);
           onProgress?.(s.progress, s.pressing && !s.result);
           if (s.result && s.done <= 0) {
             resolve();

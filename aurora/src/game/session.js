@@ -15,6 +15,9 @@ export function createSession() {
     get robotName() {
       return GAME.names[s.robotIndex];
     },
+    get robotDecal() {
+      return GAME.decals[s.robotIndex];
+    },
     get robotsLeft() {
       return GAME.robots - s.lost;
     },
@@ -29,9 +32,9 @@ export function createSession() {
     },
     // Five-point school grade for the final report.
     report(time) {
-      let grade = '3 (УДОВЛЕТВОРИТЕЛЬНО)';
-      if (s.lost === 0 && s.errors <= 2 && s.hard <= 1) grade = '5 (ОТЛИЧНО)';
-      else if (s.lost <= 1 && s.errors <= 5) grade = '4 (ХОРОШО)';
+      let grade = '3 (SATISFACTORY)';
+      if (s.lost === 0 && s.errors <= 2 && s.hard <= 1) grade = '5 (EXCELLENT)';
+      else if (s.lost <= 1 && s.errors <= 5) grade = '4 (GOOD)';
       return { fixed: s.fixed, clean: s.clean, hard: s.hard, errors: s.errors, lost: s.lost, time: formatClock(time - s.started), grade };
     },
   };
