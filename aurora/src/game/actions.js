@@ -42,7 +42,7 @@ export async function hatchExit(g, { fast = false } = {}) {
 }
 
 export async function jump(g, step, { auto = false } = {}) {
-  const { robot, rig, clock, audio, hud, games, session, feed } = g;
+  const { robot, rig, audio, hud, games, session, feed } = g;
   const from = { p: robot.position.clone(), n: robot.up() };
   const to = step.to;
   const dist = from.p.distanceTo(to.p);

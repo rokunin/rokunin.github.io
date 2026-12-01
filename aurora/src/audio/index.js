@@ -15,15 +15,19 @@ export function createAudio() {
   let speaking = null;
   let muted = false;
 
-  async function loadVoices() {
-    await Promise.all(VOICE_LINES.map(async (key) => {
+  // Fetch the recordings right away; decode them once the context exists.
+  const raw = Object.fromEntries(VOICE_LINES.map((key) => [key, fetch(`assets/voice/${key}.mp3`).then((r) => r.arrayBuffer()).catch(() => null)]));
+  let loading = null;
+  function loadVoices() {
+    loading = Promise.all(VOICE_LINES.map(async (key) => {
       try {
-        const res = await fetch(`assets/voice/${key}.mp3`);
-        buffers[key] = await e.ctx.decodeAudioData(await res.arrayBuffer());
+        const bytes = await raw[key];
+        if (bytes) buffers[key] = await e.ctx.decodeAudioData(bytes);
       } catch {
         // A missing line just stays silent.
       }
     }));
+    return loading;
   }
 
   function chain() {
@@ -55,6 +59,7 @@ export function createAudio() {
     },
     // Plays an informer line; resolves when it ends (or at once if unavailable).
     voice(key) {
+      if (e.ready && !buffers[key] && loading) return loading.then(() => (buffers[key] ? this.voice(key) : undefined));
       const buf = buffers[key];
       if (!e.ready || !buf || muted) return Promise.resolve();
       speaking?.stop();

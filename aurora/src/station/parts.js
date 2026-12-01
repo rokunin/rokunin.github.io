@@ -127,7 +127,7 @@ export function createBatch() {
   const parts = new Map();
   const batch = {
     add(key, geometry, matrix = null) {
-      let g = geometry.index ? geometry.toNonIndexed() : geometry;
+      const g = geometry.index ? geometry.toNonIndexed() : geometry;
       if (matrix) g.applyMatrix4(matrix);
       for (const name of Object.keys(g.attributes)) {
         if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);

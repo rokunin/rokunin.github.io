@@ -163,8 +163,7 @@ export function createDirector(ctx) {
       robot.setVisible(false);
       lighting.setShadowBox(28);
       g.shadowFocus = new THREE.Vector3(2.5, 0, 2);
-      await hud.screens.title({ touch: isTouchDevice });
-      await audio.unlock();
+      await hud.screens.title({ touch: isTouchDevice, onGesture: () => audio.unlock() });
       for (;;) {
         await sortie(startAt);
         startAt = 0;

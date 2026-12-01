@@ -4,7 +4,7 @@ import { paintedMaterial } from './materials.js';
 import { discX, revolveX, rod, v3 } from './parts.js';
 
 const TAU = Math.PI * 2;
-const { airlock: A, forward: F, main: M, aft: T, adapter: D, combat: C } = MODULES;
+const { airlock: A, forward: F, main: M, aft: T, adapter: D } = MODULES;
 const circ = (r) => TAU * r;
 const profileLength = (p) => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
 // v (metres along the profile) of a point at axial x on a cylinder that starts `lead` metres in.

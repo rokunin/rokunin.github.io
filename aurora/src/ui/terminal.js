@@ -22,8 +22,7 @@ export function createTerminal(root, { clock, audio }) {
     root.append(line);
     trim();
     root.querySelectorAll('.cursor').forEach((c) => c !== cursor && c.remove());
-    let shown = 0;
-    typing = { job, text, cursor, shown, acc: 0 };
+    typing = { job, text, cursor, shown: 0, acc: 0 };
   }
 
   return {

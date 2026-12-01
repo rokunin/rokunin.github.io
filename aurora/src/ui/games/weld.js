@@ -34,7 +34,7 @@ export function createWeld({ hud, audio, clock, bot }) {
       };
       // Closest point on the crack: normalised arc position and distance in pixels.
       const nearest = (p) => {
-        let best = { s: 0, d: Infinity };
+        let best = { s: 0, d: Number.POSITIVE_INFINITY };
         for (let i = 1; i < pts.length; i++) {
           const a = pts[i - 1];
           const b = pts[i];

@@ -46,7 +46,7 @@ export async function repair(g, step) {
           robot.arm.setTarget(site.weldPoint(s), UP);
           robot.arm.weld(active ? 1 : 0);
         },
-        onError: (n, msg) => {
+        onError: (_n, msg) => {
           session.errors++;
           robot.wobble(0.5);
           feed.glitch(0.4);

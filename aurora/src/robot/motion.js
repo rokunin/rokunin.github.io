@@ -67,7 +67,7 @@ export function createJumps(robot, { clock, fx, audio }) {
       const dist = fwd.length();
       fwd.normalize();
       const side = new THREE.Vector3().crossVectors(n0, fwd).normalize();
-      let p2 = target.p.clone();
+      const p2 = target.p.clone();
       if (kind === 'hard') p2.addScaledVector(side, 0.09);
       if (kind === 'short') p2.addScaledVector(side, dist * 0.55).addScaledVector(n2, dist * 0.35);
       const lift = 0.22 * dist + 0.15;

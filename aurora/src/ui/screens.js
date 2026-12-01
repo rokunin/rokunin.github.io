@@ -8,11 +8,12 @@ function sheet(root, cls, inner) {
   return screen;
 }
 
-function waitButton(screen) {
+function waitButton(screen, onGesture) {
   return new Promise((resolve) => {
     const btn = screen.querySelector('button');
     btn.focus({ preventScroll: true });
     const go = () => {
+      onGesture?.();
       window.removeEventListener('keydown', key);
       screen.classList.remove('show');
       resolve();
@@ -39,7 +40,7 @@ const statRows = (s) => `
 
 export function createScreens(root) {
   return {
-    title({ touch }) {
+    title({ touch, onGesture }) {
       const screen = sheet(root, '', `
         <h2>СИСТЕМА ДИСТАНЦИОННОГО РЕМОНТА</h2>
         <h1>АВРОРА</h1>
@@ -49,10 +50,10 @@ export function createScreens(root) {
         <p class="dim">${touch
           ? 'Сопла — касание схемы. Толчок — касание шкалы. Ремонт — пальцем на экране пульта.'
           : 'Сопла — Q W / A S. Толчок — ПРОБЕЛ. Ремонт — мышью на экране пульта.'}
-        Запас: 3 робота. Лучше играть со звуком.</p>
+        Запас: 3 робота. Лучше играть со звуком${touch ? '' : ' (M — выключить)'}.</p>
         <p><button>ВКЛЮЧИТЬ ПУЛЬТ</button></p>`);
       screen.classList.add('show');
-      return waitButton(screen).then(() => screen.remove());
+      return waitButton(screen, onGesture).then(() => screen.remove());
     },
     finale(stats) {
       const screen = sheet(root, '', `
