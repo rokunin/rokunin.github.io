@@ -4,8 +4,8 @@ import { damp } from '../core/math.js';
 // The welding manipulator: folds under the head, unfolds to hold the torch a few
 // centimetres above a work point. Two-bone IK in the robot body frame.
 const Z = new THREE.Vector3(0, 0, 1);
-const L1 = 0.17;
-const L2 = 0.15;
+const L1 = 0.19;
+const L2 = 0.17;
 const TORCH_STANDOFF = 0.075;
 
 export function createArm(model, body, rig) {

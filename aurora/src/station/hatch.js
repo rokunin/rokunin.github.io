@@ -47,7 +47,7 @@ export function createHatch(mats) {
   lid.position.set(s / 2 + 0.03, 0.018, 0);
   const handle = new THREE.Mesh(box(0.2, 0.03, 0.03), mats.handrail);
   handle.position.set(s * 0.75, 0.05, 0);
-  const stripe = new THREE.Mesh(box(s * 0.9, 0.003, 0.08), mats.lampAmber);
+  const stripe = new THREE.Mesh(box(s * 0.8, 0.003, 0.035), mats.lampAmber);
   stripe.material = mats.lampAmber.clone();
   stripe.material.emissiveIntensity = 0;
   stripe.position.set(s / 2, 0.037, 0);
@@ -68,7 +68,7 @@ export function createHatch(mats) {
       hinge.rotation.z = t * 2.0;
     },
     setWarning(on) {
-      stripe.material.emissiveIntensity = on ? 3 : 0;
+      stripe.material.emissiveIntensity = on ? 1.6 : 0;
     },
     // Bottom of the shaft in station space, where a robot waits before climbing out.
     bottom: new THREE.Vector3(HATCH.x, top - HATCH.depth + 0.05, 0),

@@ -37,14 +37,14 @@ export function buildTruss(batch) {
     batch.add('handrail', handrail(v3(TRUSS.x - 0.27, TRUSS.topY, zz), v3(TRUSS.x - 0.27, TRUSS.topY, zz + 0.9), v3(-0.3, 1, 0), 0.06));
   }
   // Power cable to the array, broken at the damage site (the gap is the damage's job).
-  const cableX = TRUSS.x + 0.21;
-  const cy = TRUSS.topY + 0.03;
+  const cableX = DAMAGE.cable[0];
+  const cy = DAMAGE.cable[1];
   const gap = [DAMAGE.cable[2] - 0.2, DAMAGE.cable[2] + 0.24];
-  batch.add('cableOrange', tube([v3(cableX, 0.1, TRUSS.z0 + 0.3), v3(cableX, cy, TRUSS.z0 + 0.8), v3(cableX, cy, gap[0])], 0.022, { segments: 40 }));
+  batch.add('cableOrange', tube([v3(cableX - 0.2, 0.1, TRUSS.z0 + 0.1), v3(cableX, cy, TRUSS.z0 + 0.8), v3(cableX, cy, gap[0])], 0.022, { segments: 40 }));
   batch.add('cableOrange', tube([v3(cableX, cy, gap[1]), v3(cableX, cy, TRUSS.z1 - 0.3), v3(cableX, 0.1, TRUSS.z1)], 0.022, { segments: 30 }));
   for (let zz = TRUSS.z0 + 1; zz < TRUSS.z1; zz += 0.7) {
     if (Math.abs(zz - DAMAGE.cable[2]) < 0.45) continue;
-    batch.add('black', box(0.06, 0.025, 0.04), new THREE.Matrix4().makeTranslation(cableX, cy - 0.01, zz));
+    batch.add('black', box(0.03, 0.06, 0.04), new THREE.Matrix4().makeTranslation(cableX - 0.02, cy, zz));
   }
   buildRadiator(batch);
 }

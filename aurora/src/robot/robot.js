@@ -23,6 +23,7 @@ export function createRobot({ scene, clock, fx, audio }) {
   scene.add(rig);
 
   const legs = createLegs(model, root, body);
+  for (const leg of legs.legs) leg.onPlant = () => audio?.step();
   const arm = createArm(model, body, rig);
   const state = {
     crouch: 0,

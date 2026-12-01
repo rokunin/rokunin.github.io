@@ -130,7 +130,7 @@ export function paintSolar({ px = 512, cells = [4, 4], seed = 9 } = {}) {
 
 // White radiator panel with coolant channels running along it.
 export function paintRadiator({ px = 512, ribs = 16, seed = 11 } = {}) {
-  const L = createLayers(px, px, { albedo: rgb(222, 222, 216), height: grey(120), orm: ormStyle(1, 0.62, 0) });
+  const L = createLayers(px, px, { albedo: rgb(178, 180, 176), height: grey(120), orm: ormStyle(1, 0.7, 0) });
   const step = px / ribs;
   L.each((g, name) => {
     for (let i = 0; i < ribs; i++) {

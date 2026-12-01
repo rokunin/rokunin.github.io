@@ -76,8 +76,8 @@ const earthFrag = /* glsl */ `
     float day = smoothstep(-0.08, 0.25, ndl);
     float sun = max(ndl, 0.0);
     vec3 v = normalize(vViewW);
-    vec3 col = albedo * sun * 2.6 * (1.0 - clouds * 0.9);
-    col += vec3(0.95, 0.96, 1.0) * clouds * (0.06 + sun * 1.15);
+    vec3 col = albedo * sun * 2.2 * (1.0 - clouds * 0.9);
+    col += vec3(0.92, 0.95, 1.0) * clouds * (0.04 + sun * 0.78);
 
     vec3 hv = normalize(uSunDir + v);
     float glint = pow(max(dot(n, hv), 0.0), 180.0) * (1.0 - land) * (1.0 - clouds);
@@ -86,7 +86,7 @@ const earthFrag = /* glsl */ `
     float mu = max(dot(n, v), 0.0);
     float rim = pow(1.0 - mu, 6.0);
     vec3 haze = mix(vec3(0.95, 0.45, 0.2), vec3(0.3, 0.52, 1.0), smoothstep(0.0, 0.35, ndl));
-    col = mix(col, haze * 0.75, rim * day * 0.9);
+    col = mix(col, haze * 0.55, rim * day * 0.85);
     col += vec3(0.06, 0.13, 0.32) * day * (0.1 + 0.25 * pow(1.0 - mu, 2.0));
 
     float cities = smoothstep(0.62, 0.8, fbm(p * 42.0, 3) + 0.4) * land * (1.0 - ice) * (1.0 - clouds);
@@ -122,7 +122,7 @@ const atmosphereFrag = /* glsl */ `
     float glow = exp(-x * 5.5) * (1.0 - smoothstep(0.96, 1.0, x));
     float day = smoothstep(-0.25, 0.3, dot(n, uSunDir));
     vec3 col = mix(vec3(1.0, 0.42, 0.15), vec3(0.3, 0.55, 1.0), smoothstep(-0.05, 0.4, dot(n, uSunDir)));
-    gl_FragColor = vec4(col * glow * day * 0.75, 1.0);
+    gl_FragColor = vec4(col * glow * day * 0.6, 1.0);
   }
 `;
 
@@ -147,7 +147,8 @@ export function createEarth({ scene }, sunDir) {
       fragmentShader: atmosphereFrag,
       side: THREE.BackSide,
       blending: THREE.AdditiveBlending,
-      transparent: true,
+      // Opaque list, so the negative renderOrder really draws it before the station.
+      transparent: false,
       ...backdrop,
     }),
   );

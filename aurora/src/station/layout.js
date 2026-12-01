@@ -33,7 +33,7 @@ export const ANTENNA = {
 // Damage sites (surface point the robot repairs).
 export const DAMAGE = {
   breach: [-6.42, 1.45, 0],
-  cable: [TRUSS.x, TRUSS.topY, 8.62],
+  cable: [TRUSS.x + TRUSS.half + 0.02, TRUSS.topY - 0.06, 8.62],
   antenna: [8.3, 2.78, 0.5],
   coolant: [15.88, 2.0, 0],
 };

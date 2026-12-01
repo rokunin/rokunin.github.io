@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DAMAGE, TRUSS } from '../layout.js';
+import { DAMAGE } from '../layout.js';
 import { box, rod, tube, v3 } from '../parts.js';
 import { crackTo3D, decal, makeCrack, ribbon, stainTexture, statusLamp, weldBead } from './common.js';
 
@@ -80,8 +80,8 @@ function createCable(mats, fx) {
   const group = new THREE.Group();
   const point = v3(...DAMAGE.cable);
   const n = v3(0, 1, 0);
-  const cx = TRUSS.x + 0.21;
-  const cy = TRUSS.topY + 0.03;
+  const cx = point.x;
+  const cy = point.y;
   const endA = v3(cx, cy, point.z - 0.2);
   const endB = v3(cx, cy, point.z + 0.24);
   // Frayed copper strands at both ends.
@@ -91,12 +91,12 @@ function createCable(mats, fx) {
       group.add(new THREE.Mesh(rod(end, tip, 0.003, 4), mats.copper));
     }
   }
-  const box1 = new THREE.Mesh(box(0.16, 0.1, 0.22), mats.paintGrey);
-  box1.position.set(TRUSS.x - 0.16, TRUSS.topY + 0.05, point.z + 0.02);
-  const lid = new THREE.Mesh(box(0.16, 0.01, 0.22), mats.paintGrey);
-  lid.position.set(TRUSS.x - 0.25, TRUSS.topY + 0.14, point.z + 0.02);
-  lid.rotation.z = 1.2;
-  const lamp = statusLamp(v3(TRUSS.x - 0.16, TRUSS.topY + 0.105, point.z - 0.06));
+  const box1 = new THREE.Mesh(box(0.08, 0.16, 0.22), mats.paintGrey);
+  box1.position.set(cx + 0.06, cy - 0.12, point.z + 0.02);
+  const lid = new THREE.Mesh(box(0.01, 0.16, 0.22), mats.paintGrey);
+  lid.position.set(cx + 0.16, cy - 0.04, point.z + 0.02);
+  lid.rotation.z = -1.1;
+  const lamp = statusLamp(v3(cx + 0.105, cy - 0.06, point.z - 0.06));
   group.add(box1, lid, lamp.mesh);
   const bridge = new THREE.Mesh(tube([endA.clone().add(v3(0, 0, -0.04)), endA.clone().lerp(endB, 0.5).add(v3(0, 0.02, 0)), endB.clone().add(v3(0, 0, 0.04))], 0.024, { segments: 12 }), mats.cableOrange);
   const sleeve = new THREE.Mesh(rod(endA.clone().lerp(endB, 0.3), endA.clone().lerp(endB, 0.7), 0.032, 12), mats.copper);

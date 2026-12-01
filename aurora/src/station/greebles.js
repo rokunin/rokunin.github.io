@@ -13,7 +13,13 @@ export function hullRadius(x) {
   if (x < F.x1) return F.r;
   if (x < M.x0) return F.r + ((x - F.x1) / (M.x0 - F.x1)) * (M.r - F.r);
   if (x < M.x1) return M.r;
-  return T.r;
+  if (x < T.x0) return 1.75 + ((x - M.x1) / (T.x0 - M.x1)) * (T.r - 1.75);
+  if (x < T.x1) return T.r;
+  const C = MODULES.combat;
+  if (x < C.x0) return MODULES.adapter.r;
+  if (x < C.x0 + C.coneIn) return 1.0 + ((x - C.x0) / C.coneIn) * (C.r - 1.0);
+  if (x < C.x1 - C.coneOut) return C.r;
+  return C.r + ((x - (C.x1 - C.coneOut)) / C.coneOut) * (1.3 - C.r);
 }
 
 // Small hardware all over the hull: handrails, the docking antenna cluster the robot has

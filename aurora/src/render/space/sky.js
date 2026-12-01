@@ -45,7 +45,7 @@ function createStars() {
     blending: THREE.AdditiveBlending,
     depthTest: false,
     depthWrite: false,
-    transparent: true,
+    transparent: false, // opaque list: drawn first by renderOrder, never over the station
   });
   const stars = new THREE.Points(geo, mat);
   stars.renderOrder = -30;
@@ -76,7 +76,7 @@ function createSun() {
     blending: THREE.AdditiveBlending,
     depthTest: false,
     depthWrite: false,
-    transparent: true,
+    transparent: false, // opaque list: drawn first by renderOrder, never over the station
   });
   const sun = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat);
   sun.renderOrder = -25;

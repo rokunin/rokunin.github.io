@@ -142,8 +142,8 @@ export function createRobotModel() {
   // Manipulator: shoulder under the head, two links and the torch.
   const arm = {
     base: new THREE.Vector3(0, -0.02, 0.15),
-    a: new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.17).translate(0, 0, 0.085), steel),
-    b: new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.15).translate(0, 0, 0.075), chassis),
+    a: new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.19).translate(0, 0, 0.095), steel),
+    b: new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.17).translate(0, 0, 0.085), chassis),
     torch: new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.012, 0.05, 8).rotateX(Math.PI / 2).translate(0, 0, 0.025), copper),
     flame: new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.05, 10).rotateX(Math.PI / 2).translate(0, 0, 0.07), flameMat),
   };
