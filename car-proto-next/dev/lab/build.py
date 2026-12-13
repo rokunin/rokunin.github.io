@@ -1,6 +1,8 @@
 """Build the look lab: lab/index.html = a test-mode build of the game + the harness seams + lab.js. Run: python3 dev/lab/build.py
 Published at https://rokunin.github.io/car-proto-next/lab/ . Not the game: nobody is sent there, and nothing in src/ knows about it."""
 import os, re, sys, json, subprocess, tempfile
+third = "--third" in sys.argv
+output = "lab3" if third else "lab"
 from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__)); DEV = os.path.dirname(HERE); ROOT = os.path.dirname(DEV)
 sys.path.insert(0, DEV)
@@ -29,7 +31,11 @@ SCENES = [
     sc('Свет и поверхности', 'field', 'buggy', S['field'][:3], "d.setView(11);", 2),
 ]
 stage = frames.STAGE.replace('(new Function(a[4]))();', 'window.eval(a[4]);')
-lab = '\n'.join(Path(HERE, name).read_text(encoding='utf-8') for name in ('lighting.js', 'lab.js'))
+files = ['lighting.js', 'lab.js']
+if third:
+    SCENES.append(sc('Пит-стоп', 'halo', 'buggy', (-20, 120, 1.83), "d.setView(7.7);", 2))
+    files = ['lighting.js', '../lab3/yard.js', '../lab3/render.js', '../lab3/controls.js', '../lab3/studio.js']
+lab = '\n'.join(Path(HERE, name).read_text(encoding='utf-8') for name in files)
 notice = Path(HERE, 'THIRD_PARTY_NOTICES.md').read_text(encoding='utf-8')
 lab = '/*\n' + notice + '\n*/\n' + lab
 lab = lab.replace('__SCENES__', json.dumps(SCENES, ensure_ascii=False)).replace('__STAGE__', json.dumps(stage))
@@ -44,6 +50,19 @@ m = re.search(r'<head[^>]*>', s)
 s = s[:m.end()] + '\n<base href="../"><meta name="robots" content="noindex"><meta name="chubz-lab" content="2">\n<script>\n' + init + '\n</script>\n' + s[m.end():]
 i = s.rindex('</body>')
 s = s[:i] + '<script>\n' + lab + '\n</script>\n' + s[i:]
-os.makedirs(os.path.join(ROOT, 'lab'), exist_ok=True)
-Path(ROOT, 'lab', 'index.html').write_text(s, encoding='utf-8', newline='\n')
-print('lab/index.html', len(s))
+if third:
+    s = s.replace('name="chubz-lab" content="2"', 'name="chubz-lab" content="3"')
+    s = s.replace('<html lang="en">', '<html lang="ru">')
+    s = re.sub(r'<title>.*?</title>', '<title>CHUBZ · Световая лаборатория 03</title>', s, count=1)
+    # The experiment draws only staged frames. Keep the game loop for simulation.
+    s = s.replace('window.__hx = {', 'window.__noRender = true; window.__hx = {', 1)
+    # No player auto-update in the standalone file (it would poll its own URL).
+    s, count = re.subn(r'\bcheckBuild\(\);\s*setInterval\(checkBuild, [^)]*\);', '', s)
+    assert count == 1, 'Player update check changed'
+    boot = Path(DEV, 'lab3/boot.html').read_text(encoding='utf-8')
+    s = s.replace('<body>', '<body>' + boot, 1)
+    assert 'id="boot3"' in s
+target = Path(ROOT, output, 'index.html')
+target.parent.mkdir(exist_ok=True)
+target.write_text(s, encoding='utf-8', newline='\n')
+print(target.relative_to(ROOT), len(s))

@@ -1,0 +1,14 @@
+<style>
+#boot3{display:grid!important;place-items:center;position:fixed;inset:0;background:#0b1521;color:#fcefd6;z-index:199999;font:14px system-ui;text-align:center;padding:24px}
+#boot3 strong{display:block;color:#ffb34e;letter-spacing:1px;font:76px/1 Londrina,system-ui;transform:rotate(-4deg);margin:0 auto 13px}
+#boot3 i{display:block;margin:20px auto;width:164px;height:4px;background:linear-gradient(100deg,#233944 20%,#ffc564 50%,#233944 80%);background-size:230% 100%;animation:load3 1.6s linear infinite}
+@keyframes load3 {from{background-position:220% 0}to{background-position:0 0}}
+</style>
+<div id="boot3" role="status"><div><strong>CHUBZ</strong><span>Готовим свет и материалы…</span><i></i></div></div>
+<script>
+window.lab3Fail = function(message) {
+  const box=document.querySelector('#boot3');
+  if (box) {box.querySelector('span').textContent=message;box.querySelector('i')?.remove();}
+};
+addEventListener('webglcontextcreationerror',()=>lab3Fail('Для лаборатории нужен WebGL 2. Проверь аппаратное ускорение браузера.'),true);
+</script>
