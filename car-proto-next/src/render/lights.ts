@@ -5,7 +5,8 @@ import { GS } from '../game/state.ts';
 
 export function createLights(GAME) {
   const SUN_OFFSET = new THREE.Vector3(-36, 25, 15);
-  GAME.scene.add(new THREE.HemisphereLight(0xa6b0e6, 0x33262a, 0.17 * GAME.LIGHT));
+  const sky = new THREE.HemisphereLight(0xa6b0e6, 0x33262a, 0.17 * GAME.LIGHT);
+  GAME.scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffc091, 1.35 * GAME.LIGHT);
   sun.castShadow = true;
   sun.shadow.mapSize.set(GAME.COARSE ? 1024 : 2048, GAME.COARSE ? 1024 : 2048);
@@ -42,5 +43,5 @@ export function createLights(GAME) {
     pmrem.dispose();
   }
 
-  return { SUN_OFFSET, sun };
+  return { SUN_OFFSET, sun, sky, rim };
 }

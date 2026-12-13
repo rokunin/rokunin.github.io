@@ -1,6 +1,7 @@
 // The test pages' frame clock. game.py adds it as a Playwright init script, so it exists before the game's code runs;
 // the game reads window.__hx at its seams (src/legacy.js: `const HX`). Players never have it.
 window.__hx = {            // the test build's frame clock
+  classic: true,        // the reference frames and both labs supply their own look. test_graphics opts in to the live controls.
   cap: 0,                  // max dt per frame in normal running; 0 = the game's own 1/30
   frozen: false,           // true: game time stands still, frames advance only through step()
   queue: 0, stepDt: 0.05,  // frames still to play while frozen, and the dt each one gets

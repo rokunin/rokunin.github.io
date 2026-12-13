@@ -5,6 +5,8 @@
 #   ! js            a raw member, copied as is
 # game.py runs __dbg.__check() at boot and fails on any name the game no longer has.
 
+updateGraphics
+ground
 abilities
 abLv
 abPrice

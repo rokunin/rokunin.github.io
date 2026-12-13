@@ -198,5 +198,5 @@ export function createCarModel(GAME) {
     wheels.push({ pivot, mesh: w, front });
   });
 
-  return { carGroup, body, paint, dark, metal, tyreMat, turret, muzzle, bullbar, updateHeadlight, drill, drillSpin, drillMat, arm, mast, armSeg, claw, fingers, wheels };
+  return { carGroup, body, paint, paint2, glass, dark, metal, tyreMat, turret, muzzle, bullbar, updateHeadlight, drill, drillSpin, drillMat, arm, mast, armSeg, claw, fingers, wheels };
 }

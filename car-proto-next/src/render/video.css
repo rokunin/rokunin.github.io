@@ -1,0 +1,70 @@
+#videoBtn, #videoMenu {
+  position: fixed; z-index: 31; font: 650 13px/1.2 system-ui,sans-serif;
+  color: #fffaf0; background: rgba(25,21,34,.97); border: none; border-radius: 9px;
+}
+#videoBtn {
+  right: 112px; top: 14px; display: flex; align-items: center; gap: 7px;
+  height: 40px; padding: 0 11px; cursor: pointer; background: rgba(20,22,26,.84);
+}
+body:not(.touch):has(#restart.ask) #videoBtn { right: 184px; }
+body:has(#start) #videoBtn { right: 14px; }
+#videoBtn[aria-expanded=true], #videoBtn:hover { color: #ffb047; }
+#videoMenu {
+  top: 62px; right: 14px; width: min(292px, calc(100vw - 24px));
+  box-sizing: border-box; padding: 12px 14px; max-height: calc(100dvh - 74px);
+  overflow: auto; overscroll-behavior: contain; touch-action: pan-y;
+  border: 2px solid #443e52; border-top: 3px solid #ff9736;
+  box-shadow: 0 5px 0 #120e1a,0 12px 32px #0006;
+}
+#videoMenu header, #videoMenu footer, #videoMenu .vTabs, #videoMenu .vRows button {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
+}
+#videoMenu header { font: 900 24px/1 'Londrina',system-ui,sans-serif; letter-spacing: 1px; margin-bottom: 10px; }
+#videoMenu button {
+  border: 0; border-radius: 6px; color: inherit; background: #373143; font: inherit;
+  padding: 7px; cursor: pointer; min-height: 32px;
+}
+#videoMenu button:hover:not(:disabled) { background: #534860; }
+#videoMenu button:focus-visible, #videoBtn:focus-visible { outline: 2px solid #8ce5ff; }
+#videoMenu header button { font: 22px/1 system-ui; width: 32px; padding: 0; }
+#videoMenu .vTabs button { flex: 1; font-weight: 800; }
+#videoMenu .vTabs button[aria-pressed=true] { background: #ffac43; color: #211629; }
+#videoMenu fieldset { border: 0; padding: 0; margin: 14px 0 9px; min-width: 0; }
+#videoMenu fieldset:disabled, #videoMenu button[disabled] { opacity: .46; }
+#videoMenu button:disabled { cursor: default; }
+#videoMenu legend { font: 800 10px/1.3 system-ui; color: #d3cbdf; text-transform: uppercase; letter-spacing: 1.6px; margin-bottom: 6px; }
+#videoMenu .vRows { margin-top: 9px; }
+#videoMenu .vRows button { width: 100%; background: transparent; padding: 6px 4px; min-height: 34px; }
+#videoMenu i { width: 33px; height: 18px; border-radius: 14px; background: #554f64; }
+#videoMenu i:before { content: ''; display: block; width: 12px; height: 12px; margin: 3px; border-radius: 100%; background: #fff; }
+#videoMenu [aria-checked=true] i { background: #ffac43; }
+#videoMenu [aria-checked=true] i:before { background: #211629; transform: translateX(15px); }
+#videoMenu footer { padding-top: 10px; border-top: 1px solid #453d50; font-size: 12px; }
+#videoMenu footer span { margin-left: auto; color: #cec6db; }
+#videoMenu kbd, #videoBtn kbd { font: 700 11px system-ui; border: 1px solid #ffffff50; padding: 1px 5px; border-radius: 4px; margin-left: 3px; }
+@media (max-width: 830px), (pointer: coarse) {
+  #videoBtn span, #videoMenu footer span { display: none; }
+  #videoMenu footer button { flex: 1; }
+  #videoBtn { padding: 0 9px; }
+}
+body.touch #videoBtn span, body.touch #videoMenu footer span { display: none; }
+body.touch #videoMenu footer button { flex: 1; }
+body.touch #videoBtn { top: 8px; right: 8px; height: 34px; padding: 0 7px; }
+body.touch #speed { right: 48px; padding: 7px 4px; }
+body.touch #speed small { display: none; }
+body.touch #videoMenu { top: 48px; right: 8px; max-height: calc(100dvh - 56px); }
+body.touch #videoMenu .vRows button { min-height: 40px; }
+@media (min-width: 640px) and (max-height: 610px) {
+  #videoMenu { width: min(374px, 54vw); padding: 6px 10px; }
+  #videoMenu header { font-size: 20px; margin-bottom: 5px; }
+  #videoMenu fieldset { margin: 6px 0; }
+  #videoMenu legend { display: none; }
+  #videoMenu .vRows { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 12px; margin-top: 5px; }
+  body.touch #videoMenu .vRows button, #videoMenu .vRows button { font-size: 12px; min-height: 34px; padding: 4px 1px; }
+  #videoMenu footer { padding-top: 6px; }
+}
+@media (min-width: 640px) and (max-height: 380px) {
+  #videoMenu { padding-block: 4px; }
+  #videoMenu fieldset { margin-block: 3px; }
+  #videoMenu footer { padding-top: 3px; }
+}

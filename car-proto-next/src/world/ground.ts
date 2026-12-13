@@ -17,5 +17,5 @@ export function createGround(GAME) {
   GAME.scene.add(ground);
 
 
-  return {  };
+  return { ground };
 }

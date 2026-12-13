@@ -44,6 +44,8 @@ import { createWorldSetup } from './world/setup.ts';
 import { createRenderer } from './render/renderer.ts';
 import { createCamera } from './render/camera.ts';
 import { createLights } from './render/lights.ts';
+import './render/video.css';
+import { createGraphics } from './render/graphics.ts';
 import { createPost } from './render/post.ts';
 import { createGround } from './world/ground.ts';
 import { createObstacles } from './world/obstacles.ts';
@@ -493,7 +495,7 @@ import { createMultiplayer } from './net/multiplayer.ts';
   const { ISO_OFFSET, camera, resizeCam, camFocus } = createCamera(GAME);
 
   // ---------- lights: low warm sun, cool sky fill, blue rim ---------- -> src/render/lights.ts
-  const { SUN_OFFSET, sun } = createLights(GAME);
+  const { SUN_OFFSET, sun, sky, rim } = createLights(GAME);
 
   // ---------- post-processing: HDR bloom -> filmic grade -> FXAA ---------- -> src/render/post.ts
   const {  } = createPost(GAME);
@@ -523,7 +525,7 @@ import { createMultiplayer } from './net/multiplayer.ts';
 
 
   // ---------- ground ---------- -> src/world/ground.ts
-  const {  } = createGround(GAME);
+  const { ground } = createGround(GAME);
 
   // ---------- obstacles ---------- -> src/world/obstacles.ts
   const { obstacles, active } = createObstacles(GAME);
@@ -532,7 +534,7 @@ import { createMultiplayer } from './net/multiplayer.ts';
   const { ROOM_X1, ROOM_X2, ROOM_HZ, GATE_HZ, BOSS_POS, LAIR_POS, inRoom, inWorld, runeMat, doorMesh, door, pillarMat, crateMat, crateHitMat, rand, SEED, trueRandom, seedRandom, freeSpot, rocks, rockMat, addRock, addPillar, addCrate, crew, crewSay, crewKill } = createArena(GAME);
 
   // ---------- car ---------- -> src/rides/car.ts
-  const { carGroup, body, paint, dark, metal, tyreMat, turret, muzzle, bullbar, updateHeadlight, drill, drillSpin, drillMat, arm, mast, armSeg, claw, fingers, wheels } = createCarModel(GAME);
+  const { carGroup, body, paint, paint2, glass, dark, metal, tyreMat, turret, muzzle, bullbar, updateHeadlight, drill, drillSpin, drillMat, arm, mast, armSeg, claw, fingers, wheels } = createCarModel(GAME);
 
   // ---------- rides: the buggy plus three stranger things on the same chassis logic. Models are built the first time they are picked ---------- -> src/rides/rides.ts
   const { RIDES, rideG, strut, setRide, rideClone, updateHorn, updateRide, car } = createRides(GAME);
@@ -625,6 +627,8 @@ import { createMultiplayer } from './net/multiplayer.ts';
   const { NET, num, VER, netStart, netMe, netEv, netPurge, netPick, waveTargets, netAnyPlayer, DG, netLog, diagToggle, updateDiag, r1, r2, updateNet, PH, waveMul, hellTotal, hellAlive, phEnter, phAdvance, phFind, updatePhases, updateMinimap, updateHints } = createMultiplayer(GAME);
   if (window.__skipLobby) GAME.toComic('solo');             // tests: straight into a solo game
 
+  const updateGraphics = createGraphics(GAME, ground, sky, rim, { paint, paint2, metal, glass });
+
   /* test-seam: debug registry */
 
   // ---------- start: the first frame ----------
@@ -647,6 +651,7 @@ import { createMultiplayer } from './net/multiplayer.ts';
       GS.gradePass.uniforms.time.value = GS.elapsed;
       GS.gradePass.uniforms.hurt.value = Math.max(0, GS.hurtFlash) / 0.18;
       GS.gradePass.uniforms.lowHp.value = car.alive ? Math.max(0, 1 - car.hp / (car.maxHp * 0.35)) : 0;
+      updateGraphics();
       GS.composer.render();
     } else renderer.render(scene, camera);
     requestAnimationFrame(frame);
