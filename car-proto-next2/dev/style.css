@@ -84,3 +84,24 @@ body.touch:has(#restart.ask) #conv{visibility:hidden}
  #start #rides .rc-key{font-size:9px;margin-left:4px}
  #lobbyStep #lobbyBtns button{font-size:12px}
 }
+/* Resolution and AA apply to all three looks, including Classic. */
+body #videoMenu{width:min(366px,calc(100vw - 20px));right:10px}
+#videoMenu .vDisplay{margin:10px 0 6px;padding-top:8px;border-top:1px solid #55495d}
+#videoMenu .vLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;min-height:26px}
+#videoMenu .vLine:first-child{margin-bottom:3px}
+#videoMenu .vLine:last-child{margin-top:5px}
+#videoMenu .vLine strong{color:#71dfd2;font-variant-numeric:tabular-nums}
+#videoMenu [data-stats]{font-variant-numeric:tabular-nums;font-size:11px;color:#dfd7e7}
+#videoMenu button[data-aa]{display:flex;align-items:center;gap:8px;padding:4px 0;background:transparent}
+@media(min-width:355px){
+ body #videoMenu .vRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ body #videoMenu .vRows button{padding:4px 0;font-size:12px}
+}
+@media(max-height:610px){
+ #videoMenu .vDisplay{margin-top:4px;padding-top:4px}
+ #videoMenu .vLine:first-child{min-height:18px}
+}
+@media(max-width:370px){
+ body #videoMenu{padding-inline:10px}
+ #videoMenu [data-stats]{font-size:10px}
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="154">
+<meta name="chubz-build" content="155">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -53443,9 +53443,9 @@ var FXAAShader = {
 		#define EDGE_STEPS 1.0, 1.5, 2.0, 2.0, 2.0, 4.0
 		const float edgeSteps[EDGE_STEP_COUNT] = float[EDGE_STEP_COUNT]( EDGE_STEPS );
 
-		float _ContrastThreshold = 0.0312;
-		float _RelativeThreshold = 0.063;
-		float _SubpixelBlending = 1.0;
+		float _ContrastThreshold = 0.0833;
+		float _RelativeThreshold = 0.166;
+		float _SubpixelBlending = 0.75;
 
 		vec4 Sample( sampler2D  tex2D, vec2 uv ) {
 
@@ -74414,6 +74414,11 @@ var looks = {
 	rain: "Lab 03",
 	classic: "Classic"
 };
+var scales = [
+	100,
+	85,
+	70
+];
 var times = [
 	"Noon",
 	"Sunset",
@@ -74445,6 +74450,8 @@ function defaults(mobile) {
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 	return {
 		look: "desert",
+		scale: 100,
+		fxaa: true,
 		desert: {
 			mode: "Noon",
 			cel: true,
@@ -74464,6 +74471,8 @@ function read(mobile) {
 	try {
 		const v = JSON.parse(localStorage.getItem(key));
 		if (Object.hasOwn(looks, v?.look)) state.look = v.look;
+		if (scales.includes(v?.scale)) state.scale = v.scale;
+		if (typeof v?.fxaa === "boolean") state.fxaa = v.fxaa;
 		if (times.includes(v?.desert?.mode)) state.desert.mode = v.desert.mode;
 		for (const k of Object.keys(layers.desert)) if (typeof v?.desert?.[k] === "boolean") state.desert[k] = v.desert[k];
 		state.rain = readVideo(JSON.stringify(v?.rain), state.rain);
@@ -74484,6 +74493,11 @@ function createPanel(mobile, apply) {
 	panel.innerHTML = `<header>GRAPHICS<button data-close aria-label="Close graphics">×</button></header>
    <div class="vTabs"></div>
    <fieldset><legend>Lighting</legend><div class="vTabs"></div><div class="vRows"></div></fieldset>
+   <div class="vDisplay">
+     <div class="vLine"><span>Render scale</span><strong data-size></strong></div>
+     <div class="vTabs" role="group" aria-label="Render scale">${scales.map((n) => "<button data-scale=\"" + n + "\">" + n + "%</button>").join("")}</div>
+     <div class="vLine"><button role="switch" aria-label="FXAA" data-aa>FXAA<i></i></button><span data-stats>Measuring…</span></div>
+   </div>
    <footer><button data-lite>Low GPU</button><button data-reset>Reset</button><span><kbd>B</kbd> Compare</span></footer>`;
 	panel.querySelector(".vTabs").innerHTML = Object.entries(looks).map(([k, v]) => "<button data-look=\"" + k + "\">" + v + "</button>").join("");
 	document.body.append(toggle, panel);
@@ -74506,6 +74520,8 @@ function createPanel(mobile, apply) {
 				b.disabled = d.fx === "mirror" && !current.wet;
 				b.setAttribute("aria-checked", String(!b.disabled && current[d.fx]));
 			}
+			if (d.scale) b.setAttribute("aria-pressed", String(+d.scale === state.scale));
+			if (d.aa != null) b.setAttribute("aria-checked", String(state.fxaa));
 			if (d.lite != null) b.disabled = !current;
 		}
 		document.body.dataset.look = look;
@@ -74544,6 +74560,8 @@ function createPanel(mobile, apply) {
 		if (d.look) state.look = d.look;
 		if (d.mode) current.mode = d.mode;
 		if (d.fx) current[d.fx] = !current[d.fx];
+		if (d.scale) state.scale = +d.scale;
+		if (d.aa != null) state.fxaa = !state.fxaa;
 		if (d.lite != null) Object.assign(current, state.look === "desert" ? {
 			brush: false,
 			props: false,
@@ -75375,6 +75393,107 @@ function dryGround(game, ground) {
 		update
 	};
 }
+// ../car-proto-next2/dev/visibility.js
+function batch(mesh, matrices) {
+	const cells = /* @__PURE__ */ new Map(), slots = new Uint32Array(matrices.length);
+	const geo = mesh.geometry;
+	if (!geo.boundingBox) geo.computeBoundingBox();
+	mesh.frustumCulled = false;
+	mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+	const items = matrices.map((matrix, id) => {
+		const x = Math.floor(matrix.elements[12] / 20), z = Math.floor(matrix.elements[14] / 20);
+		const key = x + "," + z;
+		if (!cells.has(key)) cells.set(key, {
+			bounds: new THREE.Box3(),
+			active: false
+		});
+		const box = geo.boundingBox.clone().applyMatrix4(matrix);
+		return {
+			matrix,
+			box,
+			region: box.clone(),
+			cell: cells.get(key),
+			id: id + 1
+		};
+	});
+	let invalid = true;
+	const offset = new THREE.Vector3(), extra = new THREE.Box3();
+	function prepare(light, mirror) {
+		for (const cell of cells.values()) cell.bounds.makeEmpty();
+		for (const { box, region, cell } of items) {
+			region.copy(box);
+			if (mesh.castShadow) {
+				offset.copy(light).multiplyScalar(-(box.max.y + .6) / light.y);
+				region.union(extra.copy(box).translate(offset)).expandByScalar(.7);
+			}
+			if (mirror) {
+				extra.copy(region);
+				extra.min.y = -region.max.y;
+				extra.max.y = -region.min.y;
+				region.union(extra);
+			}
+			cell.bounds.union(region);
+		}
+		invalid = true;
+	}
+	function select(frustum) {
+		for (const cell of cells.values()) cell.active = frustum.intersectsBox(cell.bounds);
+		let n = 0, changed = false;
+		for (const q of items) {
+			if (!q.cell.active || !frustum.intersectsBox(q.region)) continue;
+			if (invalid || slots[n] !== q.id) {
+				changed = true;
+				mesh.setMatrixAt(n, q.matrix);
+				slots[n] = q.id;
+			}
+			n++;
+		}
+		changed = changed || n > mesh.count;
+		mesh.count = n;
+		invalid = false;
+		if (n && changed) {
+			const attr = mesh.instanceMatrix;
+			attr.clearUpdateRanges();
+			attr.addUpdateRange(0, n * 16);
+			attr.needsUpdate = true;
+		}
+	}
+	return {
+		mesh,
+		prepare,
+		select
+	};
+}
+function scenery(game, pools, original) {
+	const dry = pools.map((p) => batch(p.mesh, p.list));
+	const classic = original.filter((m) => m.isInstancedMesh).map((mesh) => {
+		return batch(mesh, Array.from({ length: mesh.count }, (_, i) => {
+			const m = new THREE.Matrix4();
+			mesh.getMatrixAt(i, m);
+			return m;
+		}));
+	});
+	let active = [], dirty = true;
+	const frustum = new THREE.Frustum(), vp = new THREE.Matrix4(), last = new THREE.Matrix4();
+	function configure(desert, mirror) {
+		active = (desert ? dry : classic).filter((p) => p.mesh.visible);
+		for (const p of active) p.prepare(game.SUN_OFFSET, mirror);
+		dirty = true;
+	}
+	function update(cam = game.camera) {
+		cam.updateMatrixWorld(true);
+		vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+		if (!dirty && vp.equals(last)) return;
+		dirty = false;
+		last.copy(vp);
+		frustum.setFromProjectionMatrix(vp);
+		for (const p of active) p.select(frustum);
+	}
+	return {
+		configure,
+		update
+	};
+}
 // ../car-proto-next2/dev/world.js
 function wasteland(game, ground) {
 	const scene = game.scene, r = rng(game.SEED + 1404);
@@ -75451,11 +75570,7 @@ function wasteland(game, ground) {
 			dummy.scale.set(w, h, d);
 			dummy.rotation.y = yaw;
 			dummy.updateMatrix();
-			list.push({
-				x,
-				z,
-				m: dummy.matrix.clone()
-			});
+			list.push(dummy.matrix.clone());
 		};
 		pools.push({
 			layer,
@@ -75535,39 +75650,20 @@ function wasteland(game, ground) {
 		garage(i * 32, -A - 3.4, 1.34, 1.34, 1.34, .6);
 		ruin(i * 32 - 5, -A - 3.35, 1.13, 1.13, 1.13, -.23);
 	}
+	let leafOrder = 2;
 	for (const p of pools) {
 		const small = p.layer === "brush" && !p.cast;
 		const m = new THREE.InstancedMesh(p.geo, small ? tufts : p.layer === "brush" ? shrub : stone, p.list.length);
-		if (small) m.renderOrder = 1;
+		if (small) m.renderOrder = leafOrder--;
 		m.name = "Badlands " + p.layer;
 		m.count = 0;
 		m.visible = false;
-		m.frustumCulled = false;
-		m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 		m.castShadow = p.cast;
 		m.receiveShadow = true;
 		scene.add(m);
 		p.mesh = m;
 	}
-	let cx = Infinity, cz = Infinity, reach = 0;
-	function refresh() {
-		const { x, z } = game.camFocus, cam = game.camera;
-		const radius = Math.ceil(Math.hypot(cam.right, cam.top * 1.74) / cam.zoom) + 22;
-		if (Math.abs(x - cx) < 6 && Math.abs(z - cz) < 6 && reach === radius) return;
-		cx = x;
-		cz = z;
-		reach = radius;
-		for (const pool of pools) {
-			const m = pool.mesh;
-			if (!m.visible) continue;
-			let n = 0;
-			for (const q of pool.list) if (Math.abs(q.x - x) < radius && Math.abs(q.z - z) < radius) m.setMatrixAt(n++, q.m);
-			m.count = n;
-			m.instanceMatrix.clearUpdateRanges();
-			if (n) m.instanceMatrix.addUpdateRange(0, 16 * n);
-			m.instanceMatrix.needsUpdate = true;
-		}
-	}
+	const visibility = scenery(game, pools, old);
 	const oldColor = game.pillarMat.color.clone(), crate = game.crateMat.color.clone();
 	function apply(on, v) {
 		outline.visible = on;
@@ -75585,16 +75681,12 @@ function wasteland(game, ground) {
 			game.crateMat.color.copy(crate);
 		}
 		soil.apply(on, v);
-		cx = Infinity;
-		if (on) refresh();
 	}
 	return {
 		stone,
 		apply,
-		update() {
-			refresh();
-			soil.update();
-		}
+		visibility,
+		update: soil.update
 	};
 }
 // ../car-proto-next2/dev/rally.js
@@ -76049,6 +76141,53 @@ function comic(game, sky, rim, stone, finishes) {
 		update
 	};
 }
+// ../car-proto-next2/dev/display.js
+function display(game) {
+	const renderer = game.renderer, canvas = renderer.domElement, info = renderer.info;
+	let scale = 100, seconds = 0, frames = 0, started = false;
+	info.autoReset = false;
+	const panel = document.getElementById("videoMenu");
+	const resolution = panel.querySelector("[data-size]");
+	const stats = panel.querySelector("[data-stats]");
+	function resize() {
+		const ratio = Math.min(devicePixelRatio, game.COARSE ? 1.5 : 2) * scale / 100;
+		if (ratio !== GS.PR) {
+			GS.PR = ratio;
+			renderer.setPixelRatio(ratio);
+			GS.composer.setPixelRatio(ratio);
+		}
+		GS.fxaaPass?.uniforms.resolution.value.set(1 / canvas.width, 1 / canvas.height);
+		resolution.textContent = canvas.width + " × " + canvas.height;
+	}
+	addEventListener("resize", resize);
+	function apply(state) {
+		scale = state.scale;
+		resize();
+		if (GS.fxaaPass) GS.fxaaPass.enabled = state.fxaa;
+	}
+	function frame(dt) {
+		if (started && dt > 0 && !document.hidden && !panel.hidden) {
+			seconds += dt;
+			frames++;
+			if (seconds >= .5) {
+				const { triangles, calls } = info.render;
+				const fps = frames / seconds;
+				stats.textContent = (fps < 10 ? fps.toFixed(1) : Math.round(fps)) + " FPS  ·  " + (triangles / 1e3).toFixed(1) + "k tris  ·  " + calls + " draws";
+				seconds = frames = 0;
+			}
+		}
+		started = !panel.hidden;
+		info.reset();
+	}
+	document.addEventListener("visibilitychange", () => {
+		seconds = frames = 0;
+		started = false;
+	});
+	return {
+		frame,
+		apply
+	};
+}
 // ../car-proto-next2/dev/graphics.js
 function createGraphics(game, ground, sky, rim, finishes) {
 	if (!GS.composer || game.HX?.classic) return () => {};
@@ -76057,7 +76196,11 @@ function createGraphics(game, ground, sky, rim, finishes) {
 	const inks = comic(game, sky, rim, world.stone, finishes);
 	const paint = rally(game, finishes), wake = tyreWake(game);
 	let mode;
-	createPanel(game.COARSE, ({ look, rain, desert }) => {
+	GS.frameScenery = world.visibility.update;
+	createPanel(game.COARSE, (state) => {
+		GS.nextScreen ??= display(game);
+		GS.nextScreen.apply(state);
+		const { look, rain, desert } = state;
 		if (mode === "rain" && look !== "rain") rainSettings({
 			...rain,
 			enabled: false
@@ -76074,9 +76217,11 @@ function createGraphics(game, ground, sky, rim, finishes) {
 			...rain,
 			enabled: true
 		});
+		world.visibility.configure(look === "desert", look === "rain" && rain.wet && rain.mirror);
 		mode = look;
 	});
 	return function updateGraphics() {
+		world.visibility.update();
 		if (mode === "rain") updateWet();
 		if (mode === "desert") {
 			world.update();
@@ -76804,31 +76949,8 @@ function createLoop(GAME) {
 			GAME.SFX.setRoom(inBoss ? .12 : 0);
 		}
 	}
-	let perfT = 0, perfN = 0, warmup = 30;
 	function adaptQuality(raw) {
-		if (GAME.HX) return;
-		if (warmup > 0) {
-			warmup--;
-			return;
-		}
-		if (raw > 1) return;
-		perfT += raw;
-		perfN++;
-		if (perfT < 1 || perfN < 3) return;
-		const avg = perfT / perfN;
-		perfT = 0;
-		perfN = 0;
-		const floor = GAME.COARSE ? .5 : .6;
-		if (avg > 1 / 45 && GS.PR > floor) {
-			GS.PR = Math.max(floor, GS.PR * .8);
-			GAME.renderer.setPixelRatio(GS.PR);
-			if (GS.composer) GS.composer.setPixelRatio(GS.PR);
-			if (GS.fxaaPass) GS.fxaaPass.uniforms.resolution.value.set(1 / (innerWidth * GS.PR), 1 / (innerHeight * GS.PR));
-		} else if (avg > 1 / 38 && GS.PR <= floor) {
-			if (GS.shadowEvery < 3) GS.shadowEvery = 3;
-			else if (GS.fxaaPass && GS.fxaaPass.enabled) GS.fxaaPass.enabled = false;
-			else if (GS.bloomPass && GS.bloomPass.enabled) GS.bloomPass.enabled = false;
-		}
+		GS.nextScreen?.frame(raw);
 	}
 	return {
 		clock,
@@ -79098,6 +79220,7 @@ function createMultiplayer(GAME) {
 					GAME.sun.target.position.copy(GAME.tmp);
 					GAME.sun.target.updateMatrixWorld();
 					GAME.renderer.shadowMap.needsUpdate = true;
+					GS.frameScenery?.(cam);
 					rp.camera = cam;
 					GS.composer.render();
 					rp.camera = keep;
@@ -79290,6 +79413,7 @@ function createMultiplayer(GAME) {
 					GAME.sun.target.position.copy(GAME.tmp);
 					GAME.sun.target.updateMatrixWorld();
 					GAME.renderer.shadowMap.needsUpdate = true;
+					GS.frameScenery?.(cam);
 					rp.camera = cam;
 					GS.composer.render();
 					rp.camera = keepCam;
@@ -80060,6 +80184,27 @@ body.touch:has(#restart.ask) #conv{visibility:hidden}
  #start #rides .rc-tag{font-size:9px}
  #start #rides .rc-key{font-size:9px;margin-left:4px}
  #lobbyStep #lobbyBtns button{font-size:12px}
+}
+/* Resolution and AA apply to all three looks, including Classic. */
+body #videoMenu{width:min(366px,calc(100vw - 20px));right:10px}
+#videoMenu .vDisplay{margin:10px 0 6px;padding-top:8px;border-top:1px solid #55495d}
+#videoMenu .vLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;min-height:26px}
+#videoMenu .vLine:first-child{margin-bottom:3px}
+#videoMenu .vLine:last-child{margin-top:5px}
+#videoMenu .vLine strong{color:#71dfd2;font-variant-numeric:tabular-nums}
+#videoMenu [data-stats]{font-variant-numeric:tabular-nums;font-size:11px;color:#dfd7e7}
+#videoMenu button[data-aa]{display:flex;align-items:center;gap:8px;padding:4px 0;background:transparent}
+@media(min-width:355px){
+ body #videoMenu .vRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ body #videoMenu .vRows button{padding:4px 0;font-size:12px}
+}
+@media(max-height:610px){
+ #videoMenu .vDisplay{margin-top:4px;padding-top:4px}
+ #videoMenu .vLine:first-child{min-height:18px}
+}
+@media(max-width:370px){
+ body #videoMenu{padding-inline:10px}
+ #videoMenu [data-stats]{font-size:10px}
 }
 /*$vite$:1*/</style>
 </head>

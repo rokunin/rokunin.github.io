@@ -12,7 +12,7 @@ args=parser.parse_args()
 if args.shots:args.shots.mkdir(parents=True,exist_ok=True)
 html=args.page.read_text()
 assert 'window.__dbg' not in html and 'car-proto-next2-v1' in html
-assert 'chubz-build" content="154"' in html
+assert 'chubz-build" content="155"' in html
 assert '../car-proto-next/trystero.js' in html and '../car-proto-next/assets/rubber_riffs.mp3' in html
 errors=[]
 hits=set()
@@ -63,7 +63,29 @@ with sync_playwright() as pw:
         p.keyboard.up('w')
         p.keyboard.press('v')
     press('[data-mode=Sunset]')
+    p.wait_for_function("document.querySelector('[data-stats]').textContent.includes('FPS')")
     shot('panel')
+    def assert_scale(factor):
+        result=p.evaluate("""()=>{
+          const c=document.querySelector('body>canvas:not(#minimap)');
+          return [c.width,c.height,document.querySelector('[data-size]').textContent];
+        }""")
+        w,h=int(viewport['width']*factor),int(viewport['height']*factor)
+        assert result==[w,h,f'{w} × {h}'],result
+    assert_scale(1)
+    press('[data-scale="70"]')
+    assert_scale(.7)
+    press('[data-aa]')
+    assert p.get_attribute('[data-aa]', 'aria-checked')=='false'
+    press('[data-scale="85"]')
+    assert_scale(.85)
+    press('[data-aa]')
+    press('[data-scale="100"]')
+    assert_scale(1)
+    assert p.evaluate("""()=>{
+        const saved=JSON.parse(localStorage['carproto.next2.graphics.v1']);
+        return saved.scale===100 && saved.fxaa;
+    }""")
     p.keyboard.press('Escape')
     p.keyboard.press('b')
     assert p.evaluate("document.body.dataset.look==='classic'")
@@ -72,4 +94,4 @@ with sync_playwright() as pw:
     assert '/car-proto-next/trystero.js' in hits,hits
     assert not errors,errors[:3]
     b.close()
-    print('PASS build 154 • lobby, four ride cards, driving, controls and saved preset',hits)
+    print('PASS build 155 • lobby, four ride cards, driving, controls and saved preset',hits)

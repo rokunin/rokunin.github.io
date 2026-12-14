@@ -12,6 +12,7 @@ from harness.game import ev, freeze, step
 parser=argparse.ArgumentParser()
 parser.add_argument('--out',type=Path,default=Path('/tmp/chubz-next2-test'))
 parser.add_argument('--suite',action='store_true')
+parser.add_argument('--visibility',action='store_true')
 args=parser.parse_args()
 out=args.out.resolve()
 subprocess.run(['node',str(here/'build.mjs'),'--test',str(out)],check=True)
@@ -19,7 +20,7 @@ if not (out/'assets').exists():
     (out/'assets').symlink_to(base/'assets',target_is_directory=True)
 # Use the separate output directory instead of rebuilding Next 1 on entry.
 h._build.DEFAULT_OUT=str(out)
-h._build.build=lambda *_a,**_k:dict(out=str(out),build=154)
+h._build.build=lambda *_a,**_k:dict(out=str(out),build=155)
 h.CHROME=os.environ.get('CHROME',h.CHROME)
 h.ARGS[0]='--use-angle=swiftshader'
 h.ARGS.append('--disable-dev-shm-usage')
@@ -44,7 +45,7 @@ def check_render():
             (out/(name+'.jpg')).write_bytes(buf)
             print('render',name,im.size,flush=True)
             return buf
-        assert ev(p,"return document.body.dataset.look==='desert' && d.BUILD===154")
+        assert ev(p,"return document.body.dataset.look==='desert' && d.BUILD===155")
         ev(p,"""d.PH.brk=0;d.clearSwarm();d.fireCooldown=1e9;
           window.pillar=d.obstacles.find(o=>o.pillar&&o.mesh.getObjectByName('Stop 04')&&Math.abs(o.mesh.position.x)<160&&Math.abs(o.mesh.position.z)<160);
           d.car.pos.copy(pillar.mesh.position); d.car.pos.y=0;d.car.pos.x+=5;d.car.pos.z+=6;
@@ -54,7 +55,7 @@ def check_render():
         p.keyboard.press('v')
         # No animation frame or mouse move between exposures (including the aim ring).
         frames=ev(p,"""return ['desert','classic','rain','classic','desert'].map(mode=>{
-          document.querySelector('[data-look='+mode+']').click();
+          document.querySelector('#videoMenu [data-look='+mode+']').click();
           d.renderer.shadowMap.needsUpdate=true;d.updateGraphics();d.composer.render();
           return d.renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];
         })""")
@@ -119,7 +120,53 @@ def check_render():
         assert not g.errs,g.errs[:3]
         print('PASS Next 2 graphics and live gameplay',flush=True)
 
-if args.suite:
+def check_visibility():
+    with h.Game(size=(704,440)) as g:
+        p=g.solo('buggy')
+        freeze(p)
+        ev(p,"""d.clearSwarm();d.fireCooldown=1e9;d.calm();
+           window.auditFrame=()=>{
+             const r=d.renderer;
+             let mirrors=0;
+             d.scene.onBeforeRender=(renderer,scene,cam)=>{ if(cam.position.y<0)mirrors++; };
+             function draw(all){
+               window.__hx.showAll=all;
+               // Reset the mirror capture timer for each render of a wet frame.
+               if(document.body.dataset.look==='rain')document.querySelector('#videoMenu [data-look=rain]').click();
+               mirrors=0;r.info.reset();
+               r.shadowMap.needsUpdate=true;
+               d.updateGraphics();
+               d.composer.render();
+               return {tris:r.info.render.triangles,mirrors,image:r.domElement.toDataURL()};
+             }
+             function stable(all){
+               // The wet mirror samples the previous frame's shadow map.
+               if(document.body.dataset.look==='rain')draw(all);
+               return draw(all);
+             }
+             const compact=stable(false),reference=stable(true),again=stable(false);
+             return [compact.tris,reference.tris,compact.image===reference.image,
+                     compact.image===again.image,compact.tris===again.tris,again.tris,compact.mirrors,reference.mirrors,again.mirrors];
+           };""")
+        for mode,light,x,z,zoom in [
+            ('desert','Noon',-12,-12,18),('desert','Sunset',-7.5,-8,18),
+            ('desert','Sunset',-166,154,14),('desert','Twilight',8,-168,24),
+            ('desert','Noon',179,0,21),('classic',None,84,66,23),
+            ('rain','Storm',158,81,21)]:
+            ev(p,"""const [mode,light,x,z,v]=a;
+                document.querySelector('#videoMenu [data-look='+mode+']').click();
+                if(light)document.querySelector('[data-mode='+light+']').click();
+                d.car.pos.set(x,0,z);d.camFocus.copy(d.car.pos);d.setView(v);d.calm();""",
+                [mode,light,x,z,zoom])
+            step(p,1,.016)
+            stats=ev(p,'return auditFrame()')
+            print(mode,light,x,z,stats,flush=True)
+            assert stats[0]<stats[1] and all(stats[2:5]),stats
+            assert stats[6:]==[int(mode=='rain')]*3,stats
+        assert not g.errs,g.errs[:3]
+        print('PASS scenery visibility')
+if args.visibility:check_visibility()
+elif args.suite:
     for name in ['world','solo_smoke','errors','jump_powers','net_bridge']:
         try:runpy.run_path(str(base/'dev/tests'/('test_'+name+'.py')),run_name='__main__')
         except SystemExit as result:

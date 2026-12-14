@@ -28,12 +28,33 @@ const variant = {
     if(from===resolve(src,'render/graphics.ts') && id==='./videoMenu.ts')return resolve(here,'settings.js');
   },
   load(id){
+    if(test&&id===resolve(here,'visibility.js')){
+      // Render a reference frame with every static instance for pixel tests.
+      return anchor(read(id),'    cam.updateMatrixWorld(true);',`
+        if(game.HX?.showAll){
+          for(const p of active)p.select({intersectsBox:()=>true});
+          dirty=true;return;
+        }
+        cam.updateMatrixWorld(true);`);
+    }
     if(id===resolve(src,'legacy.js')){
       // Install before the lobby snapshots so the cards use the selected style.
       const line='const updateGraphics = createGraphics(GAME, ground, sky, rim, { paint, paint2, metal, glass });';
       const code=anchor(read(id),line,'');
       const marker='// ---------- multiplayer over';
       return anchor(code,marker,line+'\n  '+marker);
+    }
+    if(id===resolve(src,'game/loop.ts')){
+      // Replace the one-way scale ratchet for this build only.
+      const code=read(id),a=code.indexOf('  // drop render resolution'),b=code.indexOf('  return { clock, tmp,');
+      if(a<0||b<=a||!code.slice(a,b).includes('function adaptQuality(raw)'))throw Error('Quality controller changed');
+      return code.slice(0,a)+'  function adaptQuality(raw){ GS.nextScreen?.frame(raw); }\n'+code.slice(b);
+    }
+    if(id===resolve(base,'node_modules/three/examples/jsm/shaders/FXAAShader.js')){
+      // Use the r128 thresholds and subpixel weight with r187's implementation.
+      let code=anchor(read(id),'_ContrastThreshold = 0.0312','_ContrastThreshold = 0.0833');
+      code=anchor(code,'_RelativeThreshold = 0.063','_RelativeThreshold = 0.166');
+      return anchor(code,'_SubpixelBlending = 1.0','_SubpixelBlending = 0.75');
     }
     if(id===resolve(src,'net/multiplayer.ts')){
       // The source captures seven lobby thumbnails through the live camera.
@@ -45,6 +66,11 @@ const variant = {
         try { a.g.visible=true; shot(c4,a.x,2.1,a.z,5.5); }
         finally { a.g.visible=saved; }
       }`);
+      // Thumbnails use their own orthographic cameras, independent of the driver.
+      for(const saved of ['keep','keepCam']){
+        const call='rp.camera = cam; GS.composer.render(); rp.camera = '+saved+';';
+        code=anchor(code,call,'GS.frameScenery?.(cam); '+call);
+      }
       code=anchor(code,start,`const resizeCards=(w,h)=>{
         GAME.renderer.setSize(w,h,false);
         GS.composer.setSize(w,h);
@@ -85,7 +111,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="154">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="155">');
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
       return html.replace('</head>','<!-- Three.js\n'+license+'-->\n</head>');

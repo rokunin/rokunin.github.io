@@ -1,6 +1,7 @@
 import {T,rng,tau} from '../../car-proto-next/dev/lab4/kit.js';
 import {model,plants,gravel,mesa,station,wreckage,tower,bones,straps} from './models.js';
 import {dryGround} from './sand.js';
+import {scenery} from './visibility.js';
 
 export function wasteland(game,ground){
   const scene=game.scene, r=rng(game.SEED+1404);
@@ -56,7 +57,7 @@ export function wasteland(game,ground){
     const put=(x,z,w,h=w,d=w,yaw=0)=>{
       dummy.position.set(x,0,z);dummy.scale.set(w,h,d);dummy.rotation.y=yaw;
       dummy.updateMatrix();
-      list.push({x,z,m:dummy.matrix.clone()});
+      list.push(dummy.matrix.clone());
     };
     pools.push({layer,list,geo,cast});
     return put;
@@ -128,31 +129,18 @@ export function wasteland(game,ground){
     garage(i*32,-A-3.4,1.34,1.34,1.34,.6);
     ruin(i*32-5,-A-3.35,1.13,1.13,1.13,-.23);
   }
+  // Depth writes are off for low leaves. Keep the two layers in a fixed
+  // order, independent of which camera rendered the first lobby thumbnail.
+  let leafOrder=2;
   for(const p of pools){
     const small=p.layer==='brush'&&!p.cast;
     const m=new T.InstancedMesh(p.geo,small?tufts:p.layer==='brush'?shrub:stone,p.list.length);
-    if(small)m.renderOrder=1;
+    if(small)m.renderOrder=leafOrder--;
     m.name='Badlands '+p.layer;m.count=0;m.visible=false;
-    m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
     m.castShadow=p.cast;m.receiveShadow=true;
     scene.add(m);p.mesh=m;
   }
-  let cx=Infinity,cz=Infinity,reach=0;
-  function refresh(){
-    const {x,z}=game.camFocus,cam=game.camera;
-    const radius=Math.ceil(Math.hypot(cam.right,cam.top*1.74)/cam.zoom)+22;
-    if(Math.abs(x-cx)<6&&Math.abs(z-cz)<6&&reach===radius)return;
-    cx=x;cz=z;reach=radius;
-    for(const pool of pools){
-      const m=pool.mesh;if(!m.visible)continue;
-      let n=0;
-      for(const q of pool.list)if(Math.abs(q.x-x)<radius&&Math.abs(q.z-z)<radius)m.setMatrixAt(n++,q.m);
-      m.count=n;
-      m.instanceMatrix.clearUpdateRanges();
-      if(n)m.instanceMatrix.addUpdateRange(0,16*n);
-      m.instanceMatrix.needsUpdate=true;
-    }
-  }
+  const visibility=scenery(game,pools,old);
   const oldColor=game.pillarMat.color.clone(),crate=game.crateMat.color.clone();
   function apply(on,v){
     outline.visible=on;
@@ -164,8 +152,7 @@ export function wasteland(game,ground){
     for(const p of pools)p.mesh.visible=on&&(p.layer==='ridge'||p.layer==='grit'||v[p.layer]);
     if(on){game.pillarMat.color.setHex(0xe38a54);game.crateMat.color.setHex(0xffcf88);}
     else {game.pillarMat.color.copy(oldColor);game.crateMat.color.copy(crate);}
-    soil.apply(on,v);cx=Infinity;
-    if(on)refresh();
+    soil.apply(on,v);
   }
-  return {stone,apply,update(){refresh();soil.update();}};
+  return {stone,apply,visibility,update:soil.update};
 }
