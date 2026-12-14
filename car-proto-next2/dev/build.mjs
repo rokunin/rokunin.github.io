@@ -132,7 +132,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="156">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="157">');
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
       return html.replace('</head>','<!-- Three.js\n'+license+'-->\n</head>');

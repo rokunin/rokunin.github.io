@@ -15,7 +15,7 @@ const layers={
 };
 function defaults(mobile){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return {look:'desert',scale:100,fxaa:true,desert:{mode:'Noon',cel:true,ink:true,print:!mobile,paint:true,dust:!reduced,trail:true,brush:true,props:true},
+  return {look:'classic',scale:100,fxaa:true,desert:{mode:'Noon',cel:true,ink:true,print:!mobile,paint:true,dust:!reduced,trail:true,brush:true,props:true},
     rain:defaultVideo(mobile,reduced)};
 }
 function read(mobile){

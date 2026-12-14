@@ -12,7 +12,7 @@ args=parser.parse_args()
 if args.shots:args.shots.mkdir(parents=True,exist_ok=True)
 html=args.page.read_text()
 assert 'window.__dbg' not in html and 'car-proto-next2-v1' in html
-assert 'chubz-build" content="156"' in html
+assert 'chubz-build" content="157"' in html
 assert '../car-proto-next/trystero.js' in html and '../car-proto-next/assets/rubber_riffs.mp3' in html
 errors=[]
 hits=set()
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         print(name,errors[:1],flush=True)
         if args.shots:p.screenshot(path=args.shots/(name+'.jpg'),quality=92)
     p.goto('http://localhost/car-proto-next2/',wait_until='commit')
-    p.wait_for_function("document.body?.dataset.look==='desert' && document.querySelectorAll('#rides button canvas').length===4")
+    p.wait_for_function("document.body?.dataset.look==='classic' && document.querySelectorAll('#rides button canvas').length===4")
     p.wait_for_timeout(800)
     shot('lobby')
     press=p.tap if args.mobile else p.click
@@ -62,6 +62,8 @@ with sync_playwright() as pw:
     else:
         p.keyboard.up('w')
         p.keyboard.press('v')
+    assert p.get_attribute('button[data-look=classic]', 'aria-pressed')=='true'
+    press('[data-look=desert]')
     press('[data-mode=Sunset]')
     p.wait_for_function("document.querySelector('[data-stats]').textContent.includes('FPS')")
     shot('panel')
@@ -91,7 +93,10 @@ with sync_playwright() as pw:
     assert p.evaluate("document.body.dataset.look==='classic'")
     p.keyboard.press('b')
     assert p.evaluate("document.body.dataset.look==='desert' && JSON.parse(localStorage['carproto.next2.graphics.v1']).desert.mode==='Sunset'")
+    p.reload(wait_until='commit')
+    p.wait_for_function("document.body?.dataset.look==='desert' && document.querySelectorAll('#rides button canvas').length===4")
+    assert p.get_attribute('[data-mode=Sunset]', 'aria-pressed')=='true'
     assert '/car-proto-next/trystero.js' in hits,hits
     assert not errors,errors[:3]
     b.close()
-    print('PASS build 156 • lobby, four ride cards, driving, controls and saved preset',hits)
+    print('PASS build 157 • lobby, four ride cards, driving, controls and saved preset',hits)
