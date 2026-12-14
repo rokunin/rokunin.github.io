@@ -1,5 +1,5 @@
 diff --git a/data/monsters.js b/data/monsters.js
-index aad2e74..2fe72c6 100644
+index aad2e74..031f28a 100644
 --- a/data/monsters.js
 +++ b/data/monsters.js
 @@ -24,5 +24,5 @@ export const MINI_SEQ = [{ n: 7, gap: 0.09 },      // 0 gun: a burst of fast tra
@@ -7,10 +7,10 @@ index aad2e74..2fe72c6 100644
                      { n: 26, gap: 0.085 },    // 3 spiral: two arms winding outward
                      { n: 5, gap: 0.22 }];      // 4 cross: a turning four-way cross
 -export const RIG = { speed: 2.6, turn: 0.3, half: 18.75, logR: 1.5, mastR: 5.6, spin: 0.85, top: 5.4, tame: true, n: { roll: 2, scout: 6, save: 6, hell: 10, boss: 0 } };
-+export const RIG = { speed: 2.6, turn: 0.3, half: 18.75, logR: 1.5, mastR: 5.6, spin: 0.85, top: 5.4, tame: true, n: { roll: 0, haul: 1, save: 2, hell: 3, boss: 0 } };
++export const RIG = { speed: 2.6, turn: 0.3, half: 18.75, logR: 1.5, mastR: 5.6, spin: 0.85, top: 5.4, tame: true, guardRadius: 16, raidRadius: 9, seats: 6 };
  export const TNT = { grab: 3.4, help: 8, g: 32, vy: 20, near: 6, far: 17, aim: 0.6 };
 diff --git a/data/waves.js b/data/waves.js
-index 856430b..bdcb893 100644
+index 856430b..6eaa72a 100644
 --- a/data/waves.js
 +++ b/data/waves.js
 @@ -1,19 +1,32 @@
@@ -37,7 +37,7 @@ index 856430b..bdcb893 100644
 -  ];
 +  { key:'roll', name:'ROLL OUT', desc:'Clear the guards and grab your first gun', brk:8, mul:0.5, over:0.32, cap:14, max:20 },
 +  { key:'haul', name:'FIRST OFFERING', desc:'Pick up chubziks and feed any altar', brk:5, mul:0.9, over:0.4, cap:13, max:32 },
-+  { key:'save', name:'SAVE & SACRIFICE', desc:'Feed the three altars to save the survivors', brk:5, mul:1.35, last:1.9, over:0.5, cap:12, max:54 },
++  { key:'save', name:'SAVE & SACRIFICE', desc:'Feed all five altars · Bomb thieves to free chubziks', brk:5, mul:1.35, last:1.9, over:0.5, cap:12, max:54 },
 +  { key:'hell', name:'HELL BREAKS LOOSE', desc:'Hunt the marked mini-bosses', brk:6, mul:2.8, over:0.63, cap:11, max:75 },
 +  { key:'boss', name:'THE PYRAMIDON', desc:'Enter the lair and defeat the Pyramidon', brk:0, mul:1.4, over:0.5, cap:14, max:45 },
 +];
@@ -64,8 +64,23 @@ index 856430b..bdcb893 100644
 +  [['gremlin',10],['wingmaw',4],['gloop',2]],
 +];
 +export const WAVE_PLANS = { roll:start, haul:escort, save:pursuit, last:siege, hell:siege, boss:escort };
+diff --git a/data/world.js b/data/world.js
+index 52d7cd5..969fc1d 100644
+--- a/data/world.js
++++ b/data/world.js
+@@ -2,3 +2,10 @@
+ // Moved here from legacy.js unchanged (ADR-0006). The balance model reads these numbers through dev/balance/data.json.
+
+ export const ARENA = 180;
++
++// Reserve the same sites before the scenery and the altar models are built.
++export const ALTAR_SITES = Array.from({ length: 5 }, (_, i) => {
++  const a = 2.4 + i * Math.PI * 2 / 5;
++  return { x: 112 * Math.cos(a), z: 112 * Math.sin(a) };
++});
++export const NEST_CLEARANCE = 62;
 diff --git a/enemies/swarm.ts b/enemies/swarm.ts
-index e6054f4..c779c95 100644
+index e6054f4..3db29dc 100644
 --- a/enemies/swarm.ts
 +++ b/enemies/swarm.ts
 @@ -3,7 +3,7 @@
@@ -73,11 +88,19 @@ index e6054f4..c779c95 100644
  import { THREE } from '../three.js';
  import { GS } from '../game/state.ts';
 -import { ARENA, SW_KINDS, MINI_KINDS, RIG, PHASES } from '../data/index.js';
-+import { ARENA, SW_KINDS, MINI_KINDS, RIG, PHASES, W_GEAR } from '../data/index.js';
++import { ARENA, SW_KINDS, MINI_KINDS, RIG } from '../data/index.js';
 
  export function createSwarm(GAME) {
    // Every critter is drawn procedurally on a canvas (4-frame walk cycle + a white hit frame), shown as a camera-facing
-@@ -451,7 +451,7 @@ const MONSTERS = [
+@@ -442,6 +442,7 @@ const MONSTERS = [
+   function killCritter(m, dir) {
+     if (m.dead) return;
+     if (m.net) { hitCritter(m, 9999, dir, 0); return; }          // not ours to kill: the lobby host decides
++    if (m.rig) releaseCargo(m, null, true);
+     m.dead = true; GAME.scene.remove(m.sprite, m.shadow);
+     const p = GAME.tmp.set(m.pos.x, (m.K.fly || 0) + m.K.size * 0.4, m.pos.z);
+     GAME.spawnParticles(p, m.art.color, m.K.heavy ? 18 : 9, m.K.heavy ? 10 : 7);
+@@ -451,12 +452,12 @@ const MONSTERS = [
      GAME.waves.lastKill.copy(m.pos);
      if (m.wb) { GS.wbKilled++; if (m.wbLoot) { GAME.bossDrop(m.pos.x, m.pos.z); if (!GAME.NET.client) GAME.netEv({ t: 'bdrop', x: GAME.r1(m.pos.x), z: GAME.r1(m.pos.z) }); } GS.shake = Math.max(GS.shake, 0.6); }
      else if (m.mini && !GAME.NET.client) { if (GAME.PH.i > 0) GAME.dropWeapon(m.pos); GS.shake = Math.max(GS.shake, 0.4); }
@@ -86,16 +109,58 @@ index e6054f4..c779c95 100644
      if (m.K.split && !m.mini) for (const sd of [-1, 1]) { const c = spawnCritter(m.K.split, m.pos.x + sd * 0.7, m.pos.z + GAME.rand(-0.4, 0.4), m.v); c.home = m.home; c.vel.set(sd * 6, 0, GAME.rand(-3, 3)); }
    }
    function hitCritter(m, dmg, dir, push = 3) {
+     if (m.dead) return;
+-    if (m.rig && RIG.tame) return;                         // for now the rigs can't be hurt
++    if (m.rig && RIG.tame) return;                         // ordinary weapons cannot break a post
+     if (m.net) { m.flash = 0.08; m.myHit = GS.elapsed; GAME.netEv({ t: 'hit', i: m.id, d: Math.min(9999, dmg), x: dir ? GAME.r2(dir.x) : 0, z: dir ? GAME.r2(dir.z) : 0, p: push }, GAME.NET.hostPeer); return; }
+     if (m.rig && push <= 3 && !(dir && dir.x * Math.sin(m.rig.rh) + dir.z * Math.cos(m.rig.rh) > 0.3)) dmg *= 0.4;      // the booth walls soak bullets and beams; the back window doesn't
+     m.hp -= dmg; if (m.flash < -0.12) m.flash = 0.08;      // blinks under constant fire instead of staying lit
+@@ -484,8 +485,7 @@ const MONSTERS = [
+     m.shadow.scale.set(m.K.r * 2.6, 1, m.K.r * 2.2);
+     return m;
+   }
+-  // ---- elite rigs: a mast on a crawling base sweeps a long spiked log round and round at car height; the elite sits in a booth on top and shoots down.
+-  //      Kill it and the rig falls apart ----
++  // Each posted rig sweeps the ground around a fixed mast.
+   const rigWood = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 0.95, flatShading: true }), rigMetal = new THREE.MeshStandardMaterial({ color: 0x8c8478, roughness: 0.55, metalness: 0.4, flatShading: true }),
+         rigRust = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.9, flatShading: true }), rigDark = new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.9, flatShading: true });
+   const rigLogGeo = new THREE.CylinderGeometry(0.8, 0.8, RIG.half * 2, 12); rigLogGeo.rotateZ(Math.PI / 2);
 @@ -495,7 +495,7 @@ const MONSTERS = [
      x.fillStyle = '#1b1421'; x.beginPath(); x.roundRect(0, 0, 256, 44, 12); x.fill();
      for (let i = 0; i < 3; i++) { x.fillStyle = i < left ? (left === 1 ? '#ff4a2a' : '#ffb03a') : '#4a3f48'; x.beginPath(); x.roundRect(8 + i * 81, 8, 77, 28, 7); x.fill(); }
      return GAME.srgbTex(c); });
 -  GS.rigT = 8; GS.rigOwed = 0;
-+  GS.rigT = 8;
++  GS.raidSent = false; GS.firstDropAt = 0;
    function makeRig(m) {
      if (m.rig) return m; makeMini(m); m.hp *= 1.6; m.K = { ...m.K, heavy: true };
      const g = new THREE.Group(), box = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
-@@ -525,20 +525,15 @@ const MONSTERS = [
+@@ -505,8 +505,16 @@ const MONSTERS = [
+     const sweep = new THREE.Group(); sweep.position.y = 1.55; g.add(sweep);         // the log spins around the mast
+     const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.1, 10), rigDark); sweep.add(hub);
+     const log = new THREE.Mesh(rigLogGeo, rigWood); log.castShadow = true; sweep.add(log);
+-    for (let i = 0; i < 28; i++) { const x = (i < 14 ? -1 : 1) * (5.8 + (i % 14) * (RIG.half - 6.3) / 13); for (let j = 0; j < 5; j++) {
+-      const sp = new THREE.Mesh(rigSpikeGeo, rigMetal), a = j / 5 * 6.283 + (i % 2) * 0.63; sp.position.set(x, Math.cos(a) * 1.15, Math.sin(a) * 1.15); sp.rotation.x = a; sp.castShadow = true; sweep.add(sp); } }
++    const spikes = new THREE.InstancedMesh(rigSpikeGeo, rigMetal, 28 * 5);
++    const matrix = new THREE.Matrix4();
++    for (let i = 0; i < 28; i++) {
++      const x = (i < 14 ? -1 : 1) * (5.8 + (i % 14) * (RIG.half - 6.3) / 13);
++      for (let j = 0; j < 5; j++) {
++        const a = j / 5 * 6.283 + (i % 2) * 0.63;
++        spikes.setMatrixAt(i * 5 + j, matrix.makeRotationX(a).setPosition(x, Math.cos(a) * 1.15, Math.sin(a) * 1.15));
++      }
++    }
++    spikes.castShadow = true; sweep.add(spikes);
+     for (const sd of [-1, 1]) { const c = new THREE.Mesh(rigCapGeo, rigMetal); c.position.x = sd * RIG.half; sweep.add(c); }
+     const booth = new THREE.Group(); booth.position.y = RIG.top; g.add(booth);        // the elite's nest on top; the low side is the window
+     const bb = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); b.castShadow = true; booth.add(b); };
+@@ -521,51 +529,98 @@ const MONSTERS = [
+     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 8), rigDark); cap.position.set(-1.5, 2.85, -1.4); g.add(cap);
+     g.position.copy(m.pos); GAME.scene.add(g);
+     const hp = new THREE.Sprite(new THREE.SpriteMaterial({ map: rigHpTex[0], transparent: true, depthTest: false })); hp.renderOrder = 22; hp.scale.set(7, 1.2, 1); hp.position.y = RIG.top + 7.0; g.add(hp);
+-    m.rig = { g, sweep, booth, levers, hp, hpN: 0, rh: Math.random() * 6.283, a: Math.random() * 6.283, fall: 1.0, hitCd: 0, puff: 0, bob: 0 };
++    m.rig = { g, sweep, spikes, booth, levers, hp, hpN: 0, rh: Math.random() * 6.283, a: Math.random() * 6.283, fall: 1.0, hitCd: 0, puff: 0, bob: 0 };
++    m.rig.cargo = 0;
++    m.rig.release = by => releaseCargo(m, by, false);
      m.atkT = 2.5; m.shadow.scale.set(5, 1, 4.4);
      return m;
    }
@@ -106,48 +171,209 @@ index e6054f4..c779c95 100644
 -    return a;
 -  }
 -  function spawnRig() {                                    // host: a rig drops out of the sky next to a pedestal or an altar, the one with the fewest rigs around
-+  // The head of the log must clear the unloading zone even as the rig patrols.
-+  const logClearance = RIG.half + RIG.logR + 14;
-+  function spawnRig() {
-     const views = GAME.lobbyViews(), V = views[Math.floor(Math.random() * views.length)], wp = V.r ? V.r.pos : GAME.car.pos;
+-    const views = GAME.lobbyViews(), V = views[Math.floor(Math.random() * views.length)], wp = V.r ? V.r.pos : GAME.car.pos;
 -    const an = rigAnchors(), rigs = swarm.filter(m => m.rig && !m.dead);
 -    let x, z;
 -    if (an.length) { an.sort((p, q) => rigs.filter(m => Math.hypot(m.pos.x - p[0], m.pos.z - p[1]) < 45).length - rigs.filter(m => Math.hypot(m.pos.x - q[0], m.pos.z - q[1]) < 45).length || Math.random() - 0.5);
 -      const [ax, az] = an[0], a = Math.random() * 6.283, d = 14 + Math.random() * 8; x = ax + Math.cos(a) * d; z = az + Math.sin(a) * d; }
 -    else [x, z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
 -    x = THREE.MathUtils.clamp(x, -ARENA + 22, ARENA - 22); z = THREE.MathUtils.clamp(z, -ARENA + 22, ARENA - 22);
-+    const rigs = swarm.filter(m => m.rig && !m.dead);
-+    const [x,z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
-+    if (Math.max(Math.abs(x),Math.abs(z)) > ARENA - 22 || Math.hypot(x - wp.x,z - wp.z) < 30) return false;
-+    if (GAME.altars.some(A => Math.hypot(A.x - x, A.z - z) < logClearance + 12)) return false;
-+    if (GAME.pedestals.some(P => P.state !== 'gone' && Math.hypot(P.x - x,P.z - z) < 30)) return false;
-     if (GAME.obstacles.some(o => GAME.active(o) && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 6)) return false;
-     if (rigs.some(m => Math.hypot(m.pos.x - x, m.pos.z - z) < RIG.half * 2 * 2.4)) return false;      // never two logs close: at least 2.4 log lengths apart
+-    if (GAME.obstacles.some(o => GAME.active(o) && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 6)) return false;
+-    if (rigs.some(m => Math.hypot(m.pos.x - x, m.pos.z - z) < RIG.half * 2 * 2.4)) return false;      // never two logs close: at least 2.4 log lengths apart
++  // A positive post is an altar (1-based), a negative one is a nest's
++  // obstacle ID. Rocks can be shattered, so never index the mutable rocks list.
++  function spawnRig(post) {
++    const thief = post < 0;
++    const site = thief ? GAME.obstacles[-post - 1].mesh.position : GAME.altars[post - 1];
++    const radius = thief ? RIG.raidRadius : RIG.guardRadius;
++    const start = Math.atan2(-site.z, -site.x);
++    let best = -Infinity, x = site.x, z = site.z;
++    for (let i = 0; i < 32; i++) {
++      const a = start + i * Math.PI / 16;
++      const px = site.x + Math.cos(a) * radius, pz = site.z + Math.sin(a) * radius;
++      let clearance = Math.min(ARENA - Math.max(Math.abs(px), Math.abs(pz)) - 4, 3);
++      for (const o of GAME.obstacles) if (GAME.active(o)) {
++        const d = Math.max(Math.abs(o.mesh.position.x - px) - o.hx, Math.abs(o.mesh.position.z - pz) - o.hz);
++        clearance = Math.min(clearance, d - 2.5);
++      }
++      for (const m of swarm) if (m.rig && !m.dead) clearance = Math.min(clearance, Math.hypot(m.pos.x - px, m.pos.z - pz) - 2 * RIG.half);
++      if (clearance > best) { best = clearance; x = px; z = pz; }
++      if (best >= 3) break;
++    }
      const m = makeRig(spawnCritter(RIG_OPS[Math.floor(Math.random() * RIG_OPS.length)], x, z));
-@@ -547,9 +542,11 @@ const MONSTERS = [
-   function rigDirector(dt) {
-     if (GAME.NET.client || GAME.startEl.isConnected || GAME.PH.brk > 0) return;
-     const want = RIG.n[PHASES[GAME.PH.i].key] || 0, have = swarm.filter(m => m.rig && !m.dead).length;
+-    m.rig.rh = Math.atan2(wp.x - x, wp.z - z); return true;
++    m.rig.post = post;
++    m.rig.rh = Math.atan2(site.x - x, site.z - z);
++    return m;
++  }
++  function atNest(c, rock) {
++    if (c.dead || c.captor || (c.state !== 'perch' && c.state !== 'roam' && c.state !== 'flee' &&
++        c.state !== 'dazed' && !(c.state === 'arc' && c.next === 'perch'))) return false;
++    const p = rock.mesh.position;
++    return (c.rock === rock || c.home === rock) && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < rock.r + 10;
++  }
++  function rigDirector() {
++    if (GS.raidSent || GAME.NET.client || GAME.startEl.isConnected || !GS.altarsDone || !GS.chubInit) return;
++    GS.raidSent = true;
++    GS.firstDropAt = GS.elapsed + 1.45; // Let the altar reward text clear before the hand enters.
++    GAME.altars.forEach((A, i) => { if (!A.done) spawnRig(i + 1); });
++    // One thief per pair. Prefer a full nest so every bomb can free someone.
++    const nests = GAME.rocks.filter(R => R.mesh.visible).map(R => ({
++      rock: R, count: GAME.chubs.filter(c => atNest(c, R)).length
++    })).sort((a,b) => a.count - b.count);
++    const n = Math.floor(nests.length / 2);
++    for (let i = 0; i < n; i++) {
++      const [a,b] = [nests[i], nests[nests.length - 1 - i]];
++      const target = a.count >= 3 && Math.random() < 0.5 ? a : b;
++      spawnRig(-1 - GAME.obstacles.indexOf(target.rock));
++    }
++  }
++  function takeCargo(m) {
++    const R = m.rig, rock = GAME.obstacles[-R.post - 1];
++    if (!rock?.mesh.visible) return;
++    for (const c of GAME.chubs) {
++      if (!atNest(c, rock)) continue;
++      c.captor = m.id; c.slot = R.cargo++; c.state = 'captive';
++      c.shadow.visible = false; c.vel.set(0,0,0);
++      if (R.cargo >= RIG.seats) break;
++    }
+   }
+-  function rigDirector(dt) {
+-    if (GAME.NET.client || GAME.startEl.isConnected || GAME.PH.brk > 0) return;
+-    const want = RIG.n[PHASES[GAME.PH.i].key] || 0, have = swarm.filter(m => m.rig && !m.dead).length;
 -    if (GAME.PH.i === 0 && GS.wbSpawned) { if (GS.rigOwed > 0 && (GS.rigT -= dt) <= 0) { GS.rigT = 0.5; if (spawnRig()) GS.rigOwed--; } return; }      // boss hunt: the rigs standing are targets, no more come (but there are at least two)
-+    if (!want) return;
-+    if (W_GEAR.filter(k => GAME.weapons[k]).length < 2 &&
-+        ![...GAME.NET.remotes.values()].some(r => r.up && r.guns >= 2)) return;
-     if (have >= want) { GS.rigT = Math.max(GS.rigT, 6); return; }
+-    if (have >= want) { GS.rigT = Math.max(GS.rigT, 6); return; }
 -    if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? (have < want / 2 ? 9 : 16) : 1;
-+    if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? 24 : 1;
++  function releaseCargo(m, by, all) {
++    const R = m.rig;
++    if (!(R.post < 0)) return 0;
++    const held = GAME.chubs.filter(c => !c.dead && c.captor === m.id);
++    // Hits are already incremented. Free 2/2/2 from a full load, never mint extra passengers.
++    const n = all ? held.length : Math.ceil(held.length / Math.max(1, 4 - R.hits));
++    const a = by ? Math.atan2(by[1] - m.pos.z, by[0] - m.pos.x) : R.rh;
++    for (let i = 0; i < n; i++) {
++      const c = held.pop(), angle = a + (i - (n - 1) / 2) * 0.36;
++      c.captor = 0; c.shadow.visible = true; c.threat = 99;
++      const to = GAME.tmp.set(m.pos.x + Math.cos(angle) * 8, 0, m.pos.z + Math.sin(angle) * 8);
++      for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(to, 0.5, o);
++      GAME.chubArc(c, to, 0.65 + 0.05 * i, 'tocar', 3);
++    }
++    R.cargo = held.length;
++    return n;
    }
    const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-   function rigAI(m, dt, T) {                                // host: crawl about its own patch, away from other rigs; stay on the plain
-@@ -566,6 +563,9 @@ const MONSTERS = [
-     for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(m.pos, 2.3, o);
-     if (Math.hypot(m.pos.x - ox, m.pos.z - oz) < sp * dt * 0.3) R.rh += 1.2 * dt;       // stuck on a rock: swing round
-     m.pos.x = THREE.MathUtils.clamp(m.pos.x, -ARENA + 4, ARENA - 4); m.pos.z = THREE.MathUtils.clamp(m.pos.z, -ARENA + 4, ARENA - 4);
-+    if (GAME.altars.some(A => Math.hypot(A.x - m.pos.x,A.z - m.pos.z) < logClearance)) {
-+      m.pos.x = ox; m.pos.z = oz; R.wp = null; R.rh += Math.PI;
+-  function rigAI(m, dt, T) {                                // host: crawl about its own patch, away from other rigs; stay on the plain
+-    const R = m.rig; if (m.stun > 0) m.stun -= dt; if (m.slow > 0) m.slow -= dt; if (R.fall > 0) { m.vel.set(0, 0, 0); return; }
+-    if (!R.home) R.home = [m.pos.x, m.pos.z];
+-    if (!R.wp || Math.hypot(R.wp[0] - m.pos.x, R.wp[1] - m.pos.z) < 4) { const a = Math.random() * 6.283, d = Math.random() * 22; R.wp = [R.home[0] + Math.cos(a) * d, R.home[1] + Math.sin(a) * d]; }
+-    let want = Math.atan2(R.wp[0] - m.pos.x, R.wp[1] - m.pos.z);      // it patrols its own patch: it does not chase players, so rigs never pile up
+-    for (const o of swarm) if (o !== m && o.rig && !o.dead && Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z) < RIG.half * 2 * 2.4) { want = Math.atan2(m.pos.x - o.pos.x, m.pos.z - o.pos.z); R.wp = null; break; }
+-    const lim = ARENA - 22; if (Math.abs(m.pos.x) > lim || Math.abs(m.pos.z) > lim) want = Math.atan2(-m.pos.x, -m.pos.z);
+-    R.rh += THREE.MathUtils.clamp(angTo(R.rh, want), -RIG.turn * dt, RIG.turn * dt);
+-    const sp = m.stun > 0 ? 0 : RIG.speed * (m.slow > 0 ? 0.5 : 1);
+-    m.vel.set(Math.sin(R.rh) * sp, 0, Math.cos(R.rh) * sp);
+-    const ox = m.pos.x, oz = m.pos.z; m.pos.addScaledVector(m.vel, dt);
+-    for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(m.pos, 2.3, o);
+-    if (Math.hypot(m.pos.x - ox, m.pos.z - oz) < sp * dt * 0.3) R.rh += 1.2 * dt;       // stuck on a rock: swing round
+-    m.pos.x = THREE.MathUtils.clamp(m.pos.x, -ARENA + 4, ARENA - 4); m.pos.z = THREE.MathUtils.clamp(m.pos.z, -ARENA + 4, ARENA - 4);
++  function rigAI(m, dt, T) {
++    const R = m.rig;
++    m.vel.set(0, 0, 0);
++    if (m.stun > 0) m.stun -= dt;
++    if (m.slow > 0) m.slow -= dt;
++    if (R.fall > 0) return;
++    if (R.post < 0 && !R.hits && !R.cargo && (R.retryAt || 0) <= GS.elapsed) {
++      takeCargo(m);
++      R.retryAt = GS.elapsed + 1;
 +    }
++    R.rh += angTo(R.rh, Math.atan2(T.pos.x - m.pos.x, T.pos.z - m.pos.z)) * Math.min(1, 2 * dt);
      const f = rigLog(m);                                      // the log mows monsters down too
      for (const o of swarm) { if (o === m || o.dead || o.rig || o.wb || o.K.fly || (o.rigCd || 0) > GS.elapsed) continue; if (rigDist(f, o.pos) < RIG.logR + o.r) { o.rigCd = GS.elapsed + 0.8; hitCritter(o, o.mini ? 2 : 6, rigFling(f, o.pos).clone(), 16); o.stun = Math.max(o.stun || 0, 0.4); } }
    }
+@@ -580,7 +635,7 @@ const MONSTERS = [
+     const R = m.rig;
+     if (m.net && Math.hypot(m.vel.x, m.vel.z) > 0.5) R.rh += angTo(R.rh, Math.atan2(m.vel.x, m.vel.z)) * Math.min(1, 3 * dt);
+     if (R.fall > 0) { R.fall -= dt; const y = Math.max(0, R.fall) * 26; R.g.position.set(m.pos.x, y, m.pos.z);
+-      if (R.fall <= 0) { GS.shake = Math.max(GS.shake, Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 40 ? 0.9 : 0.2); GAME.burst(GAME.tmp.set(m.pos.x, 0.5, m.pos.z), 0x8a7a64, 26, 4.5, 9, 0.6); GAME.SFX.play('tent_slam', m.pos);
++      if (R.fall <= 0 && Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 55) { GS.shake = Math.max(GS.shake, 0.9); GAME.burst(GAME.tmp.set(m.pos.x, 0.5, m.pos.z), 0x8a7a64, 26, 4.5, 9, 0.6); GAME.SFX.play('tent_slam', m.pos);
+         if (GAME.car.alive && Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < RIG.half + 1) rigToss(m, rigLog(m)); }
+       return; }
+     R.a = (GS.elapsed * RIG.spin + m.id * 1.7) % 6.283;        // spins on its own; each player is judged against what they see
+@@ -591,6 +646,8 @@ const MONSTERS = [
+     R.sweep.rotation.y = R.a; R.sweep.position.y = 1.55 + Math.sin(t * 17) * 0.05;
+     R.booth.rotation.y = R.rh; R.booth.position.y = RIG.top + R.bob; R.booth.rotation.z = Math.sin(t * 7.1) * 0.07; R.booth.rotation.x = Math.sin(t * 5.3) * 0.05;
+     R.levers.forEach((lv, i) => { const ph = Math.sin(t * (3.1 + i * 1.3) + i * 2); lv.rotation.x = Math.sign(ph) * Math.min(1, Math.abs(ph) * 4) * 0.55; });      // jerky yanks, not smooth swings
++    // Keep distant posts simulated, but skip smoke and dust outside the view.
++    if (Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) > Math.max(60, GAME.camera.right / GAME.camera.zoom + 28)) return;
+     if ((R.puff -= dt) <= 0) { R.puff = 0.22 + Math.random() * 0.15;
+       GAME.burst(GAME.tmp.set(m.pos.x - 1.5, 3.1, m.pos.z - 1.4), Math.random() < 0.3 ? 0x1a1a1a : 0x555049, 2, 0.9, 1.8, 0.55); }
+     if (Math.random() < dt * 3) GAME.burst(GAME.tmp.set(m.pos.x + GAME.rand(-2, 2), 0.2, m.pos.z + GAME.rand(-2, 2)), 0x8a7a64, 2, 1.2, 2, 0.3);
+@@ -614,16 +671,15 @@ const MONSTERS = [
+     GS.shake = Math.max(GS.shake, 0.6); GAME.SFX.play('clang', GAME.car.pos, { rate: 0.8 }); GAME.spawnParticles(GAME.tmp.copy(GAME.car.pos).setY(1), 0xd8cfc0, 10, 8);
+   }
+   function rigBreak(m, quiet) {                             // the elite is dead: the rig falls apart
+-    const R = m.rig; if (!R || R.gone) return; R.gone = true; GAME.scene.remove(R.g); if (R.zone) GAME.scene.remove(R.zone); if (quiet) return;
++    const R = m.rig; if (!R || R.gone) return; R.gone = true; GAME.scene.remove(R.g); R.spikes.dispose(); if (R.zone) GAME.scene.remove(R.zone); if (quiet) return;
+     const p = GAME.tmp.set(m.pos.x, 1.2, m.pos.z);
+     GAME.spawnParticles(p, 0x6b4a2a, 26, 13); GAME.spawnParticles(p, 0x8c8478, 14, 10); GAME.burst(p, 0x5a4a3a, 18, 4, 9, 0.6); GAME.flash(p, 0xffb060, 7, 0.3, 3, false);
+     const f = rigLog(m); for (const sd of [-1, 1]) GAME.spawnParticles(GAME.tmp.set(f.cx + f.rx * sd * RIG.half * 0.6, 1.5, f.cz + f.rz * sd * RIG.half * 0.6), 0x6b4a2a, 14, 11);
+     if (Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 50) GS.shake = Math.max(GS.shake, 0.6);
+     GAME.SFX.play('crate_break', m.pos, { rate: 0.6 }); GAME.SFX.play('clang', m.pos, { rate: 0.5 });
+   }
+-  // ---- BOMBS: the only thing that breaks a rig. Drive into one and it pops onto your cart (half speed, full while a friend drives right next to you);
+-  //      bring it next to a rig and keep it there 5 s; it jumps onto the elite and goes off ----
+-  const bombs = []; GS.bombSpawnT = 4; GS.towCd = 0; GS.bombNetT = 0; GS.bombId = 0; GS.myTow = 0;
++  // Drive over a bomb, then jump to lob it at a booth.
++  const bombs = []; GS.firstBombs = new Set(); GS.bombSpawnT = 4; GS.towCd = 0; GS.bombNetT = 0; GS.bombId = 0; GS.myTow = 0;
+   const bombGeo = new THREE.SphereGeometry(1.1, 16, 12), bombMat = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.35, metalness: 0.3 });
+   const sparkMat = GAME.glow(new THREE.SpriteMaterial({ color: 0xffc040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 3);
+   const bombNeckGeo = new THREE.CylinderGeometry(0.32, 0.36, 0.45, 10), bombFuseGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.7, 5), bombFuseMat = new THREE.MeshStandardMaterial({ color: 0xc8a878 });
+@@ -681,6 +737,7 @@ const MONSTERS = [
+   const handOff = new THREE.Vector3(1.72, -1.78, 0.1).multiplyScalar(HAND.S).applyQuaternion(handQuat);      // where the pinch sits: the hand holds the bomb by its fuse
+   function handTick(B, dt) {                                                         // returns true while the bomb is still in the hand
+     const D = B.drop; D.t += dt; const H = D.hand, a = HAND.arrive, h = HAND.hold;
++    if (D.wait) D.t = Math.min(D.t, a * 0.95);
+     let dist, curl;
+     if (D.t < a) { const k = D.t / a; dist = HAND.far * Math.pow(1 - k, 2.6); curl = 1; }                              // fast in, slowing right down for the last metre
+     else if (D.t < a + h) { dist = 0; curl = 1 - (D.t - a) / h; }                                                      // fingers let go
+@@ -688,20 +745,31 @@ const MONSTERS = [
+     if (D.t >= a && !D.set) { D.set = true; GAME.burst(GAME.tmp.set(B.x, 0.3, B.z), 0x8a7a64, 10, 2, 5, 0.5); GAME.SFX.play('land', GAME.tmp.set(B.x, 0, B.z), { vol: 0.5, rate: 1.3 }); }
+     const wob = D.t < a ? Math.sin(D.t * 9) * 0.25 * (1 - D.t / a) : 0;
+     const o = 1 - curl, e = o <= 0 ? 0 : 1 + 2.70158 * Math.pow(o - 1, 3) + 1.70158 * Math.pow(o - 1, 2);      // the fingers spring open with a little overshoot
+-    if (H.flat) { H.position.set(B.x, wob, B.z).add(fuseTip).addScaledVector(handAxis, dist); const sp = Math.abs(dist - (D.d0 === undefined ? dist : D.d0)) / Math.max(dt, 1e-3); D.d0 = dist;
++    // A refill passes through the local frame before flying to the shared landing point.
++    // The bomb and the pinch use the very same path. Other peers see the world approach.
++    let x = B.x, z = B.z;
++    if (D.local && !B.first && D.t < a) {
++      const u = THREE.MathUtils.clamp((D.t / a - 0.58) / 0.42, 0, 1);
++      const k = u * u * (3 - 2 * u);
++      x = THREE.MathUtils.lerp(GAME.camFocus.x - 3, x, k);
++      z = THREE.MathUtils.lerp(GAME.camFocus.z + 5, z, k);
++    }
++    if (H.flat) { H.position.set(x, wob, z).add(fuseTip).addScaledVector(handAxis, dist); const sp = Math.abs(dist - (D.d0 === undefined ? dist : D.d0)) / Math.max(dt, 1e-3); D.d0 = dist;
+       handPose(H, e, Math.min(1, sp / 70), D.t < a ? Math.sin(D.t * 9) * 0.06 * (1 - D.t / a) : 0); }
+-    else { H.position.set(B.x, 2.8, B.z).sub(handOff).addScaledVector(handAxis, dist); H.position.y += wob;
++    else { H.position.set(x, 2.8, z).sub(handOff).addScaledVector(handAxis, dist); H.position.y += wob;
+       for (const f of H.fingers) { const a = f.carry, b = f.open; f.rotation.set(a[1] + (b[1] - a[1]) * e, 0, a[0] + (b[0] - a[0]) * e); f.tip.rotation.set(a[3] + (b[3] - a[3]) * e, 0, a[2] + (b[2] - a[2]) * e); } }
+-    if (D.t < a) B.g.position.set(B.x, wob, B.z).addScaledVector(handAxis, dist);
++    if (D.t < a) B.g.position.set(x, wob, z).addScaledVector(handAxis, dist);
+     if (D.t >= a + h + HAND.leave) { GAME.scene.remove(H); if (H.flat) H.material.dispose(); B.drop = null; }
+     return D.t < a;
+   }
+-  function addBomb(id, x, z, delivered) {
++  function addBomb(id, x, z, delivered, owner = '', first = false, lane = 0) {
+     const g = bombModel(), spark = g.spark;
+     const num = new THREE.Sprite(new THREE.SpriteMaterial({ map: bombNums[4], transparent: true, depthTest: false })); num.renderOrder = 21; num.position.y = 4.6; num.scale.setScalar(2.6); num.visible = false; g.add(num);
+     g.position.set(x, 0, z); GAME.scene.add(g);
+-    const B = { id, x, z, tx: x, tz: z, g, spark, num, n: 0, gone: false, fly: null, drop: null };
+-    if (delivered) { B.drop = { t: 0, hand: FLAT.hand ? makeHand2D() : makeHand(), set: false }; GAME.scene.add(B.drop.hand); handTick(B, 0); }
++    const B = { id, x, z, owner, first, lane, tx: x, tz: z, g, spark, num, n: 0, gone: false, fly: null, drop: null };
++    if (delivered) {
++      const local = !owner || String(GAME.netMe() ?? 'solo') === owner;
++      B.drop = { local, wait: first && !local, timeout: 8, t: 0, hand: FLAT.hand ? makeHand2D() : makeHand(), set: false }; GAME.scene.add(B.drop.hand); handTick(B, 0); }
+     bombs.push(B); return B;
+   }
+
 diff --git a/game/loot.ts b/game/loot.ts
 index ec6e0a7..5b6ee05 100644
 --- a/game/loot.ts
@@ -257,10 +483,168 @@ index 4102cf9..7d91ee6 100644
    return { pedestals, firstGun, pedIcon, ambush, crewArmed, armedFx, wbGift, updateWbMarks, makeWanderer, wbFar, updatePedestals, addPedestal, spawnWanderers, wbTopUp, wbMarks };
  }
 diff --git a/game/shop.ts b/game/shop.ts
-index 5421f10..b5bf572 100644
+index 5421f10..eb96c04 100644
 --- a/game/shop.ts
 +++ b/game/shop.ts
-@@ -247,7 +247,7 @@ export function createShop(GAME) {
+@@ -117,17 +117,74 @@ export function createShop(GAME) {
+     for (let i = furrows.length - 1; i >= 0; i--) { const f = furrows[i]; f.t += dt; f.m.material.opacity = f.o * Math.max(0, 1 - f.t / f.life); if (f.t >= f.life) { GAME.scene.remove(f.m); f.m.material.dispose(); furrows.splice(i, 1); } }
+     updateShop();
+   }
+-  function dropBomb(B) { if (B.gone) return; B.gone = true; GAME.scene.remove(B.g); if (B.drop) GAME.scene.remove(B.drop.hand); GAME.bombs.splice(GAME.bombs.indexOf(B), 1); if (GS.myTow === B.id) GS.myTow = 0; }
+-  function bombSpot(m) {                                   // a bomb lies 30-40 m from the rig it is meant for
+-    for (let i = 0; i < 30; i++) { const a = Math.random() * 6.283, d = 30 + Math.random() * 10, x = m.pos.x + Math.cos(a) * d, z = m.pos.z + Math.sin(a) * d;
+-      if (Math.abs(x) > ARENA - 6 || Math.abs(z) > ARENA - 6 || GAME.inRoom(x, z) || GAME.obstacles.some(o => GAME.active(o) && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 5)) continue;
+-      return [Math.round(x), Math.round(z)]; }
+-    return null;
++  function dropBomb(B) { if (B.gone) return; B.gone = true; GAME.scene.remove(B.g); if (B.drop) { GAME.scene.remove(B.drop.hand); if (B.drop.hand.flat) B.drop.hand.material.dispose(); } GAME.bombs.splice(GAME.bombs.indexOf(B), 1); if (GS.myTow === B.id) GS.myTow = 0; }
++  const myId = () => String(GAME.netMe() ?? 'solo');
++  const viewId = V => V.r ? String(V.r.peer) : myId();
++  function clearLanding(x, z) {
++    return Math.max(Math.abs(x), Math.abs(z)) < ARENA - 2
++      && !GAME.obstacles.some(o => GAME.active(o) && Math.abs(o.mesh.position.x - x) < o.hx + 1.8 && Math.abs(o.mesh.position.z - z) < o.hz + 1.8)
++      && !GAME.swarm.some(m => m.rig && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 4);
++  }
++  // Choose on the ground plane of the recipient's orthographic camera.
++  // Stay below the phase banner and leave room for the hand above the fuse.
++  function firstSpot(V, lane) {
++    const u = Math.min(7, V.R * 0.41), v = Math.min(6, V.T * 0.36) / GAME.ISO_SQUASH;
++    // Each of four players has a separate preferred lane, even at the same altar.
++    const offsets = [[-u,v*0.72], [u,v*0.72], [0,v*1.35], [0,v*0.43],
++                     [-u,0], [u,0], [-u,v*1.35], [u,v*1.35]];
++    for (let i = 0; i < offsets.length; i++) {
++      const [dx,dz] = offsets[(lane+i)%offsets.length];
++      const x = V.x + (dx+dz) * Math.SQRT1_2, z = V.z + (dz-dx) * Math.SQRT1_2;
++      if (clearLanding(x,z)) return [x,z];
++    }
++    const limit = ARENA - 3;
++    return [THREE.MathUtils.clamp(V.x,-limit,limit), THREE.MathUtils.clamp(V.z,-limit,limit)];
++  }
++  function bombRefill(by, m) {
++    const bx = by ? by[0] : GAME.car.pos.x, bz = by ? by[1] : GAME.car.pos.z;
++    const a = Math.atan2(bz - m.pos.z, bx - m.pos.x);
++    const r = Math.max(RIG.half + 4, Math.min(34, Math.hypot(bx - m.pos.x, bz - m.pos.z) + 8));
++    for (let i = 0; i < 32; i++) {
++      const angle = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 16;
++      const x = m.pos.x + Math.cos(angle) * r, z = m.pos.z + Math.sin(angle) * r;
++      if (!clearLanding(x,z)) continue;
++      GAME.addBomb(++GS.bombId, x, z, true, by?.[2] || myId());
++      GS.bombSpawnT = 6;
++      return;
++    }
+   }
+-  function bombRefill(by, m) {                              // host: a hit! the glove brings the next bomb right to the thrower, just outside the log's reach
+-    const bx = by ? by[0] : m.pos.x + 20, bz = by ? by[1] : m.pos.z; let dx = bx - m.pos.x, dz = bz - m.pos.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+-    const r = Math.max(d + 9, RIG.half + 3.5), x = THREE.MathUtils.clamp(m.pos.x + dx * r, -ARENA + 6, ARENA - 6), z = THREE.MathUtils.clamp(m.pos.z + dz * r, -ARENA + 6, ARENA - 6);
+-    GAME.addBomb(++GS.bombId, Math.round(x), Math.round(z), true); GS.bombSpawnT = 8;
++  function deliverBombs(rigs, dt) {
++    if (!rigs.length || GS.elapsed < GS.firstDropAt) return;
++    const views = lobbyViews().filter(V => V.r ? V.r.up : GAME.car.alive);
++    if (!views.length) return;
++    // One world object per player, even if everyone has driven to a different corner.
++    for (const V of views) {
++      const id = viewId(V);
++      if (GS.firstBombs.has(id)) continue;
++      GS.firstBombs.add(id);
++      const lane = (GS.firstBombs.size - 1) % 4;
++      const [x,z] = firstSpot(V,lane);
++      GAME.addBomb(++GS.bombId, x, z, true, id, true, lane);
++      GS.bombSpawnT = 6; GS.bombNetT = 0;
++    }
++    if ((GS.bombSpawnT -= dt) > 0) return;
++    GS.bombSpawnT = 2;
++    // Replace abandoned supplies only when a player needs one at a post.
++    for (const V of views) {
++      const p = V.r ? V.r.pos : GAME.car.pos;
++      if (GAME.bombs.some(B => !B.leap && (Math.hypot(B.x-p.x, B.z-p.z) < 36 || (B.drop && B.owner === viewId(V))))) continue;
++      const dist = m => Math.hypot(m.pos.x-p.x, m.pos.z-p.z);
++      const m = rigs.reduce((a,b) => dist(a) < dist(b) ? a : b);
++      if (dist(m) > 62) continue;
++      if (GAME.bombs.length >= 2 * views.length) {
++        const idle = GAME.bombs.find(B => !B.drop && !B.leap && !B.fly && !B.n && !carrierOf(B)
++          && views.every(W => !inView(W, B.x, B.z, 8)));
++        if (!idle) continue;
++        dropBomb(idle);
++      }
++      bombRefill([p.x,p.z,viewId(V)],m);
++      break;
++    }
+   }
+   function carrierOf(B) {                                   // whose cart this bomb rides on: where that cart is
+     if (GS.myTow === B.id && GAME.car.alive) return GAME.cart.pos;
+@@ -147,15 +204,21 @@ export function createShop(GAME) {
+     if (GAME.startEl.isConnected) return;
+     if ((GS.towCd -= dt) < 0) GS.towCd = 0;
+     const rigs = GAME.swarm.filter(m => m.rig && !m.dead && !m.rig.gone);
+-    if (!GAME.NET.client) {                                     // host: a bomb for every rig; drag physics; the hold count; the bang
+-      if (rigs.length > GAME.bombs.length && (GS.bombSpawnT -= dt) <= 0) { GS.bombSpawnT = 3;
+-        const m = rigs[Math.floor(Math.random() * rigs.length)], sp = bombSpot(m); if (sp) GAME.addBomb(++GS.bombId, sp[0], sp[1], true); }
++    if (!GAME.NET.client) {
++      deliverBombs(rigs,dt);
+       for (const B of GAME.bombs.slice()) { if (B.leap || B.fly) continue;
+         const C = carrierOf(B); B.n = C ? 1 : 0; if (C) { B.x = C.x; B.z = C.z; }
+         if (!rigs.length && !C) dropBomb(B);
+       }
+-      if ((GS.bombNetT -= dt) <= 0 && GAME.NET.on && GAME.NET.game) { GS.bombNetT = 0.1; GAME.netEv({ t: 'bm', b: GAME.bombs.filter(B => !B.leap).map(B => [B.id, GAME.r1(B.x), GAME.r1(B.z), B.fly ? 1 : B.drop && B.drop.t < GAME.HAND.arrive ? 2 : 0, B.n]) }); }
+-    } else for (const B of GAME.bombs) if (!B.leap && !B.n && !B.fly) { const k = 1 - Math.exp(-10 * dt); B.x += (B.tx - B.x) * k; B.z += (B.tz - B.z) * k; }
++      if ((GS.bombNetT -= dt) <= 0 && GAME.NET.on && GAME.NET.game) {
++        GS.bombNetT = 0.1;
++        GAME.netEv({ t: 'bm', raid: GS.raidSent, served: [...GS.firstBombs],
++          b: GAME.bombs.filter(B => !B.leap).map(B => [B.id, GAME.r1(B.x), GAME.r1(B.z),
++            B.fly ? 1 : B.drop && B.drop.t < GAME.HAND.arrive ? 2 : 0, B.n, B.owner, B.first, B.lane, GAME.r2(B.drop?.t || 0)]) });
++      }
++    } else for (const B of GAME.bombs) if (!B.leap && !B.n && !B.fly && !(B.first && B.drop?.local)) {
++      const k = 1 - Math.exp(-10 * dt); B.x += (B.tx - B.x) * k; B.z += (B.tz - B.z) * k;
++    }
+     // everybody: grab, draw, ropes
+     for (const B of GAME.bombs.slice()) {
+       if (B.leap) { const L = B.leap; L.t += dt; const k = Math.min(1, L.t / 0.7);
+@@ -163,7 +226,9 @@ export function createShop(GAME) {
+         if (k >= 1) { const p = GAME.tmp.set(L.tx, RIG.top, L.tz);
+           GAME.flash(p, 0xffa040, 22, 0.6, 9, false); GAME.spawnParticles(p, 0xff7a2a, 40, 18); GAME.spawnParticles(p, 0x2a2420, 24, 12); GAME.burst(GAME.tmp.set(L.tx, 0.6, L.tz), 0x4a3a2a, 30, 6, 12, 0.7);
+           GAME.SFX.play('boss_roar', p, { rate: 1.6, vol: 0.5 }); GAME.SFX.play('crate_break', p, { rate: 0.4 }); if (Math.hypot(L.tx - GAME.car.pos.x, L.tz - GAME.car.pos.z) < 70) GS.shake = Math.max(GS.shake, 1.2);
+-          if (!GAME.NET.client) { const m = B.rigM; if (m && !m.dead) { m.rig.hits = (m.rig.hits || 0) + 1; GAME.netEv({ t: 'righit', m: m.id, n: m.rig.hits }); GAME.flashAlert(m.rig.hits >= 3 ? 'LOG MACHINE DOWN!' : 'HIT ' + m.rig.hits + '/3'); if (m.rig.hits >= 3) GAME.killCritter(m); else bombRefill(B.by, m); }
++          if (!GAME.NET.client) { const m = B.rigM; if (m && !m.dead) { m.rig.hits = (m.rig.hits || 0) + 1; const freed = m.rig.release(B.by);
++            GAME.netEv({ t: 'righit', m: m.id, n: m.rig.hits, freed });
++            GAME.flashAlert((m.rig.hits >= 3 ? 'LOG MACHINE DOWN!' : 'HIT ' + m.rig.hits + '/3') + (freed ? '  ·  +' + freed + ' FREE' : '')); if (m.rig.hits >= 3) GAME.killCritter(m); else bombRefill(B.by, m); }
+             GAME.blastAt(L.tx, L.tz, 10, 6, 24, true); }
+           dropBomb(B); }
+         continue; }
+@@ -171,12 +236,25 @@ export function createShop(GAME) {
+         B.g.position.set(F.x, F.y - 1.1, F.z); B.g.scale.setScalar(0.9); B.g.rotation.x += dt * 8; B.g.rotation.z += dt * 5; B.spark.scale.setScalar(0.6 + Math.random() * 0.6);
+         if (Math.random() < dt * 30) GAME.puff(GAME.tmp.set(F.x, F.y + 1.5, F.z), 0xb0a898, 0.6, 0.5, 0, 1, 0);
+         if (F.own) for (const m of rigs) if (F.vy < 0 && F.y > RIG.top - 0.3 && F.y < RIG.top + 2.4 && Math.hypot(m.pos.x - F.x, m.pos.z - F.z) < 2.6) {      // in the booth!
+-          B.fly = null; B.leap = { t: 0.62, sx: F.x, sz: F.z, tx: m.pos.x, tz: m.pos.z }; B.rigM = m; B.by = [GAME.car.pos.x, GAME.car.pos.z];
++          B.fly = null; B.leap = { t: 0.62, sx: F.x, sz: F.z, tx: m.pos.x, tz: m.pos.z }; B.rigM = m; B.by = [GAME.car.pos.x, GAME.car.pos.z, myId()];
+           if (GAME.NET.client) GAME.netEv({ t: 'bmhit', i: B.id, m: m.id }, GAME.NET.hostPeer); else GAME.netEv({ t: 'bmx', i: B.id, m: m.id, q: 1 });
+           break; }
+         if (B.fly && F.y <= 1.1) { B.fly = null; B.x = B.tx = F.x; B.z = B.tz = F.z;      // missed: it thuds down and lies there
+           GAME.burst(GAME.tmp.set(F.x, 0.4, F.z), 0x8a7a64, 10, 2.5, 6, 0.5); GAME.SFX.play('land', GAME.tmp, { vol: 0.6 }); if (F.own && GAME.NET.client) GAME.netEv({ t: 'bml', i: B.id, x: GAME.r1(F.x), z: GAME.r1(F.z) }, GAME.NET.hostPeer); }
+         continue; }
++      if (B.first && B.drop && !B.drop.set) {
++        const D = B.drop;
++        if (D.local) {
++          [B.x, B.z] = firstSpot(lobbyViews()[0], B.lane);
++          B.tx = B.x; B.tz = B.z;
++          if (GAME.NET.client && D.t + dt >= GAME.HAND.arrive)
++            GAME.netEv({ t: 'bmland', i: B.id, x: B.x, z: B.z }, GAME.NET.hostPeer);
++        } else if (!GAME.NET.client && D.wait) {
++          const V = lobbyViews().find(W => viewId(W) === B.owner);
++          if (V) [B.x, B.z] = firstSpot(V,B.lane);
++          if (!V || (D.timeout -= dt) <= 0) D.wait = false;
++        }
++      }
+       if (B.drop && GAME.handTick(B, dt)) { B.spark.scale.setScalar(0.5 + Math.random() * 0.5); continue; }      // still in the glove: nobody can take it yet
+       let ride_ = null; if (GS.myTow === B.id) ride_ = [GAME.cart.pos, (GS.ride === 'spider' ? 0 : GAME.car.y * 0.8)]; else for (const R of GAME.NET.remotes.values()) if (R.up && R.tw === B.id) ride_ = [R.cpos, R.pos.y || 0];
+       if (ride_) { B.x = ride_[0].x; B.z = ride_[0].z; B.g.position.set(B.x, 1.0 + ride_[1] + Math.abs(Math.sin(GS.elapsed * 11 + B.id)) * 0.12, B.z); B.g.scale.setScalar(0.8); B.g.rotation.set(Math.sin(GS.elapsed * 9) * 0.15, 0, Math.sin(GS.elapsed * 7) * 0.15); }
+@@ -201,6 +279,7 @@ export function createShop(GAME) {
+       const ex = m.pos.x - x, ez = m.pos.z - z, d = Math.hypot(ex, ez); if (d < TNT.near || d > TNT.far) continue;
+       if ((ex * fx + ez * fz) / d < Math.cos(TNT.aim)) continue; dx = ex / d; dz = ez / d; vh = d / tHit; break; }
+     const vx = dx * vh + GAME.car.vel.x * 0.3, vz = dz * vh + GAME.car.vel.z * 0.3;
++    if (B.drop) { GAME.scene.remove(B.drop.hand); if (B.drop.hand.flat) B.drop.hand.material.dispose(); B.drop = null; }
+     GS.myTow = 0; GS.towCd = 1; B.n = 0; B.fly = { x, y, z, vx, vy: TNT.vy, vz, own: true };
+     GAME.netEv({ t: 'bmt', i: B.id, x: GAME.r1(x), y: GAME.r1(y), z: GAME.r1(z), vx: GAME.r2(vx), vy: TNT.vy, vz: GAME.r2(vz) });
+     if (!GAME.car.airborne) { GAME.car.vy = GAME.JUMP_V * 0.75; GAME.car.airborne = true; }
+@@ -247,7 +326,7 @@ export function createShop(GAME) {
    function stunCritter(m, t) { if (m.net) { m.stunVis = Math.max(m.stunVis || 0, t); GAME.netEv({ t: 'stun', i: m.id, s: t }, GAME.NET.hostPeer); return; } m.stun = Math.max(m.stun || 0, t); }
    const critterTop = m => (m.K.fly || 0) + m.K.size * 0.85;
 
@@ -269,7 +653,7 @@ index 5421f10..b5bf572 100644
    const waves = { n: 0, t: 16, since: 0, lastKill: new THREE.Vector3(), pending: false, alive: 0, size: 0, gap: 0 };
    // a ground point just past the edge of the visible screen around player p, in screen direction th (0 = right, pi/2 = down)
    // every screen in the lobby: centre (with the camera's look-ahead) and half-size in ground units
-@@ -288,17 +288,16 @@ export function createShop(GAME) {
+@@ -288,17 +367,16 @@ export function createShop(GAME) {
      if (Math.random() < dt * 9) GAME.burst(GAME.tmp.set(m.pos.x + GAME.rand(-0.6, 0.6), 0.15, m.pos.z + GAME.rand(-0.6, 0.6)), 0x7a6a56, 2, 0.8 + m.K.r * 0.6, 1.5, 0.4);
    }
    function spawnWave() {
@@ -280,7 +664,7 @@ index 5421f10..b5bf572 100644
 -         [['brute', 'spitter', 'gremlin', 'gloop', 'grubber', 'oculon', 'lamprey'][Math.floor(Math.random() * 7)], 3 + Math.min(6, n >> 1)]];
 -    const hell = PHASES[GAME.PH.i].key === 'hell';
 +    const key = PHASES[GAME.PH.i].key, hell = key === 'hell';
-+    const rows = WAVE_PLANS[key === 'save' && GS.altarsDone >= 2 ? 'last' : key];
++    const rows = WAVE_PLANS[key === 'save' && GS.altarsDone >= 3 ? 'last' : key];
 +    const plan = rows[GAME.PH.wv % rows.length];
 +    const scale = GAME.waveMul();
 +    waves.n++;
@@ -293,7 +677,7 @@ index 5421f10..b5bf572 100644
        for (let i = 0; i < count && GAME.swarm.length < GAME.SW_CAP; i++) { made++;
          const fly = !!SW_KINDS[kind].fly, [x, z, hid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, ang + (Math.random() - 0.5) * 0.9, 3 + Math.random() * 5, fly);
          const m = GAME.spawnCritter(kind, x, z);
-@@ -308,16 +307,16 @@ export function createShop(GAME) {
+@@ -308,16 +386,16 @@ export function createShop(GAME) {
      });
      const [mx, mz, mhid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, base + 3.14, 6), swN = GAME.swarm.length;
      if (hell) { const per = Math.ceil(GAME.hellTotal() / 3); if (GAME.PH.hellN < GAME.hellTotal()) { const k = Math.min(per, GAME.hellTotal() - GAME.PH.hellN); const before = GAME.swarm.length; spawnMinis(k, mx, mz); for (let i = before; i < GAME.swarm.length; i++) if (GAME.swarm[i].mini) GAME.swarm[i].hell = true; GAME.PH.hellN += k; } }
@@ -313,7 +697,7 @@ index 5421f10..b5bf572 100644
      let alive = 0, mob = 0;
      for (const m of GAME.swarm) if (!m.dead) { if (!m.home && !m.rig) alive++; if (!m.K.ranged && Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 15) mob++; }
      waves.alive = alive;
-@@ -329,7 +328,7 @@ export function createShop(GAME) {
+@@ -329,7 +407,7 @@ export function createShop(GAME) {
        const press = waves.pending && waves.since > 8 && alive <= waves.size * P.over;      // later phases do not wait for the last wave to be cleared
        const room = alive < P.max;                          // a mess, not a pile-up: no new wave while the field is full
        GAME.rigDirector(dt);
@@ -322,6 +706,26 @@ index 5421f10..b5bf572 100644
      }
 
      for (let i = GAME.swarm.length - 1; i >= 0; i--) {
+@@ -483,9 +561,17 @@ export function createShop(GAME) {
+
+   function clearSwarm() {
+     if (PHASES[GAME.PH.i].key === 'hell') GAME.PH.hellN = Math.max(0, GAME.PH.hellN - GAME.hellAlive());      // wiped, not killed: they come back with the next waves
+-    for (const m of GAME.swarm) { m.dead = true; GAME.scene.remove(m.sprite, m.shadow); if (m.rig) GAME.rigBreak(m, true); }
++    // A respawn clears the wave. Persistent posts keep their damage and prisoners.
++    for (let i = GAME.swarm.length - 1; i >= 0; i--) {
++      const m = GAME.swarm[i];
++      if (m.rig && !m.dead) continue;
++      m.dead = true; GAME.scene.remove(m.sprite, m.shadow);
++      if (m.stars) GAME.scene.remove(m.stars);
++      if (m.rig) GAME.rigBreak(m, true);
++      GAME.swarm.splice(i, 1); GAME.swById.delete(m.id);
++    }
+     for (const g of GAME.globs) GAME.scene.remove(g.g, g.ring);
+-    GAME.swarm.length = 0; GAME.globs.length = 0; waves.t = 14; waves.pending = false; waves.since = 0;
++    GAME.globs.length = 0; waves.t = 14; waves.pending = false; waves.since = 0;
+     GAME.resetChubs();
+   }
+
 diff --git a/legacy.js b/legacy.js
 index 4d28184..2874e71 100644
 --- a/legacy.js
@@ -336,28 +740,123 @@ index 4d28184..2874e71 100644
    }
    function frame() {
 diff --git a/net/multiplayer.ts b/net/multiplayer.ts
-index 5b0cc5b..6f56631 100644
+index 5b0cc5b..6390592 100644
 --- a/net/multiplayer.ts
 +++ b/net/multiplayer.ts
-@@ -114,7 +114,7 @@ export function createMultiplayer(GAME) {
+@@ -95,7 +95,18 @@ export function createMultiplayer(GAME) {
+     netLog('host is gone: I took over the monsters (' + GAME.swarm.length + ') and chubziks');
+     for (const m of GAME.swarm) { GS.swId = Math.max(GS.swId, m.id); if (m.net) { m.net = false; m.think = Math.random() * 0.3; m.cd = 0.5; } }
+     for (const c of GAME.chubs) { if (!c.net) continue; c.net = false; c.id = ++GS.chubId; c.rock = c.home = rockStub(c.pos.x, c.pos.z);
++      if (c.captor) {
++        const rig = GAME.swById.get(c.captor)?.rig;
++        if (rig) { c.state = 'captive'; c.slot = 0; continue; }
++        c.captor = 0; c.sprite.visible = c.shadow.visible = true;
++      }
+       if (c.fl & 2 && c.rock.mesh.visible && Math.hypot(c.rock.mesh.position.x - c.pos.x, c.rock.mesh.position.z - c.pos.z) < c.rock.r + 1) c.state = 'perch'; else { c.pos.y = 0; c.state = 'roam'; c.goal.copy(c.pos); c.t = 0; } }
++    for (const m of GAME.swarm) if (m.rig) {
++      const held = GAME.chubs.filter(c => !c.dead && c.captor === m.id);
++      held.forEach((c, i) => { c.slot = i; });
++      m.rig.cargo = held.length;
++    }
++    GS.raidSent = GS.raidSent || GAME.swarm.some(m => m.rig);
+     NET.client = false; NET.isHost = true; NET.hostPeer = null; NET.chMir = new Map(); GAME.waves.t = Math.max(GAME.waves.t, 10);
+     GS.wbSpawned = GAME.swarm.some(m => m.wb && !m.dead);      // the bosses were the old host's: carry on topping them up
+   }
+@@ -114,12 +125,12 @@ export function createMultiplayer(GAME) {
    function netSnap() {                                   // host -> everyone: where every monster and loose chubzik is
      const q = NET.q = (NET.q || 0) + 1;
      const chunks = (rows, per, t) => { const n = Math.max(1, Math.ceil(rows.length / per)); for (let c = 0; c < n; c++) netEv({ t, q, c, n, a: rows.slice(c * per, c * per + per) }); };
 -    const sw = []; for (const m of GAME.swarm) if (!m.dead) sw.push([m.id, GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v, r1(m.pos.x), r1(m.pos.z), (m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0)]);
-+    const sw = []; for (const m of GAME.swarm) if (!m.dead) sw.push([m.id, GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v, r1(m.pos.x), r1(m.pos.z), (m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0) | (m.hell ? 512 : 0)]);
++    const sw = []; for (const m of GAME.swarm) if (!m.dead) sw.push([m.id, GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v, r1(m.pos.x), r1(m.pos.z), (m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0) | (m.hell ? 512 : 0), ...(m.rig ? [m.rig.post, m.rig.hits || 0, m.rig.cargo, r2(Math.max(0, m.rig.fall))] : [])]);
      chunks(sw, 60, 'sw');
      const en = []; GAME.enemies.forEach((e, i) => en.push([i, r1(e.pos.x), r1(e.pos.z), r2(e.yaw), (e.awake ? 1 : 0) | (e.dead ? 2 : 0) | (e.flash > 0 ? 4 : 0) | (e.charge > 0 ? 8 : 0) | (e.carried ? 16 : 0)]));
      netEv({ t: 'en', a: en });
-@@ -133,6 +133,8 @@ export function createMultiplayer(GAME) {
+     if (q % 2) return;
+-    const ch = []; for (const c of GAME.chubs) if (!c.dead && c.state !== 'cart') ch.push([c.id, r1(c.pos.x), r1(c.pos.z), r1(c.pos.y), (c.state === 'flee' || c.state === 'dazed' || c.state === 'tocar' || (c.state === 'arc' && c.next === 'dazed') ? 1 : 0) | (c.state === 'perch' ? 2 : 0)]);
++    const ch = []; for (const c of GAME.chubs) if (!c.dead && c.state !== 'cart') ch.push([c.id, r1(c.pos.x), r1(c.pos.z), r1(c.pos.y), (c.state === 'flee' || c.state === 'dazed' || c.state === 'tocar' || (c.state === 'arc' && c.next === 'dazed') ? 1 : 0) | (c.state === 'perch' ? 2 : 0), ...(c.captor ? [c.captor] : [])]);
+     chunks(ch, 70, 'ch');
+   }
+   function netMirror(d, from) {
+@@ -133,6 +144,15 @@ export function createMultiplayer(GAME) {
          const kind = GAME.SW_KEYS[Math.floor(num(e[1], 0, 99) / 3)] || 'gremlin', x = num(e[2], -ARENA - 50, ARENA + 50), z = num(e[3], -ARENA - 50, ARENA + 50);
          let m = GAME.swById.get(e[0]);
          if (!m || m.dead) { if (GAME.swarm.length > GAME.SW_CAP + 60) continue; m = GAME.spawnCritter(kind, x, z, Math.floor(num(e[1], 0, 99)) % 3, e[0]); m.net = true; if (e[4] & 16) GAME.digOut(m); if (e[4] & 2) GAME.makeMini(m, e[4] & 4); if (e[4] & 32) { GAME.makeWanderer(m); if (e[4] & 256) m.wbLoot = true; } if (e[4] & 64) GAME.makeRig(m); if (e[4] & 128) m.guard = true; if (e[4] & 4) GS.gateSpawned = true; }
++        if (m.rig) {
++          m.rig.post = num(e[5], -GAME.obstacles.length, GAME.altars.length) | 0;
++          m.rig.hits = Math.max(m.rig.hits || 0, num(e[6], 0, 3) | 0);
++          m.rig.cargo = num(e[7], 0, 6) | 0;
++          m.rig.fall = Math.min(m.rig.fall, num(e[8], 0, 1));
++          GS.raidSent = true;
++        }
 +        m.hell = !!(e[4] & 512);
 +        if (m.wb) m.wbLoot = !!(e[4] & 256);
          m.tx = x; m.tz = z; m.q = q; m.seenT = GS.elapsed; if ((e[4] & 1) && m.flash <= 0) m.flash = 0.1; if (e[4] & 8) m.stunVis = Math.max(m.stunVis || 0, 0.3);
        }
        for (const m of GAME.swarm) if (m.net && !m.dead && (last ? m.q !== q : GS.elapsed - m.seenT > 3)) {             // not in the host's list any more: it died
-@@ -362,7 +364,7 @@ export function createMultiplayer(GAME) {
+@@ -150,6 +170,8 @@ export function createMultiplayer(GAME) {
+         const x = num(e[1], -ARENA, ARENA), z = num(e[2], -ARENA, ARENA), y = num(e[3], 0, 40);
+         let c = M.get(e[0]);
+         if (!c || c.dead) { if (M.size > 400) continue; c = GAME.spawnChub(rockStub(x, z), false); c.net = true; c.state = 'net'; c.tp = new THREE.Vector3(); c.pos.set(x, y, z); M.set(e[0], c); }
++        c.captor = num(e[5], 0, 1e9) | 0;
++        c.sprite.visible = true; c.shadow.visible = !c.captor;
+         c.tp.set(x, y, z); c.q = q; c.fl = num(e[4], 0, 3);
+       }
+       if (last) for (const [id, c] of M) if (c.q !== q) { c.dead = true; GAME.scene.remove(c.sprite, c.shadow); M.delete(id); }
+@@ -228,20 +250,47 @@ export function createMultiplayer(GAME) {
+       else if (d.t === 'guards') { const A = GAME.altars[d.k]; if (!NET.client && A && (A.netG || 0) < GS.elapsed) { A.netG = GS.elapsed + 5; NET.applying = false; GAME.altarGuards(A, Math.round(num(d.n, 1, 8))); } }
+       else if (d.t === 'eat') { const x = num(d.x, -ARENA, ARENA), z = num(d.z, -ARENA, ARENA); if (NET.client && Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z) < 50) { GAME.tmp.set(x, 0.6, z); GAME.spawnParticles(GAME.tmp, 0x4f9dff, 10, 7); GAME.SFX.play('chomp', GAME.tmp, { rate: 1.4, vol: 0.7 }); GAME.SFX.play('chub', GAME.tmp, { rate: 0.6 }); } }
+       else if (d.t === 'ambush') { if (!NET.client) { NET.applying = false; GAME.ambush(num(d.x, -ARENA, ARENA), num(d.z, -ARENA, ARENA), d.b === 1); } }
+-      else if (d.t === 'bm') { if (NET.client && Array.isArray(d.b)) { const seen = new Set();
+-          for (const q of d.b) { if (!Array.isArray(q) || !Number.isInteger(q[0])) continue; seen.add(q[0]); let B = GAME.bombs.find(B => B.id === q[0]);
+-            if (!B) B = GAME.addBomb(q[0], num(q[1], -ARENA, ARENA), num(q[2], -ARENA, ARENA), q[3] === 2); if (B.leap || B.fly) continue; B.tx = num(q[1], -ARENA, ARENA); B.tz = num(q[2], -ARENA, ARENA); B.n = num(q[4], 0, 8); GS.bombId = Math.max(GS.bombId, q[0]); }
+-          for (const B of GAME.bombs.slice()) if (!B.leap && !seen.has(B.id)) GAME.dropBomb(B); } }
++      else if (d.t === 'bmland' && !NET.client) {
++        // Only the intended driver knows the exact camera after steering and zoom.
++        // Confirm this once, then broadcast the same pickup coordinates to everyone.
++        const B = GAME.bombs.find(b => b.id === d.i && b.owner === String(from));
++        const R = NET.remotes.get(from);
++        if (R && B?.first && B.drop?.wait && Number.isFinite(d.x) && Number.isFinite(d.z)
++            && Math.max(Math.abs(d.x),Math.abs(d.z)) < ARENA && Math.hypot(d.x - R.pos.x, d.z - R.pos.z) < 60) {
++          B.x = B.tx = d.x; B.z = B.tz = d.z; B.drop.wait = false;
++          B.drop.t = GAME.HAND.arrive; GS.bombNetT = 0;
++        }
++      }
++      else if (d.t === 'bm' && NET.client && (!NET.hostPeer || String(from) === NET.hostPeer) && Array.isArray(d.b)) {
++        const seen = new Set();
++        GS.raidSent = d.raid === true;
++        if (Array.isArray(d.served)) GS.firstBombs = new Set(d.served.filter(s => typeof s === 'string').slice(-16));
++        for (const q of d.b) {
++          if (!Array.isArray(q) || !Number.isInteger(q[0])) continue;
++          seen.add(q[0]);
++          const x = num(q[1], -ARENA, ARENA), z = num(q[2], -ARENA, ARENA);
++          let B = GAME.bombs.find(B => B.id === q[0]);
++          if (!B) {
++            B = GAME.addBomb(q[0], x, z, q[3] === 2, String(q[5] || ''), q[6] === true, num(q[7],0,3) | 0);
++            if (B.drop && !B.drop.local) B.drop.t = num(q[8],0,GAME.HAND.arrive);
++          }
++          if (B.leap || B.fly) continue;
++          if (q[3] !== 2 && B.drop?.wait) { B.drop.wait = false; B.drop.t = GAME.HAND.arrive; B.x = x; B.z = z; }
++          if (!(q[3] === 2 && B.first && B.drop?.local)) { B.tx = x; B.tz = z; }
++          B.n = num(q[4], 0, 8); GS.bombId = Math.max(GS.bombId, q[0]);
++        }
++        for (const B of GAME.bombs.slice()) if (!B.leap && !seen.has(B.id)) GAME.dropBomb(B);
++      }
+       else if (d.t === 'bmx') { if (NET.client) { const B = GAME.bombs.find(B => B.id === d.i), m = GAME.swById.get(d.m); if (B && !B.leap) { if (B.fly && m) { B.leap = { t: 0.62, sx: B.fly.x, sz: B.fly.z, tx: m.pos.x, tz: m.pos.z }; B.fly = null; } else GAME.bombBoom(B, m); } } }
+       else if (d.t === 'loot') { if (NET.client && Array.isArray(d.a)) for (const q of d.a.slice(0, 120)) if (Array.isArray(q) && Number.isInteger(q[0]) && !GAME.loot.some(L => L.id === q[0])) { GAME.addLoot(q[0], q[1] === 1 ? 1 : 0, num(q[2], -ARENA - 80, ARENA + 80), num(q[3], -ARENA, ARENA), num(q[4], -12, 12), num(q[5], 0, 14), num(q[6], -12, 12)); GS.lootId = Math.max(GS.lootId, q[0]); } }
+       else if (d.t === 'lootget') { if (!NET.client) { const i = GAME.loot.findIndex(L => L.id === d.i); if (i >= 0) { const L = GAME.loot[i]; GAME.scene.remove(L.m); GAME.loot.splice(i, 1); netEv({ t: 'lootx', i: L.id }); netEv({ t: 'lootok', gm: L.gem ? 1 : 0 }, from); } } }
+       else if (d.t === 'lootok') { if (NET.client) GAME.lootGain(d.gm === 1); }
+       else if (d.t === 'lootx') { const i = GAME.loot.findIndex(L => L.id === d.i); if (i >= 0) { GAME.scene.remove(GAME.loot[i].m); GAME.loot.splice(i, 1); } }
+       else if (d.t === 'lootreq') { if (!NET.client && (d.k === 'crate' || d.k === 'enemy' || d.k === 'elite')) { NET.applying = false; GAME.lootFrom(d.k, num(d.x, -ARENA, ARENA), num(d.z, -ARENA, ARENA)); } }
+-      else if (d.t === 'righit') { if (NET.client) { const m = GAME.swById.get(d.m), n = num(d.n, 0, 3); if (m && m.rig) m.rig.hits = n; GAME.flashAlert(n >= 3 ? 'LOG MACHINE DOWN!' : 'HIT ' + n + '/3'); } }
++      else if (d.t === 'righit') { if (NET.client) { const m = GAME.swById.get(d.m), n = num(d.n, 0, 3); if (m && m.rig) m.rig.hits = n; GAME.flashAlert((n >= 3 ? 'LOG MACHINE DOWN!' : 'HIT ' + n + '/3') + (d.freed ? '  ·  +' + num(d.freed,0,6) + ' FREE' : '')); } }
+       else if (d.t === 'bmt') { const B = GAME.bombs.find(B => B.id === d.i); if (B && !B.leap) { B.n = 0; B.fly = { x: num(d.x, -ARENA, ARENA), y: num(d.y, 0, 20), z: num(d.z, -ARENA, ARENA), vx: num(d.vx, -40, 40), vy: num(d.vy, 0, 40), vz: num(d.vz, -40, 40), own: false }; } }
+       else if (d.t === 'bmhit') { if (!NET.client) { NET.applying = false; const B = GAME.bombs.find(B => B.id === d.i), m = GAME.swById.get(d.m);
+-          if (B && m && m.rig && !m.dead && Math.hypot(m.pos.x - (B.fly ? B.fly.x : B.x), m.pos.z - (B.fly ? B.fly.z : B.z)) < 25) { B.rigM = m; B.leap = { t: 0.62, sx: B.fly ? B.fly.x : B.x, sz: B.fly ? B.fly.z : B.z, tx: m.pos.x, tz: m.pos.z }; B.fly = null; for (const q of NET.remotes.values()) if (String(q.peer) === String(from)) B.by = [q.pos.x, q.pos.z]; netEv({ t: 'bmx', i: B.id, m: m.id }); } } }
++          if (B && !B.leap && m && m.rig && !m.dead && Math.hypot(m.pos.x - (B.fly ? B.fly.x : B.x), m.pos.z - (B.fly ? B.fly.z : B.z)) < 25) { B.rigM = m; B.leap = { t: 0.62, sx: B.fly ? B.fly.x : B.x, sz: B.fly ? B.fly.z : B.z, tx: m.pos.x, tz: m.pos.z }; B.fly = null; for (const q of NET.remotes.values()) if (String(q.peer) === String(from)) B.by = [q.pos.x, q.pos.z, String(from)]; netEv({ t: 'bmx', i: B.id, m: m.id }); } } }
+       else if (d.t === 'bml') { if (!NET.client) { const B = GAME.bombs.find(B => B.id === d.i); if (B && !B.leap) { B.fly = null; B.x = num(d.x, -ARENA, ARENA); B.z = num(d.z, -ARENA, ARENA); } } }
+       else if (d.t === 'armed') { let R = null; for (const q of NET.remotes.values()) if (String(q.peer) === String(from)) R = q; if (R && (W_GEAR.includes(d.k) || d.k === 'jump')) GAME.armedFx(R, d.k); }
+       else if (d.t === 'bdrop') { if (NET.client) { GS.wbKilled++; GAME.bossDrop(num(d.x, -ARENA, ARENA), num(d.z, -ARENA, ARENA)); } }
+@@ -362,7 +411,7 @@ export function createMultiplayer(GAME) {
    function netSend() {
      NET.room.presence({ game: NET.game, hostNick: NET.hostNick, nick: NET.nick, ride: GS.ride, x: r1(GAME.car.pos.x), z: r1(GAME.car.pos.z), y: r1(GAME.car.y), h: r2(GAME.car.heading), t: r2(GAME.car.heading + GAME.turret.rotation.y),
        cx: r1(GAME.cart.pos.x), cz: r1(GAME.cart.pos.z), ch: r2(GS.ride === 'spider' ? GAME.cart.vis : GAME.cart.heading), cn: GAME.cart.riders.length, cs: GAME.cart.shown ? 1 : 0,
@@ -366,7 +865,7 @@ index 5b0cc5b..6f56631 100644
    }
    // simple stand-in models for the other players
    function buildProxy(k) {
-@@ -444,7 +446,7 @@ export function createMultiplayer(GAME) {
+@@ -444,7 +493,7 @@ export function createMultiplayer(GAME) {
        if (R.pos.distanceTo(GAME.tmp) > 25) R.pos.copy(GAME.tmp); else { R.pos.lerp(GAME.tmp, k); R.vel.lerp(GAME.tmp.set((R.pos.x - ox) / Math.max(dt, 1e-3), 0, (R.pos.z - oz) / Math.max(dt, 1e-3)), 0.25); }
        const th = num(pr.h, -99, 99); R.h += Math.atan2(Math.sin(th - R.h), Math.cos(th - R.h)) * k;
        const up = pr.a === 1; R.up = up; R.peer = p.peer; R.tc.alive = up; R.tc.y = R.pos.y;
@@ -375,7 +874,7 @@ index 5b0cc5b..6f56631 100644
        if (pr !== R.posePr) { R.posePr = pr; if (typeof pr.ph === 'number') { const d = num(pr.ph, -1e4, 1e4) * 2.4 - R.ph; R.ph += Math.abs(d) > 6 ? d : d * 0.3; } }
        const feet = R.ride === 'spider' && Array.isArray(pr.ft) && pr.ft.length === 24 ? pr.ft : null;
        if (R.anim.length && !feet) { const spd = Math.hypot(R.vel.x, R.vel.z), kk = Math.min(1, spd / 5); R.ph += spd * dt * (R.ride === 'spider' ? 0.9 : 1.08) * (R.ride === 'unicorn' ? 2.4 * 0.45 / 1.08 : 1);
-@@ -504,20 +506,21 @@ export function createMultiplayer(GAME) {
+@@ -504,20 +553,22 @@ export function createMultiplayer(GAME) {
      return hints[i];
    }
    // ---- phases: the run is a chain of phases, each a few waves with its own goals and a break before the next. The host runs it ----
@@ -386,7 +885,8 @@ index 5b0cc5b..6f56631 100644
      let o = 0; if (NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up) o++;
 -    return PHASES[PH.i].mul * (PHASES[PH.i].key === 'save' ? 1 + 0.3 * GS.altarsDone : 1) * (1 + 0.35 * Math.min(3, o));
 +    const phase = PHASES[PH.i];
-+    const scale = phase.key === 'save' && GS.altarsDone >= 2 ? phase.last : phase.mul;
++    const progress = THREE.MathUtils.clamp((GS.altarsDone - 1) / (GAME.altars.length - 2), 0, 1);
++     const scale = phase.key === 'save' ? THREE.MathUtils.lerp(phase.mul, phase.last, progress) : phase.mul;
 +    return scale * (1 + 0.35 * Math.min(3, o));
    }
    const hellTotal = () => { let o = 0; if (NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up) o++; return 12 + 4 * Math.min(3, o); };      // 12 for one, +4 per friend
@@ -404,7 +904,7 @@ index 5b0cc5b..6f56631 100644
      if (k === 'hell') return PH.hellN >= hellTotal() && hellAlive() === 0;
      return false;
    }
-@@ -525,7 +528,7 @@ export function createMultiplayer(GAME) {
+@@ -525,7 +576,7 @@ export function createMultiplayer(GAME) {
      PH.i = i; PH.brk = brk; PH.wv = 0; PH.clr = 0; PH.t = 0; PH.cardT = brk > 0 ? brk : 3.5; PH.shown = -1;
      GAME.waves.pending = false; GAME.waves.gap = 3;
      const k = PHASES[i].key;
@@ -413,7 +913,7 @@ index 5b0cc5b..6f56631 100644
      GAME.SFX.play('wave', null, { rate: 0.8 });
    }
    function phAdvance() {                               // host: goals met, on to the next phase
-@@ -534,12 +537,9 @@ export function createMultiplayer(GAME) {
+@@ -534,12 +585,9 @@ export function createMultiplayer(GAME) {
      netEv({ t: 'ph', i, b: PH.brk });
      if (PHASES[i].key === 'boss') netEv({ t: 'gate' });
    }
@@ -427,7 +927,7 @@ index 5b0cc5b..6f56631 100644
      if (!NET.client) netEv({ t: 'fd', k: kind, i: idx });
    }
    function phScan() {                                  // anyone driving close enough discovers things (each machine checks, the host's word is final)
-@@ -574,25 +574,28 @@ export function createMultiplayer(GAME) {
+@@ -574,25 +622,28 @@ export function createMultiplayer(GAME) {
        if (PH.shown !== PH.i) { PH.shown = PH.i; phPn.textContent = 'PHASE ' + (PH.i + 1) + ' / ' + PHASES.length; phNm.textContent = P.name; phDs.textContent = P.desc;
          phEl.classList.remove('slap'); void phEl.offsetWidth; phEl.classList.add('slap'); phFitW = 0; }
        if (phFitW !== innerWidth) phFit();
@@ -454,7 +954,7 @@ index 5b0cc5b..6f56631 100644
 +      t = tk(GAME.firstGun() === 'nova' ? 'Grab the nova' : 'Grab the fan gun', !!GAME.weapons[GAME.firstGun()]);
 +    } else if (P.key === 'haul' || P.key === 'save') {
 +      const carrying = GAME.cart.riders.length;
-+      t = tk('Altars fed', GS.altarsDone >= 3, GS.altarsDone + '/3');
++      t = tk('Altars fed', GS.altarsDone >= GAME.altars.length, GS.altarsDone + '/' + GAME.altars.length);
 +      t += tk(carrying ? 'Deliver to a pink altar' : 'Pick up chubziks', false, carrying ? carrying + ' aboard' : '');
 +      const available = GAME.pedestals.find(p => p.state !== 'gone');
 +      if (available) t += tk('Optional · ' + GAME.AB_INFO[GAME.pedIcon(available.k)].title, false);
@@ -468,7 +968,16 @@ index 5b0cc5b..6f56631 100644
    }
    // ---- minimap (bottom right, turned to match the iso camera) and the objectives panel ----
    const mmEl = document.getElementById('minimap'), mmX = mmEl.getContext('2d'), tasksEl = document.getElementById('tasks');
-@@ -618,11 +621,14 @@ export function createMultiplayer(GAME) {
+@@ -606,7 +657,7 @@ export function createMultiplayer(GAME) {
+     const S = mmEl.width, k = (S - 10 * dpr) / Math.max(u1 - u0, v1 - v0), cu = (u0 + u1) / 2, cv = (v0 + v1) / 2;
+     return { S, dpr, k, f: (x, z) => [S / 2 + ((x - z) - cu) * k, S / 2 + ((x + z) - cv) * k] };
+   }
+-  function nestCount(R) { let n = 0; for (const c of GAME.chubs) if (!c.dead && c.state !== 'cart' && Math.hypot(c.pos.x - R.mesh.position.x, c.pos.z - R.mesh.position.z) < R.r + 9) n++; return n; }
++  function nestCount(R) { let n = 0; for (const c of GAME.chubs) if (!c.dead && !c.captor && c.state !== 'cart' && Math.hypot(c.pos.x - R.mesh.position.x, c.pos.z - R.mesh.position.z) < R.r + 9) n++; return n; }
+   function updateMinimap(dt) {
+     if ((mmT -= dt) > 0) return; mmT = 0.12;
+     const show = !GAME.startEl.isConnected; mmEl.style.display = show ? 'block' : 'none'; if (!show) return;
+@@ -618,13 +669,17 @@ export function createMultiplayer(GAME) {
      const label = (px, py, t, col, size) => { x.font = `800 ${size * dpr}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
      if (PH.gate) { const [gx, gy] = f(ARENA, 0); label(gx, gy, GAME.boss.state === 'dead' ? '✔' : GS.gateOpen ? '☠' : '🔒', GS.gateOpen ? '#ffd27a' : '#c8c0b8', 11); }    // the boss gate
      if (GAME.boss.ph === 2 && GAME.boss.state !== 'dead' && GAME.boss.state !== 'idle') { const [bx, by] = dot(GAME.BOSS_POS.x, GAME.BOSS_POS.z, 6, '#ff7a1a'); label(bx, by, '☠', '#1a1014', 10); }      // the Pyramidon out in the field
@@ -483,9 +992,13 @@ index 5b0cc5b..6f56631 100644
 +      const [x,y] = dot(m.pos.x, m.pos.z, 5, '#ff5635'); label(x,y,'!', '#1a1014',12);
 +    }
      for (const B of GAME.bombs) if (!B.leap) { const [px, py] = dot(B.x, B.z, 4, '#ff6a3a'); label(px, py - 9 * dpr, '●', '#1a1a1a', 10); }
-     for (const m of GAME.swarm) if (m.rig && !m.dead) { const [px, py] = f(m.pos.x, m.pos.z); label(px, py, '✱', '#d8a060', 13); }
+-    for (const m of GAME.swarm) if (m.rig && !m.dead) { const [px, py] = f(m.pos.x, m.pos.z); label(px, py, '✱', '#d8a060', 13); }
++    for (const m of GAME.swarm) if (m.rig && !m.dead) { const [px, py] = f(m.pos.x, m.pos.z); label(px, py, '✱', m.rig.cargo ? '#ff804a' : '#d8a060', 13);
++      if (m.rig.cargo) label(px, py - 9 * dpr, String(m.rig.cargo), '#7fc0ff', 11); }
      for (const R of NET.remotes.values()) if (R.up) dot(R.pos.x, R.pos.z, 3.4, '#9cf59a');
-@@ -637,22 +643,32 @@ export function createMultiplayer(GAME) {
+     if (GAME.car.alive) {                                   // me: an arrow along the heading
+       const [px, py] = f(GAME.car.pos.x, GAME.car.pos.z), hx = Math.sin(GAME.car.heading), hz = Math.cos(GAME.car.heading), du = (hx - hz), dv = (hx + hz), L = Math.hypot(du, dv) || 1, ux = du / L, uy = dv / L, s = 6 * dpr;
+@@ -637,22 +692,32 @@ export function createMultiplayer(GAME) {
      if ((hintT -= dt) <= 0) {                           // what is worth pointing at: refreshed a few times a second
        hintT = 0.3; hintList = [];
        if (!GAME.startEl.isConnected && GAME.car.alive && !GAME.angel.on && !GAME.inRoom(GAME.car.pos.x, GAME.car.pos.z)) {
@@ -506,7 +1019,7 @@ index 5b0cc5b..6f56631 100644
 +          if (!passengers || (A && passengers < GAME.ALTAR_NEED - A.n)) {
 +            const nests = GAME.rocks.filter(R => R.mesh.visible && nestCount(R) > 0)
 +              .map(R => R.mesh.position).sort((a,b) => dist(a.x,a.z) - dist(b.x,b.z));
-+            const point = nests[0] || GAME.chubs.find(c => !c.dead && c.state !== 'cart' && c.state !== 'sacrifice')?.pos;
++            const point = nests[0] || GAME.chubs.find(c => !c.dead && !c.captor && c.state !== 'cart' && c.state !== 'sacrifice')?.pos;
 +            if (point) hintList.push({x:point.x,z:point.z,d:dist(point.x,point.z),range:999,col:'#7fc0ff',text:'☻',cap:'chubziks'});
 +          }
 +        }
@@ -518,7 +1031,8 @@ index 5b0cc5b..6f56631 100644
 -          if (nb && nd < 140) hintList.push({ x: nb.x, z: nb.z, d: nd, range: 999, col: '#ff6a3a', text: '●', cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? 'bomb incoming' : 'bomb' }); }
 +          if (nb && nd < 140) hintList.push({ x: nb.x, z: nb.z, d: nd, range: 999, col: '#ff6a3a', text: '●', cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? 'bomb incoming' : 'optional · bomb' }); }
          else { let nr = null, nd = 1e9; for (const m of GAME.swarm) if (m.rig && !m.dead) { const d = Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z); if (d < nd) { nd = d; nr = m; } }
-           if (nr) hintList.push({ x: nr.pos.x, z: nr.pos.z, d: nd, range: 999, col: '#ff6a3a', text: '✱', cap: 'log machine ' + (nr.rig.hits || 0) + '/3' }); }
+-          if (nr) hintList.push({ x: nr.pos.x, z: nr.pos.z, d: nd, range: 999, col: '#ff6a3a', text: '✱', cap: 'log machine ' + (nr.rig.hits || 0) + '/3' }); }
++          if (nr) hintList.push({ x: nr.pos.x, z: nr.pos.z, d: nd, range: 999, col: '#ff6a3a', text: '✱', cap: (nr.rig.cargo ? 'free ' + nr.rig.cargo + ' · ' : nr.rig.post > 0 ? 'guard ' : 'thief ') + (nr.rig.hits || 0) + '/3' }); }
          for (const p of GAME.pickups) if (p.own) hintList.push({ x: p.x, z: p.z, d: Math.hypot(p.x - GAME.car.pos.x, p.z - GAME.car.pos.z), range: 999, col: '#ffd23a', text: '★', cap: GAME.AB_INFO[p.type].title });      // your gear drop: always pointed at
 -        if (GS.worldUp) GAME.altars.forEach(A => { const d = Math.hypot(A.x - GAME.car.pos.x, A.z - GAME.car.pos.z); if (!A.done && d < 60) hintList.push({ x: A.x, z: A.z, d, range: 60, col: '#ff7ad8', text: PH.i < 2 ? '?' : A.n + '/' + GAME.ALTAR_NEED, cap: PH.i < 2 ? 'altar' : 'sacrifice!' }); });
          if (GAME.boss.ph === 2 && GAME.boss.state !== 'dead' && GAME.boss.state !== 'idle') hintList.push({ x: GAME.BOSS_POS.x, z: GAME.BOSS_POS.z, d: Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z), range: 999, col: '#ff7a1a', text: 'BOSS', cap: 'kill boss' });
@@ -527,6 +1041,19 @@ index 5b0cc5b..6f56631 100644
        }
      }
      if (hintT === 0.3 && !GAME.startEl.isConnected && NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up)
+diff --git a/rides/rides.ts b/rides/rides.ts
+index d374a65..80974be 100644
+--- a/rides/rides.ts
++++ b/rides/rides.ts
+@@ -74,7 +74,7 @@ export function createRides(GAME) {
+         pg.computeVertexNormals(); }
+       pyr.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0x3a9ab0, transparent: true, opacity: 0.42, roughness: 0.6, metalness: 0, envMap: GS.ENV, envMapIntensity: 0.2, flatShading: true, depthWrite: false, side: THREE.DoubleSide })));
+       pyr.add(new THREE.LineSegments(new THREE.EdgesGeometry(pg, 1), GAME.glow(new THREE.LineBasicMaterial({ color: 0x9af5ff }), 1.2)));
+-      const pilots = [-1, 1].map(sd => { const s = new THREE.Sprite(GAME.chubMats[0][0]); s.center.set(0.5, 0.05); s.scale.set(0.8, 0.8, 1); s.position.set(sd * 0.3, -0.62, 0); s.renderOrder = -1; pyr.add(s); return s; });
++      const pilots = [-1, 1].map(sd => { const s = new THREE.Sprite(GAME.chubMats[0][0]); s.center.set(0.5, 0.05); const size = 0.8 * 1.18; s.scale.set(size, size, 1); s.position.set(sd * 0.35, -0.62, 0); s.renderOrder = -1; pyr.add(s); return s; });
+       // the eye: a flat burning oval with a slit pupil, scowling
+       const eyeMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 } },
+         vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
 diff --git a/weapons/weapons.ts b/weapons/weapons.ts
 index 13b716e..4eb12c5 100644
 --- a/weapons/weapons.ts
@@ -547,11 +1074,95 @@ index 13b716e..4eb12c5 100644
      GS.abDirty = true; GS.abSig = ''; GAME.toast(lost[0], lost[1]); lossFxStart(lost[0], lost[1] !== 'LOST');
    }
    // what you lost pops out of the wreck, smoulders and breaks apart: whole icon for a skill or gun, a half-size one for a level
+diff --git a/world/arena.ts b/world/arena.ts
+index 3cd2282..1a05146 100644
+--- a/world/arena.ts
++++ b/world/arena.ts
+@@ -5,6 +5,7 @@ import { GS } from '../game/state.ts';
+ import { scaleUV, worldUV } from '../textures/uv.ts';
+ import { wetGround } from '../textures/wet.ts';
+ import { CrewArt, createCrew } from '../ui/crew.ts';
++import { ALTAR_SITES, NEST_CLEARANCE } from '../data/world.js';
+ import { ARENA } from '../data/index.js';
+
+ export function createArena(GAME) {
+@@ -148,13 +149,23 @@ export function createArena(GAME) {
+   const trueRandom = Math.random;
+   function seedRandom(s0) { let s = s0 >>> 0; GS.worldRnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+-  function freeSpot(r, minDist = 14) {
+-    for (let i = 0; i < 80; i++) {
+-      const x = rand(-ARENA + 6, ARENA - 6), z = rand(-ARENA + 6, ARENA - 6);
++  function freeSpot(r, minDist = 14, nest = false) {
++    const edge = ARENA - (nest ? 16 : 6);
++    for (let i = 0; i < (nest ? 1200 : 80); i++) {
++      const x = rand(-edge, edge), z = rand(-edge, edge);
++      if (ALTAR_SITES.some(A => Math.hypot(x - A.x, z - A.z) < (nest ? NEST_CLEARANCE : 9 + r))) continue;
++      if (nest && rocks.some(R => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) < (i < 300 ? 42 : 30))) continue;
+       if (Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z) < minDist) continue;
+       if (GAME.obstacles.some(o => o.mesh.visible && Math.abs(o.mesh.position.x - x) < o.hx + r + 1 && Math.abs(o.mesh.position.z - z) < o.hz + r + 1)) continue;
+       return [x, z];
+     }
++    if (nest) {
++      // Deterministic fallback even if the random sequence repeats.
++      for (let x = -edge; x <= edge; x += 8) for (let z = -edge; z <= edge; z += 8) {
++        if (Math.hypot(x, z) >= minDist && ALTAR_SITES.every(A => Math.hypot(x - A.x, z - A.z) >= NEST_CLEARANCE)
++            && rocks.every(R => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) >= 24)) return [x, z];
++      }
++    }
+     return [rand(-ARENA + 6, ARENA - 6), rand(-ARENA + 6, ARENA - 6)];
+   }
+
 diff --git a/world/chubziks.ts b/world/chubziks.ts
-index b896020..82abac1 100644
+index b896020..bf0dea4 100644
 --- a/world/chubziks.ts
 +++ b/world/chubziks.ts
-@@ -302,7 +302,17 @@ export function createChubziks(GAME) {
+@@ -2,12 +2,13 @@
+ // ---------- chubziks: small blue locals. Monsters hunt them, they hide on rocks, you scoop them into a cart ----------
+ // Moved from legacy.js (step 3): what it uses from the rest of the game comes through GAME, what it hands back is returned.
+ import { THREE } from '../three.js';
++import { ALTAR_SITES } from '../data/world.js';
+ import { GS } from '../game/state.ts';
+ import { CrewArt } from '../ui/crew.ts';
+ import { ARENA, SW_KINDS } from '../data/index.js';
+
+ export function createChubziks(GAME) {
+-  const CHUB_FR = 4, CHUB_SIZE = 1.3, CHUB_CAP = 34;
++  const CHUB_FR = 4, CHUB_SIZE = 1.3 * 1.18, CHUB_CAP = 34;
+   function drawChub(c, f, scared) {                    // 96 x 96
+     const TAU = Math.PI * 2, s = Math.sin(f / CHUB_FR * TAU), bob = Math.abs(s) * 3, ink = '#14233f';
+     c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = ink; c.lineWidth = 4;
+@@ -182,7 +183,7 @@ export function createChubziks(GAME) {
+     if (!GAME.rocks.length) GAME.flashAlert('NO ROCKS LEFT');
+   }
+
+-  // ---- altars: three of them, each wants ALTAR_NEED chubziks from the cart. All three lit opens the boss gate ----
++  // Each altar wants ALTAR_NEED passengers. The first can be any of them.
+   GAME.seedRandom(GAME.SEED + 7);
+   const ALTAR_NEED = 5, ALTAR_WAVE = 30, altars = [];
+   const altTEl = document.getElementById('altT');
+@@ -191,18 +192,13 @@ export function createChubziks(GAME) {
+     const idx = g.index.array; for (let i = 0; i < idx.length; i += 6) if (Math.floor(i / 6) % 3 !== 2) keep.push(...idx.slice(i, i + 6)); g.setIndex(keep); return g; })();
+   GS.gateSpawned = false; GS.altarsDone = 0; GS.gateOpen = false;
+   function openGate() { if (GS.gateOpen) return; GS.gateOpen = true; GAME.flashAlert('THE GATE OPENS'); GAME.setDoor(false); GAME.crewSay('gate', 1, true); }
+-  function gateTick() {                                 // host: all three altars fed -> nine mini-bosses at the gate; it opens when they are dead
++  function gateTick() {                                 // host: all altars fed -> nine mini-bosses at the gate; it opens when they are dead
+     return;                                            // the phases open the gate now (after the loot run)
+   }
+   const altNEl = document.getElementById('altN');
+   {
+     const stone = new THREE.MeshStandardMaterial({ color: 0x4a4458, roughness: 0.9, flatShading: true });
+-    for (let k = 0; k < 3; k++) {
+-      const a = 2.4 + k * 2.094; let x = Math.cos(a) * 112, z = Math.sin(a) * 112;
+-      for (let t = 0; t < 60; t++) {
+-        const cx = Math.cos(a) * 112 + GAME.rand(-1, 1) * t * 0.3, cz = Math.sin(a) * 112 + GAME.rand(-1, 1) * t * 0.3;
+-        if (!GAME.obstacles.some(o => o.mesh.visible && Math.abs(o.mesh.position.x - cx) < o.hx + 6 && Math.abs(o.mesh.position.z - cz) < o.hz + 6)) { x = cx; z = cz; break; }
+-      }
++    for (const { x, z } of ALTAR_SITES) {
+       const g = new THREE.Group(); g.position.set(x, 0, z); GAME.scene.add(g);
+       const dais = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 4.1, 0.3, 8), stone); dais.position.y = 0.15; dais.receiveShadow = true; g.add(dais);
+       const runes = [];
+@@ -302,7 +298,17 @@ export function createChubziks(GAME) {
    const altHud = () => { altNEl.textContent = altars.map(A => A.done ? '✔' : A.n + '/' + ALTAR_NEED).join(' · '); };
    const aliveNEl = document.getElementById('aliveN'), unloadBtn = document.getElementById('unload');
    let aliveT = 0; GS.unloadAltar = null;
@@ -570,7 +1181,7 @@ index b896020..82abac1 100644
    for (const ev of ['mousedown', 'touchstart', 'pointerdown']) unloadBtn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'touchstart') { e.preventDefault(); doUnload(); } }, { passive: false });
    unloadBtn.addEventListener('click', e => { e.stopPropagation(); doUnload(); });
    addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat) doUnload(); });
-@@ -320,10 +330,12 @@ export function createChubziks(GAME) {
+@@ -320,10 +326,12 @@ export function createChubziks(GAME) {
      A.fill.scale.x = Math.max(0.001, A.n / ALTAR_NEED); altHud();
      if (A.n >= ALTAR_NEED && !A.done) {
        A.done = true; GS.altarsDone++; altHud();
@@ -580,11 +1191,11 @@ index b896020..82abac1 100644
        GAME.tmp.set(A.x, 2, A.z); GAME.flash(GAME.tmp, 0xffd27a, 30, 0.6, 5); GAME.burst(GAME.tmp, 0xffd27a, 16, 3, 9, 0.5); GS.shake = Math.max(GS.shake, 0.7);
        GAME.SFX.play('boss_roar', GAME.tmp, { rate: 1.6, vol: 0.6 }); GAME.SFX.play('loot', GAME.tmp);
 -      GAME.flashAlert(GS.altarsDone >= 3 ? 'ALL ALTARS FED' : 'ALTAR AWAKENED ' + GS.altarsDone + '/3'); GAME.crewSay('altar', 1, true);
-+      GAME.flashAlert('ALTAR ' + GS.altarsDone + '/3   +30 ◆'); GAME.crewSay('altar', 1, true);
++      GAME.flashAlert('ALTAR ' + GS.altarsDone + '/' + altars.length + '   +30 ◆'); GAME.crewSay('altar', 1, true);
      }
    }
    function altarNear(A) {                                // distance from the altar to the nearest player who is up
-@@ -333,7 +345,7 @@ export function createChubziks(GAME) {
+@@ -333,7 +341,7 @@ export function createChubziks(GAME) {
    }
    function altarWave(A, kind) {                          // kind 1: it just woke up; 2: the timer ran out. The host also spawns the guard
      A.waveAt = GS.elapsed; A.pulse = 1;
@@ -593,7 +1204,7 @@ index b896020..82abac1 100644
      const near = Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z) < 70;      // only the players around it hear it laugh
      GAME.tmp.set(A.x, 3, A.z);
      if (kind === 1) { if (near) { GAME.SFX.play('laugh', null); GAME.flashAlert('THE ALTAR HUNGERS'); GS.shake = Math.max(GS.shake, 0.5); } GAME.flash(GAME.tmp, 0xff3a5a, 18, 0.5, 4); GAME.burst(GAME.tmp, 0x5a2a4a, 14, 3, 8, 0.5); }
-@@ -349,7 +361,7 @@ export function createChubziks(GAME) {
+@@ -349,7 +357,7 @@ export function createChubziks(GAME) {
        A.crystal.material.color.setRGB(A.done ? lv : lv * 0.25, A.done ? lv * 0.72 : lv * 0.7, A.done ? lv * 0.25 : lv);
        if (!GS.worldUp) { A.bar.visible = A.zone.visible = false; continue; }
        A.bar.quaternion.copy(GAME.camera.quaternion); A.bar.visible = !A.done || A.pulse > 0;
@@ -602,7 +1213,7 @@ index b896020..82abac1 100644
        const dA = Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z), up = GAME.car.alive && GAME.car.depth < 0.3;
        let guards = 0, close = 0;
        for (const m of GAME.swarm) if (!m.dead) { if (m.home === A) guards++; if (Math.hypot(m.pos.x - A.x, m.pos.z - A.z) < 15) close++; }
-@@ -377,7 +389,7 @@ export function createChubziks(GAME) {
+@@ -377,7 +385,7 @@ export function createChubziks(GAME) {
        if (!A.approved || A.cd > 0 || !cart.riders.length || !up) continue;
        if (A.n + A.pending >= ALTAR_NEED || dA > ALTAR_ZONE) continue;
        const c = cart.riders.pop(); cartNEl.textContent = cart.riders.length;      // off the cart, up to the crystal
@@ -611,7 +1222,7 @@ index b896020..82abac1 100644
        GAME.tmp.set(A.x, 3.3, A.z); chubArc(c, GAME.tmp, 0.55, 'sacrifice', 2.5);
        GAME.SFX.play('chub', c.pos, { rate: 1.3 });
      }
-@@ -402,7 +414,11 @@ export function createChubziks(GAME) {
+@@ -402,7 +410,11 @@ export function createChubziks(GAME) {
        if (carBub.said < 1 && t >= 0) { carBub.said = 1; GAME.SFX.play('chub', GAME.car.pos, { rate: 0.55 }); }
        if (carBub.said < 2 && t >= 0.9) { carBub.said = 2; GAME.SFX.play('pickup', GAME.car.pos, { vol: 0.4, rate: 1.5 }); }
        if (carBub.said < 3 && t >= 1.8) { carBub.said = 3; GAME.SFX.play('pickup', GAME.car.pos, { vol: 0.5, rate: 0.8 }); }
@@ -625,10 +1236,32 @@ index b896020..82abac1 100644
      }
      gateTick();
 diff --git a/world/finale.ts b/world/finale.ts
-index 235c658..68d75eb 100644
+index 235c658..cc9952d 100644
 --- a/world/finale.ts
 +++ b/world/finale.ts
-@@ -101,14 +101,14 @@ export function createFinale(GAME) {
+@@ -59,7 +59,7 @@ export function createFinale(GAME) {
+     if (angel.phase === 'wait' && t > 5.2) {             // call them all home, cart included, wherever they are
+       angel.phase = 'gather';
+       GAME.cart.riders.length = 0; GAME.cartNEl.textContent = 0;
+-      const all = GAME.chubs.filter(c => !c.dead && c.state !== 'sacrifice');
++      const all = GAME.chubs.filter(c => !c.dead && !c.captor && c.state !== 'sacrifice');
+       if (GAME.NET.on && GAME.NET.game) for (const R of GAME.NET.remotes.values()) {            // whoever rides with passengers sends them up as well
+         for (const sp of (R.riders || []).filter(q => q.visible)) all.push({ sprite: sp, shadow: new THREE.Object3D(), pos: sp.position.clone(), from: new THREE.Vector3(), t: 0, T: 1, state: 'ascend', ghost: true });
+         R.riders = [];
+@@ -88,9 +88,11 @@ export function createFinale(GAME) {
+     if (angel.phase === 'done' && !angel.shown && t > angel.doneT + 1.4) {
+       angel.shown = true; ascEl.style.display = 'none';
+       const fed = GAME.altars.reduce((a, A) => a + A.n, 0), mm = Math.floor(GS.elapsed / 60), ss = String(Math.floor(GS.elapsed % 60)).padStart(2, '0');
+-      const verdict = angel.saved === 0 ? 'The angel came for nothing.' : angel.saved >= GS.chubEaten + fed ? 'More saved than lost. The angel beams.' : angel.saved >= fed ? 'A fair trade, by wasteland standards.' : 'The altars ate better than the angel.';
++      const captive = GAME.chubs.filter(c => !c.dead && c.captor).length;
++      const verdict = angel.saved === 0 ? 'The angel came for nothing.' : angel.saved >= GS.chubEaten + fed + captive ? 'More saved than lost. The angel beams.' : angel.saved >= fed ? 'A fair trade, by wasteland standards.' : 'The altars ate better than the angel.';
+       resEl.innerHTML = `<h2>THE CHUBZIKS ASCEND</h2><div class="big">${angel.saved}</div><div class="sub">saved</div>
+         <table><tr><td>Fed to the altars</td><td>${fed}</td></tr><tr><td>Eaten by monsters</td><td>${GS.chubEaten}</td></tr>
++        <tr><td>Still captive</td><td>${captive}</td></tr>
+         <tr><td>Monsters destroyed</td><td>${GS.enemyKills}</td></tr><tr><td>Crates smashed</td><td>${GS.kills}</td></tr><tr><td>Pillars and rocks flattened</td><td>${GS.pillarsSmashed}</td></tr>
+         <tr><td>Time</td><td>${mm}:${ss}</td></tr></table><p>${verdict}</p><button id="again">PLAY AGAIN</button>`;
+       resEl.style.display = 'block';
+@@ -101,14 +103,14 @@ export function createFinale(GAME) {
    let resInit = false;
    function seedResidents() {                           // packs that live around some of the rocks and lay siege to them
      if (!GAME.rocks.length || GAME.NET.client) return;
@@ -645,7 +1278,7 @@ index 235c658..68d75eb 100644
      GS.chubSpawnT -= dt;
      if (GS.chubSpawnT <= 0 && !GAME.NET.client) {                             // the colony slowly refills, a resident pack too
        GS.chubSpawnT = 3; GS.chubTick++;
-@@ -118,7 +118,18 @@ export function createFinale(GAME) {
+@@ -118,7 +120,18 @@ export function createFinale(GAME) {
          if (gone.length) { const o = gone[Math.floor(Math.random() * gone.length)]; GAME.rockGrow(o); GAME.netEv({ t: 'rock', i: GAME.obstacles.indexOf(o) }); for (let i = 0; i < 4; i++) GAME.spawnChub(o, true); }
        }
        let loose = 0; for (const c of GAME.chubs) if (c.state !== 'cart') loose++;
@@ -658,10 +1291,55 @@ index 235c658..68d75eb 100644
 +        if (urgent.length) {
 +          const A = urgent[GS.chubTick % urgent.length];
 +          const near = GAME.nearestRock(A.x,A.z);
-+          if (near && !GAME.chubs.some(c => !c.dead && c.state !== 'cart' && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
++          if (near && !GAME.chubs.some(c => !c.dead && !c.captor && c.state !== 'cart' && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
 +        }
 +        GAME.spawnChub(nest,true);
 +      }
        let res = 0; for (const m of GAME.swarm) if (!m.dead && m.home) res++;
        if (GS.chubTick % 2 === 0 && !angel.on && res < 40 && GAME.rocks.length) { const R = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)]; if (Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z) > 45) { const a = Math.random() * 6.283; GAME.spawnCritter(Math.random() < 0.3 ? 'spitter' : 'gremlin', R.mesh.position.x + Math.cos(a) * (R.r + 7), R.mesh.position.z + Math.sin(a) * (R.r + 7)).home = R; } }
      }
+@@ -126,6 +139,22 @@ export function createFinale(GAME) {
+     for (let i = GAME.chubs.length - 1; i >= 0; i--) {
+       const c = GAME.chubs[i];
+       if (c.dead) { GAME.chubs.splice(i, 1); continue; }
++      if (c.captor) {
++        const m = GAME.swById.get(c.captor);
++        c.shadow.visible = false;
++        c.sprite.visible = !!m && !m.dead && !angel.on;
++        if (!c.sprite.visible) continue;
++        if (c.net) c.pos.lerp(c.tp, 1 - Math.exp(-14 * dt));
++        else {
++          const offset = (c.slot - (m.rig.cargo - 1) / 2) * GAME.CHUB_SIZE * 0.72;
++          const y = 14.1 + 0.28 * Math.sin(c.phase * 2);
++          c.pos.lerp(GAME.tmp.set(m.pos.x + offset, y, m.pos.z - offset), 1 - Math.exp(-8 * dt));
++        }
++        c.phase += dt * 4;
++        c.sprite.material = GAME.chubMats[1][Math.floor(c.phase) % GAME.CHUB_FR];
++        c.sprite.position.copy(c.pos); c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
++        continue;
++      }
+       if (c.net && !angel.on) {                          // mirrored from the lobby host
+         const k = 1 - Math.exp(-9 * dt), ox = c.pos.x, oz = c.pos.z;
+         if (c.pos.distanceTo(c.tp) > 12) c.pos.copy(c.tp); else c.pos.lerp(c.tp, k);
+@@ -227,7 +256,7 @@ export function createFinale(GAME) {
+   const autoV = new THREE.Vector3();
+   function onScreen(x, z) { autoV.set(x, 1, z).project(GAME.camera); return Math.abs(autoV.x) < 1.05 && Math.abs(autoV.y) < 1.05; }
+   function pickAutoTarget() {
+-    const ok = e => e && !e.dead && !e.carried && e.awake && Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) < 30 && onScreen(e.pos.x, e.pos.z);
++    const ok = e => e && !e.dead && !e.rig && !e.carried && e.awake && Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) < 30 && onScreen(e.pos.x, e.pos.z);
+     if (GS.autoTarget && GS.autoTarget !== GAME.boss && ok(GS.autoTarget)) return GS.autoTarget;   // sticky, no jitter between two biters
+     let best = null, bd = 26;
+     for (const e of GAME.enemies) if (ok(e)) { const d = Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z); if (d < bd) { bd = d; best = e; } }
+diff --git a/world/setup.ts b/world/setup.ts
+index 1462ec5..a74ef18 100644
+--- a/world/setup.ts
++++ b/world/setup.ts
+@@ -4,7 +4,7 @@ import { GS } from '../game/state.ts';
+
+ export function createWorldSetup(GAME) {
+   GAME.seedRandom(GAME.SEED);
+-  for (let i = 0; i < 18; i++) { const [x, z] = GAME.freeSpot(7, 24); GAME.addRock(x, z); }
++  for (let i = 0; i < 18; i++) { const [x, z] = GAME.freeSpot(7, 24, true); GAME.addRock(x, z); }
+   for (let i = 0; i < 64; i++) { const [x, z] = GAME.freeSpot(3); GAME.addPillar(x, z); }
+   for (let i = 0; i < 80; i++) GAME.addCrate();
+   GS.kills = 0;

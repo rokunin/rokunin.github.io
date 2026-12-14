@@ -21,7 +21,7 @@ window.drive=seconds=>{
     const ped=near(d.pedestals.filter(p=>p.state!=='gone'));
     const drop=near(d.pickups.filter(p=>p.own)),marked=near(live.filter(m=>m.wbLoot));
     const a=near(d.altars.filter(a=>!a.done)),count=d.cart.riders.length;
-    const ch=near(d.chubs.filter(z=>!z.dead&&!['cart','arc','perch','sacrifice'].includes(z.state)))
+    const ch=near(d.chubs.filter(z=>!z.dead&&!['cart','arc','perch','sacrifice','captive'].includes(z.state)))
        ||near(d.chubs.filter(z=>z.state==='perch'));
     let stop=false;
     if(phase===4) {

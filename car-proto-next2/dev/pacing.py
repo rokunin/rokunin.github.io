@@ -1,5 +1,5 @@
 """Objective and economy regressions on the same test build used by drive.py.
-    CHROME=... python3 dev/pacing.py /tmp/check158 [--coop]
+    CHROME=... python3 dev/pacing.py /tmp/check159 [--coop]
 """
 from drive import harness, manual, h, ev
 from pathlib import Path
@@ -14,7 +14,7 @@ const step=n=>{for(let i=0;i<n;i++)__step()};
 const count=pred=>d.swarm.filter(m=>!m.dead&&pred(m)).length;
 const rig=m=>m.rig, wb=m=>m.wb;
 __hx.fixed=1/30;
-check(d.BUILD===158,'build');
+check(d.BUILD===159,'build');
 step(2);
 const first=d.firstGun();
 check(d.pedestals.length===1 && first===(d.ride==='halo'?'nova':'spread'),'first pedestal');
@@ -47,14 +47,17 @@ d.weapons[first]=3;d.deathToll();
 check(d.weapons[first]===1,'one paid level lost');
 d.deathToll();check(d.W_GEAR.every(k=>d.weapons[k]===1)&&d.kit().every(k=>d.abilities[k]),'kit protected');
 d.clearSwarm();d.spawnWave();const middle=d.waves.size;
-deposit(1,5);d.clearSwarm();d.spawnWave();const end=d.waves.size;
+check(d.altars.length===5 && d.rocks.every(r=>d.altars.every(a=>Math.hypot(a.x-r.mesh.position.x,a.z-r.mesh.position.z)>=62)),'nest clearance');
+const total=4+Math.floor(d.rocks.length/2);
+check(count(rig)===total && count(m=>m.rig?.post>0)===4,'one raid');
+const guards=d.swarm.filter(m=>m.rig?.post>0);
+check(guards.every(m=>m.rig.post!==1 && Math.abs(m.pos.distanceTo(d.altars[m.rig.post-1].g.position)-16)<.1),'guard posts');
+deposit(1,5);deposit(2,5);step(2);
+check(d.PH.i===2,'three no longer enough');
+deposit(3,5);d.clearSwarm();d.spawnWave();const end=d.waves.size;
 check(middle>=20 && middle<=23 && end>=29 && end<=32,'escalation '+middle+' '+end);
-for(let i=0;i<120&&!count(rig);i++)d.spawnRig();
-check(count(rig)===1,'spawn optional rig');
-const log=d.swarm.find(rig);
-check(d.altars.every(a=>Math.hypot(a.x-log.pos.x,a.z-log.pos.z)>45),'rig clearance');
-deposit(2,5);d.PH.brk=0;step(1);
-check(d.PH.i===3 && count(rig)===1,'optional rig does not block Hell');
+deposit(4,5);d.PH.brk=0;step(1);
+check(d.PH.i===3 && count(rig)===total,'persistent posts do not block Hell');
 d.clearSwarm();d.PH.brk=0;
 for(let i=0;i<3;i++){
   d.spawnWave();const enemies=d.swarm.filter(m=>m.hell&&!m.dead);
