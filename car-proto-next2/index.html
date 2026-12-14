@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="159">
+<meta name="chubz-build" content="160">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -58954,12 +58954,13 @@ async function p2pRoom({ logError, load = () => import(
 		}
 	};
 }
-// ../../car-proto-next/src/data/world.js
+var MAP_SCALE = 270 / 180;
+var ALTAR_RADIUS = 112 * MAP_SCALE;
 var ALTAR_SITES = Array.from({ length: 5 }, (_, i) => {
 	const a = 2.4 + i * Math.PI * 2 / 5;
 	return {
-		x: 112 * Math.cos(a),
-		z: 112 * Math.sin(a)
+		x: ALTAR_RADIUS * Math.cos(a),
+		z: ALTAR_RADIUS * Math.sin(a)
 	};
 });
 // ../../car-proto-next/src/data/weapons.js
@@ -59640,7 +59641,7 @@ var WAVE_PLANS = {
 var BOSS_HP = 1e3;
 var TENT_SP = .85;
 var BOSS2 = {
-	out: [102, 0],
+	out: [192, 0],
 	fleeV: 26,
 	dashV: 30,
 	near: [14, 22],
@@ -59709,7 +59710,7 @@ var ULT = {
 };
 // ../../car-proto-next/src/data/index.js
 var DATA = {
-	ARENA: 180,
+	ARENA: 270,
 	FIRE_RATE: 11,
 	W_STATS,
 	W_ORDER,
@@ -60189,7 +60190,7 @@ function createCubes(GAME) {
 					e.pos.z = sh.z + sz / sd * minS;
 				}
 			}
-			const lim = 179 - e.r;
+			const lim = 269 - e.r;
 			e.pos.x = THREE.MathUtils.clamp(e.pos.x, -lim, lim);
 			e.pos.z = THREE.MathUtils.clamp(e.pos.z, -lim, lim);
 			let dy = (scared ? Math.atan2(e.vel.x, e.vel.z) : Math.atan2(nx, nz)) - e.yaw;
@@ -60578,8 +60579,8 @@ function createDrill(GAME) {
 			return ((t ^ t >>> 14) >>> 0) / 4294967296;
 		};
 		for (let k = 0; k < 40; k++) {
-			x = (rnd() * 2 - 1) * 174;
-			z = (rnd() * 2 - 1) * 174;
+			x = (rnd() * 2 - 1) * 264;
+			z = (rnd() * 2 - 1) * 264;
 			if (!GAME.obstacles.some((q) => q !== o && q.mesh.visible && Math.abs(q.mesh.position.x - x) < q.hx + o.hx + 1 && Math.abs(q.mesh.position.z - z) < q.hz + o.hx + 1)) break;
 		}
 		return [x, z];
@@ -60845,7 +60846,7 @@ function createGrabber(GAME) {
 		thrown.splice(i, 1);
 		if (th.marker) GAME.scene.remove(th.marker);
 		if (!GAME.inWorld(th.pos.x, th.pos.z)) {
-			const lim = 179 - th.r;
+			const lim = 269 - th.r;
 			th.pos.x = THREE.MathUtils.clamp(th.pos.x, -lim, lim);
 			th.pos.z = THREE.MathUtils.clamp(th.pos.z, -lim, lim);
 		}
@@ -61404,7 +61405,7 @@ function createDecoy(GAME) {
 		const a0 = Math.atan2(dx / dd, dz / dd), L = THREE.MathUtils.clamp(dd, 7, 16);
 		for (let i = 0; i < n; i++) {
 			const a = a0 + (i - (n - 1) / 2) * .42;
-			const x = THREE.MathUtils.clamp(GAME.car.pos.x + Math.sin(a) * L, -177, 177), z = THREE.MathUtils.clamp(GAME.car.pos.z + Math.cos(a) * L, -177, 177);
+			const x = THREE.MathUtils.clamp(GAME.car.pos.x + Math.sin(a) * L, -267, 267), z = THREE.MathUtils.clamp(GAME.car.pos.z + Math.cos(a) * L, -267, 267);
 			addDecoy(GAME.car.pos.x, GAME.car.pos.z, x, z);
 			GAME.netEv({
 				t: "decoy",
@@ -61831,7 +61832,7 @@ function createPedestals(GAME) {
 	}
 	function pedSpot(near) {
 		for (let i = 0; i < 60; i++) {
-			const a = Math.random() * 6.283, r = near ? 14 + Math.random() * 12 : 180 * (.5 + Math.random() * .25), x = Math.cos(a) * r, z = Math.sin(a) * r;
+			const a = Math.random() * 6.283, r = near ? 14 + Math.random() * 12 : 270 * (.5 + Math.random() * .25), x = Math.cos(a) * r, z = Math.sin(a) * r;
 			if (GAME.obstacles.some((o) => Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 10)) continue;
 			if (!near && (pedestals.some((p) => Math.hypot(p.x - x, p.z - z) < 110) || GAME.altars.some((A) => Math.hypot(A.x - x, A.z - z) < 25))) continue;
 			return [Math.round(x), Math.round(z)];
@@ -61891,7 +61892,7 @@ function createPedestals(GAME) {
 		wbTopUp(0);
 	}
 	function spawnWanderer(a, loot) {
-		const r = 180 * (.3 + Math.random() * .45);
+		const r = 270 * (.3 + Math.random() * .45);
 		const m = makeWanderer(GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], Math.cos(a) * r, Math.sin(a) * r)));
 		m.wbLoot = !!loot;
 		return m;
@@ -62729,7 +62730,7 @@ function createWeapons(GAME) {
 				-.38,
 				0,
 				.38
-			], len = 440, dirs = [], mats = [];
+			], len = 620, dirs = [], mats = [];
 			for (const base of [0, Math.PI]) for (const o of offs) {
 				const mt = rainbowMat(len), m = new THREE.Mesh(rbGeo, mt), g = new THREE.Group();
 				m.scale.set(2.4, 1, len);
@@ -64915,7 +64916,7 @@ function createSwarm(GAME) {
 		for (let i = 0; i < 32; i++) {
 			const a = start + i * Math.PI / 16;
 			const px = site.x + Math.cos(a) * radius, pz = site.z + Math.sin(a) * radius;
-			let clearance = Math.min(180 - Math.max(Math.abs(px), Math.abs(pz)) - 4, 3);
+			let clearance = Math.min(270 - Math.max(Math.abs(px), Math.abs(pz)) - 4, 3);
 			for (const o of GAME.obstacles) if (GAME.active(o)) {
 				const d = Math.max(Math.abs(o.mesh.position.x - px) - o.hx, Math.abs(o.mesh.position.z - pz) - o.hz);
 				clearance = Math.min(clearance, d - 2.5);
@@ -65965,7 +65966,7 @@ function createShop(GAME) {
 				F.z += F.dz * step;
 				lean = -.42 + Math.sin(F.t * 40) * .03;
 				y = -1.9 + Math.sin(F.t * 31) * .12;
-				if (Math.abs(F.x) > 177 || Math.abs(F.z) > 177) F.run = U.run;
+				if (Math.abs(F.x) > 267 || Math.abs(F.z) > 267) F.run = U.run;
 				if (F.own) swordHits(F, U.w, false);
 				while (F.laid < F.run) {
 					F.laid += 1.7;
@@ -66060,7 +66061,7 @@ function createShop(GAME) {
 	const myId = () => String(GAME.netMe() ?? "solo");
 	const viewId = (V) => V.r ? String(V.r.peer) : myId();
 	function clearLanding(x, z) {
-		return Math.max(Math.abs(x), Math.abs(z)) < 178 && !GAME.obstacles.some((o) => GAME.active(o) && Math.abs(o.mesh.position.x - x) < o.hx + 1.8 && Math.abs(o.mesh.position.z - z) < o.hz + 1.8) && !GAME.swarm.some((m) => m.rig && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 4);
+		return Math.max(Math.abs(x), Math.abs(z)) < 268 && !GAME.obstacles.some((o) => GAME.active(o) && Math.abs(o.mesh.position.x - x) < o.hx + 1.8 && Math.abs(o.mesh.position.z - z) < o.hz + 1.8) && !GAME.swarm.some((m) => m.rig && !m.dead && Math.hypot(m.pos.x - x, m.pos.z - z) < 4);
 	}
 	function firstSpot(V, lane) {
 		const u = Math.min(7, V.R * .41), v = Math.min(6, V.T * .36) / GAME.ISO_SQUASH;
@@ -66079,8 +66080,8 @@ function createShop(GAME) {
 			const x = V.x + (dx + dz) * Math.SQRT1_2, z = V.z + (dz - dx) * Math.SQRT1_2;
 			if (clearLanding(x, z)) return [x, z];
 		}
-		const limit = 177;
-		return [THREE.MathUtils.clamp(V.x, -177, limit), THREE.MathUtils.clamp(V.z, -177, limit)];
+		const limit = 267;
+		return [THREE.MathUtils.clamp(V.x, -267, limit), THREE.MathUtils.clamp(V.z, -267, limit)];
 	}
 	function bombRefill(by, m) {
 		const bx = by ? by[0] : GAME.car.pos.x, bz = by ? by[1] : GAME.car.pos.z;
@@ -66427,7 +66428,7 @@ function createShop(GAME) {
 	function spawnMinis(n, x, z, gate) {
 		for (let i = 0; i < n; i++) {
 			const a = i / n * 6.283 + Math.random(), d = 3 + Math.random() * 3 + (n > 3 ? 4 : 0);
-			GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], THREE.MathUtils.clamp(x + Math.cos(a) * d, -177, 177), THREE.MathUtils.clamp(z + Math.sin(a) * d, -177, 177)), gate);
+			GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], THREE.MathUtils.clamp(x + Math.cos(a) * d, -267, 267), THREE.MathUtils.clamp(z + Math.sin(a) * d, -267, 267)), gate);
 		}
 		GAME.SFX.play("growl_elite", GAME.tmp.set(x, 0, z));
 	}
@@ -66560,7 +66561,7 @@ function createShop(GAME) {
 		return Math.abs(u) < V.R + m && Math.abs(w) < V.T + m;
 	}
 	function offscreenSpot(p, th, pad, fly) {
-		const views = lobbyViews(), lim = fly ? 225 : 177, own = p === GAME.car.pos ? views[0] : views.find((V) => V.r && V.r.pos === p) || views[0];
+		const views = lobbyViews(), lim = fly ? 315 : 267, own = p === GAME.car.pos ? views[0] : views.find((V) => V.r && V.r.pos === p) || views[0];
 		let best = null, bestD = -1, first = null;
 		for (const extra of [
 			0,
@@ -66598,7 +66599,7 @@ function createShop(GAME) {
 	}
 	function gateSpot() {
 		return [
-			158 - Math.random() * 22,
+			248 - Math.random() * 22,
 			(Math.random() - .5) * 50,
 			false
 		];
@@ -66632,7 +66633,7 @@ function createShop(GAME) {
 				made++;
 				const fly = !!SW_KINDS[kind].fly, [x, z, hid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, ang + (Math.random() - .5) * .9, 3 + Math.random() * 5, fly);
 				const m = GAME.spawnCritter(kind, x, z);
-				if (fly) m.inbound = Math.abs(x) > 180 || Math.abs(z) > 180;
+				if (fly) m.inbound = Math.abs(x) > 270 || Math.abs(z) > 270;
 				else if (!hid) digOut(m);
 			}
 		});
@@ -66740,7 +66741,7 @@ function createShop(GAME) {
 						tx = ex / ed * K.speed * 1.15;
 						tz = ez / ed * K.speed * 1.15;
 					} else if (m.wb && GAME.wbFar(m)) {
-						if (!m.wp || Math.hypot(m.wp[0] - m.pos.x, m.wp[1] - m.pos.z) < 6) m.wp = [GAME.rand(-180 * .7, 180 * .7), GAME.rand(-180 * .7, 180 * .7)];
+						if (!m.wp || Math.hypot(m.wp[0] - m.pos.x, m.wp[1] - m.pos.z) < 6) m.wp = [GAME.rand(-189, 189), GAME.rand(-189, 189)];
 						const ex = m.wp[0] - m.pos.x, ez = m.wp[1] - m.pos.z, ed = Math.hypot(ex, ez) || 1;
 						tx = ex / ed * K.speed * .55;
 						tz = ez / ed * K.speed * .55;
@@ -66769,7 +66770,7 @@ function createShop(GAME) {
 							tz = Math.cos(m.phase * .3) * 2;
 						} else {
 							const inside = GAME.inRoom(m.pos.x, m.pos.z), gz = THREE.MathUtils.clamp(m.pos.z, -GAME.GATE_HZ + 2.5, GAME.GATE_HZ - 2.5);
-							const ex = (Math.abs(m.pos.z) < GAME.GATE_HZ - 1.5 && Math.abs(m.pos.x - 180) < 6 ? inside ? 174 : 186 : inside ? 184 : 176) - m.pos.x, ez = gz - m.pos.z, ed = Math.hypot(ex, ez) || 1;
+							const ex = (Math.abs(m.pos.z) < GAME.GATE_HZ - 1.5 && Math.abs(m.pos.x - 270) < 6 ? inside ? 264 : 276 : inside ? 274 : 266) - m.pos.x, ez = gz - m.pos.z, ed = Math.hypot(ex, ez) || 1;
 							tx = ex / ed * K.speed;
 							tz = ez / ed * K.speed;
 						}
@@ -66818,10 +66819,10 @@ function createShop(GAME) {
 						for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(m.pos, K.r, o);
 					}
 					if (m.inbound) {
-						if (Math.abs(m.pos.x) < 178.5 && Math.abs(m.pos.z) < 178.5) m.inbound = false;
+						if (Math.abs(m.pos.x) < 268.5 && Math.abs(m.pos.z) < 268.5) m.inbound = false;
 					} else if (!GAME.inWorld(m.pos.x, m.pos.z)) {
-						m.pos.x = THREE.MathUtils.clamp(m.pos.x, -178.5, 178.5);
-						m.pos.z = THREE.MathUtils.clamp(m.pos.z, -178.5, 178.5);
+						m.pos.x = THREE.MathUtils.clamp(m.pos.x, -268.5, 268.5);
+						m.pos.z = THREE.MathUtils.clamp(m.pos.z, -268.5, 268.5);
 					}
 					const reachR = T.radius + K.r;
 					if (T.alive && T.depth < .3 && dist < reachR) {
@@ -67220,8 +67221,8 @@ function createLoot(GAME) {
 					L.x = q.x;
 					L.z = q.z;
 				} else {
-					L.x = THREE.MathUtils.clamp(q.x, -178, 178);
-					L.z = THREE.MathUtils.clamp(q.z, -178, 178);
+					L.x = THREE.MathUtils.clamp(q.x, -268, 268);
+					L.z = THREE.MathUtils.clamp(q.z, -268, 268);
 				}
 			}
 			const d = Math.hypot(GAME.car.pos.x - L.x, GAME.car.pos.z - L.z);
@@ -67897,7 +67898,7 @@ function createLoot(GAME) {
 			GAME.SFX.play("nova", GAME.car.pos);
 		} else if (type === "x_saw") GAME.ringBlast(GAME.car.pos.x, GAME.car.pos.z, 7, 5, 14, 14211296, false);
 		else if (type === "x_decoy") for (let i = 0; i < 3; i++) {
-			const a = GAME.car.heading + i * 2.094, x = THREE.MathUtils.clamp(GAME.car.pos.x + Math.sin(a) * 9, -177, 177), z = THREE.MathUtils.clamp(GAME.car.pos.z + Math.cos(a) * 9, -177, 177);
+			const a = GAME.car.heading + i * 2.094, x = THREE.MathUtils.clamp(GAME.car.pos.x + Math.sin(a) * 9, -267, 267), z = THREE.MathUtils.clamp(GAME.car.pos.z + Math.cos(a) * 9, -267, 267);
 			GAME.addDecoy(GAME.car.pos.x, GAME.car.pos.z, x, z);
 			GAME.netEv({
 				t: "decoy",
@@ -67939,7 +67940,7 @@ function createLoot(GAME) {
 	function bossDrop(x, z) {
 		const t = kit().find((t) => !abilities[t] && t !== "jump" && !pickups.some((p) => p.own && p.type === t));
 		if (!t) return;
-		spawnPickup(t, GAME.tmp.set(THREE.MathUtils.clamp(x, -176, 176), 0, THREE.MathUtils.clamp(z, -176, 176)), void 0, true);
+		spawnPickup(t, GAME.tmp.set(THREE.MathUtils.clamp(x, -266, 266), 0, THREE.MathUtils.clamp(z, -266, 266)), void 0, true);
 		pickups[pickups.length - 1].own = true;
 	}
 	let pkN = 0;
@@ -67965,7 +67966,7 @@ function createLoot(GAME) {
 			side: THREE.DoubleSide,
 			blending: THREE.AdditiveBlending
 		}), 1.6));
-		const x = GAME.inRoom(at.x, at.z) ? at.x : THREE.MathUtils.clamp(at.x, -177, 177), z = GAME.inRoom(at.x, at.z) ? at.z : THREE.MathUtils.clamp(at.z, -177, 177);
+		const x = GAME.inRoom(at.x, at.z) ? at.x : THREE.MathUtils.clamp(at.x, -267, 267), z = GAME.inRoom(at.x, at.z) ? at.z : THREE.MathUtils.clamp(at.z, -267, 267);
 		ring.position.set(x, .05, z);
 		beam.position.set(x, 3, z);
 		sprite.position.set(x, 2.4, z);
@@ -68436,8 +68437,8 @@ function createChubziks(GAME) {
 		for (let i = 0; i < n && cart.riders.length; i++) {
 			const c = cart.riders.pop(), h = cart.heading, s = side || (Math.random() < .5 ? -1 : 1), lat = GAME.rand(4, 8) * s, back = GAME.rand(0, 4);
 			GAME.tmp.set(cart.pos.x + Math.cos(h) * lat - Math.sin(h) * back, 0, cart.pos.z - Math.sin(h) * lat - Math.cos(h) * back);
-			GAME.tmp.x = THREE.MathUtils.clamp(GAME.tmp.x, -177, GAME.inRoom(cart.pos.x, cart.pos.z) ? GAME.ROOM_X2 - 3 : 177);
-			GAME.tmp.z = THREE.MathUtils.clamp(GAME.tmp.z, -177, 177);
+			GAME.tmp.x = THREE.MathUtils.clamp(GAME.tmp.x, -267, GAME.inRoom(cart.pos.x, cart.pos.z) ? GAME.ROOM_X2 - 3 : 267);
+			GAME.tmp.z = THREE.MathUtils.clamp(GAME.tmp.z, -267, 267);
 			c.shadow.visible = true;
 			chubArc(c, GAME.tmp, .7, "dazed", 3);
 			c.dazeT = .7;
@@ -70682,7 +70683,7 @@ function createBoss(GAME) {
 		if (Array.isArray(bp) && bp[0] === 2) {
 			boss.ph = 2;
 			boss.dealt = Math.max(boss.dealt, bossMax() * .5);
-			bossSetPos(GAME.num(bp[1], -180, GAME.ROOM_X2), GAME.num(bp[2], -180, 180));
+			bossSetPos(GAME.num(bp[1], -270, GAME.ROOM_X2), GAME.num(bp[2], -270, 270));
 			bossBar();
 		}
 	}
@@ -70893,8 +70894,8 @@ function createBoss(GAME) {
 		const tg = bossTgts(true);
 		if (!tg.length) return false;
 		const T = tg[Math.floor(Math.random() * tg.length)], dx = GAME.BOSS_POS.x - T.pos.x, dz = GAME.BOSS_POS.z - T.pos.z, d = Math.hypot(dx, dz), keep = GAME.rand(BOSS2.near[0], BOSS2.near[1]);
-		const a = d < keep + 10 ? Math.random() * 6.283 : Math.atan2(dz, dx) + GAME.rand(-.6, .6), lim = 166;
-		let x = THREE.MathUtils.clamp(T.pos.x + Math.cos(a) * keep, -166, lim), z = THREE.MathUtils.clamp(T.pos.z + Math.sin(a) * keep, -166, lim);
+		const a = d < keep + 10 ? Math.random() * 6.283 : Math.atan2(dz, dx) + GAME.rand(-.6, .6), lim = 256;
+		let x = THREE.MathUtils.clamp(T.pos.x + Math.cos(a) * keep, -256, lim), z = THREE.MathUtils.clamp(T.pos.z + Math.sin(a) * keep, -256, lim);
 		if (Math.hypot(x - GAME.BOSS_POS.x, z - GAME.BOSS_POS.z) < 6) return false;
 		x = GAME.r1(x);
 		z = GAME.r1(z);
@@ -71550,8 +71551,8 @@ function createPillars(GAME) {
 			if (!GAME.inWorld(p.x, p.z)) {
 				c.v.x *= -.4;
 				c.v.z *= -.4;
-				p.x = THREE.MathUtils.clamp(p.x, -178.5, Math.max(178.5, p.x - 1));
-				p.z = THREE.MathUtils.clamp(p.z, -178.5, 178.5);
+				p.x = THREE.MathUtils.clamp(p.x, -268.5, Math.max(268.5, p.x - 1));
+				p.z = THREE.MathUtils.clamp(p.z, -268.5, 268.5);
 			}
 			const sp = Math.hypot(c.v.x, c.v.z);
 			if (sp > 4) {
@@ -71619,10 +71620,10 @@ function createArena(GAME) {
 		roughness: .8,
 		metalness: .2
 	});
-	const ROOM_X1 = 180, ROOM_X2 = 244, ROOM_HZ = 34, GATE_HZ = 8;
-	const BOSS_POS = new THREE.Vector3(212, 0, 0), LAIR_POS = BOSS_POS.clone();
+	const ROOM_X1 = 270, ROOM_X2 = 334, ROOM_HZ = 34, GATE_HZ = 8;
+	const BOSS_POS = new THREE.Vector3(302, 0, 0), LAIR_POS = BOSS_POS.clone();
 	const inRoom = (x, z) => x > ROOM_X1 && x < ROOM_X2 && Math.abs(z) < ROOM_HZ;
-	const inWorld = (x, z) => Math.abs(x) <= 180 && Math.abs(z) <= 180 || inRoom(x, z);
+	const inWorld = (x, z) => Math.abs(x) <= 270 && Math.abs(z) <= 270 || inRoom(x, z);
 	function addWall(x, z, w, d, h = 2.5, mat = wallMat) {
 		const m = new THREE.Mesh(worldUV(new THREE.BoxGeometry(w, h, d), 4, {
 			x,
@@ -71644,13 +71645,13 @@ function createArena(GAME) {
 		GAME.obstacles.push(o);
 		return o;
 	}
-	addWall(0, 180, 362, 2);
-	addWall(0, -180, 362, 2);
-	addWall(-180, 0, 2, 362);
+	addWall(0, 270, 542, 2);
+	addWall(0, -270, 542, 2);
+	addWall(-270, 0, 2, 542);
 	{
-		const len = 173;
-		addWall(180, 94.5, 2, len);
-		addWall(180, -94.5, 2, len);
+		const len = 263;
+		addWall(270, 139.5, 2, len);
+		addWall(270, -139.5, 2, len);
 	}
 	addWall(BOSS_POS.x, ROOM_HZ, 66, 2, 3.5, roomWallMat);
 	addWall(BOSS_POS.x, -34, 66, 2, 3.5, roomWallMat);
@@ -71767,27 +71768,27 @@ function createArena(GAME) {
 			GAME.scene.add(posts, caps);
 		};
 		const arena = [], room = [];
-		for (let t = -180; t <= 180; t += 12) {
+		for (let t = -270; t <= 270; t += 12) {
 			arena.push([
-				-180,
+				-270,
 				t,
 				0
 			], [
 				t,
-				180,
+				270,
 				Math.PI / 2
 			], [
 				t,
-				-180,
+				-270,
 				Math.PI / 2
 			]);
 			if (Math.abs(t) > 14) arena.push([
-				180,
+				270,
 				t,
 				0
 			]);
 		}
-		for (let x = 188; x <= ROOM_X2; x += 8) room.push([
+		for (let x = 278; x <= ROOM_X2; x += 8) room.push([
 			x,
 			ROOM_HZ,
 			Math.PI / 2
@@ -71825,12 +71826,12 @@ function createArena(GAME) {
 			roughness: .95,
 			flatShading: true
 		});
-		const N = 170, rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, N), dummy = new THREE.Object3D();
+		const N = Math.round(170 * MAP_SCALE), rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), rockMat, N), dummy = new THREE.Object3D();
 		let i = 0, guard = 0;
 		while (i < N && guard++ < 4e3) {
-			const x = (Math.random() * 2 - 1) * 226, z = (Math.random() * 2 - 1) * 226;
-			if (Math.abs(x) < 185 && Math.abs(z) < 185) continue;
-			if (x > 174 && Math.abs(z) < 41) continue;
+			const x = (Math.random() * 2 - 1) * 316, z = (Math.random() * 2 - 1) * 316;
+			if (Math.abs(x) < 275 && Math.abs(z) < 275) continue;
+			if (x > 264 && Math.abs(z) < 41) continue;
 			const sc = 2 + Math.random() * 5;
 			dummy.position.set(x, sc * .25, z);
 			dummy.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
@@ -71842,14 +71843,14 @@ function createArena(GAME) {
 		rocks.castShadow = rocks.receiveShadow = true;
 		for (const prop of [rocks]) prop.name = "old-scenery";
 		GAME.scene.add(rocks);
-		const P = 600, pebbles = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({
+		const P = Math.round(600 * MAP_SCALE ** 2), pebbles = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({
 			color: 9209216,
 			roughness: .95,
 			flatShading: true
 		}), P);
 		for (let k = 0; k < P; k++) {
 			const sc = .12 + Math.random() * .2;
-			dummy.position.set((Math.random() * 2 - 1) * 177, sc * .25, (Math.random() * 2 - 1) * 177);
+			dummy.position.set((Math.random() * 2 - 1) * 267, sc * .25, (Math.random() * 2 - 1) * 267);
 			dummy.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
 			dummy.scale.set(sc * 1.3, sc * .7, sc);
 			dummy.updateMatrix();
@@ -71867,16 +71868,16 @@ function createArena(GAME) {
 	const gateGlow = GAME.glow(new THREE.MeshBasicMaterial({ color: 16728240 }), 5);
 	[-1, 1].forEach((sd) => {
 		const post = new THREE.Mesh(new THREE.BoxGeometry(2.6, 7, 2.4), gateMat);
-		post.position.set(180, 3.5, sd * 9.2);
+		post.position.set(270, 3.5, sd * 9.2);
 		post.castShadow = true;
 		GAME.scene.add(post);
 		const strip = new THREE.Mesh(new THREE.BoxGeometry(2.7, 5.5, .3), gateGlow);
-		strip.position.set(180, 3.2, sd * 8.05);
+		strip.position.set(270, 3.2, sd * 8.05);
 		GAME.scene.add(strip);
 	});
 	{
 		const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 20.8), gateMat);
-		lintel.position.set(180, 7.6, 0);
+		lintel.position.set(270, 7.6, 0);
 		lintel.castShadow = true;
 		GAME.scene.add(lintel);
 		const c = document.createElement("canvas");
@@ -71893,7 +71894,7 @@ function createArena(GAME) {
 		const signMat = GAME.glow(new THREE.MeshBasicMaterial({ map: GAME.srgbTex(c) }), 3.5);
 		[-1, 1].forEach((sd) => {
 			const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.4), signMat);
-			sign.position.set(180 + sd * 1.32, 7.6, 0);
+			sign.position.set(270 + sd * 1.32, 7.6, 0);
 			sign.rotation.y = sd * Math.PI / 2;
 			GAME.scene.add(sign);
 		});
@@ -71905,7 +71906,7 @@ function createArena(GAME) {
 			side: THREE.DoubleSide,
 			blending: THREE.AdditiveBlending
 		}), .9));
-		beam.position.set(180, 20, 0);
+		beam.position.set(270, 20, 0);
 		GAME.scene.add(beam);
 	}
 	const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.6, 16), new THREE.MeshStandardMaterial({
@@ -71914,7 +71915,7 @@ function createArena(GAME) {
 		roughness: .4,
 		metalness: .7
 	}));
-	doorMesh.position.set(180, -2.5, 0);
+	doorMesh.position.set(270, -2.5, 0);
 	doorMesh.castShadow = true;
 	GAME.scene.add(doorMesh);
 	const door = {
@@ -71969,19 +71970,19 @@ function createArena(GAME) {
 		};
 	}
 	function freeSpot(r, minDist = 14, nest = false) {
-		const edge = 180 - (nest ? 16 : 6);
+		const edge = 270 - (nest ? 16 * MAP_SCALE : 6);
 		for (let i = 0; i < (nest ? 1200 : 80); i++) {
 			const x = rand(-edge, edge), z = rand(-edge, edge);
-			if (ALTAR_SITES.some((A) => Math.hypot(x - A.x, z - A.z) < (nest ? 62 : 9 + r))) continue;
-			if (nest && rocks.some((R) => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) < (i < 300 ? 42 : 30))) continue;
+			if (ALTAR_SITES.some((A) => Math.hypot(x - A.x, z - A.z) < (nest ? 93 : 9 + r))) continue;
+			if (nest && rocks.some((R) => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) < (i < 300 ? 42 : 30) * 1.5)) continue;
 			if (Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z) < minDist) continue;
 			if (GAME.obstacles.some((o) => o.mesh.visible && Math.abs(o.mesh.position.x - x) < o.hx + r + 1 && Math.abs(o.mesh.position.z - z) < o.hz + r + 1)) continue;
 			return [x, z];
 		}
 		if (nest) {
-			for (let x = -edge; x <= edge; x += 8) for (let z = -edge; z <= edge; z += 8) if (Math.hypot(x, z) >= minDist && ALTAR_SITES.every((A) => Math.hypot(x - A.x, z - A.z) >= 62) && rocks.every((R) => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) >= 24)) return [x, z];
+			for (let x = -edge; x <= edge; x += 8) for (let z = -edge; z <= edge; z += 8) if (Math.hypot(x, z) >= minDist && ALTAR_SITES.every((A) => Math.hypot(x - A.x, z - A.z) >= 93) && rocks.every((R) => Math.hypot(x - R.mesh.position.x, z - R.mesh.position.z) >= 36)) return [x, z];
 		}
-		return [rand(-174, 174), rand(-174, 174)];
+		return [rand(-264, 264), rand(-264, 264)];
 	}
 	const rocks = [];
 	const rockMat = new THREE.MeshStandardMaterial({
@@ -73871,7 +73872,7 @@ function createTouch(GAME) {
 	function respawn() {
 		{
 			const a = Math.random() * 6.283;
-			GAME.car.pos.set(Math.cos(a) * 180 * .4, 0, Math.sin(a) * 180 * .4);
+			GAME.car.pos.set(Math.cos(a) * 270 * .4, 0, Math.sin(a) * 270 * .4);
 			GAME.car.heading = Math.atan2(-GAME.car.pos.x, -GAME.car.pos.z);
 		}
 		GAME.car.vel.set(0, 0, 0);
@@ -75465,6 +75466,7 @@ var paint = `
 varying vec3 vDirt;
 uniform vec4 buggy;
 uniform vec2 flags;
+uniform vec4 field; // centre X of the mask, width in metres, gate X, room half-depth
 uniform sampler2D contacts;
 float hash(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -75521,18 +75523,20 @@ vec3 sand(vec2 p){
   vec2 v=p-buggy.xy;
   v=mat2(cos(buggy.z),sin(buggy.z),-sin(buggy.z),cos(buggy.z))*v;
   float under=exp(-dot(v*v,vec2(.49,.19)))*buggy.w;
-  vec3 mask=texture2D(contacts,(p-vec2(32.,0.))/512.+.5).rgb;
+  vec3 mask=texture2D(contacts,(p-vec2(field.x,0.))/field.y+.5).rgb;
   float ao=max(mask.r,max(mask.g*flags.x,mask.b*flags.y));
   // Cooler stone around Pyramidon's summoning circle. The runes are separate.
-  float lair=smoothstep(179.,181.,p.x)*(1.-smoothstep(33.,35.,abs(p.y)));
+  float lair=smoothstep(field.z-1.,field.z+1.,p.x)*(1.-smoothstep(field.w-1.,field.w+1.,abs(p.y)));
   c=mix(c,c*vec3(.29,.34,.86)+vec3(.039,.015,.069),lair);
   return c*mix(vec3(1.),vec3(.16,.075,.24),max(under,ao));
 }
 `;
 function dryGround(game, ground) {
-	const n = 1536, data = new Uint8Array(n * n * 4);
+	const centre = (game.ROOM_X2 - game.ROOM_X1) / 2;
+	const span = game.ROOM_X2 + game.ROOM_X1 + 12;
+	const n = span * 3, data = new Uint8Array(n * n * 4);
 	function stain(x, z, w, h, layer = 0) {
-		const cx = (x + 224) * 3, cy = (z + 256) * 3, rx = 3 * w, rz = 3 * h;
+		const cx = (x - centre) * 3 + n / 2, cy = z * 3 + n / 2, rx = 3 * w, rz = 3 * h;
 		for (let i = Math.max(0, Math.floor(cy - 2 * rz)); i < Math.min(n, cy + 2 * rz); i++) for (let j = Math.max(0, Math.floor(cx - 2 * rx)); j < Math.min(n, cx + 2 * rx); j++) {
 			const d = ((j + .5 - cx) / rx) ** 2 + ((i + .5 - cy) / rz) ** 2, k = 4 * (i * n + j) + layer;
 			data[k] = Math.max(data[k], 205 * Math.exp(-d));
@@ -75544,7 +75548,8 @@ function dryGround(game, ground) {
 	const u = {
 		contacts: { value: ao },
 		buggy: { value: new THREE.Vector4() },
-		flags: { value: new THREE.Vector2() }
+		flags: { value: new THREE.Vector2() },
+		field: { value: new THREE.Vector4(centre, span, game.ROOM_X1, game.ROOM_HZ) }
 	};
 	const floor = new THREE.MeshStandardMaterial({ roughness: 1 });
 	floor.name = "Dry wash";
@@ -75794,15 +75799,15 @@ function wasteland(game, ground) {
 			}
 		}
 	}
-	const A = game.ROOM_X1;
-	for (let i = 0; i < 325; i++) {
+	const A = game.ROOM_X1, scale = A / 180;
+	for (let i = 0; i < Math.round(325 * scale); i++) {
 		const side = i % 4, t = r(-A - 38, A + 38), k = r(A + 15, A + 48);
 		const x = side === 0 ? -k : side === 1 ? k : t, z = side === 2 ? -k : side === 3 ? k : t;
 		if (x > A && Math.abs(z) < game.ROOM_HZ + 12) continue;
 		strata[i % 5](x, z, r(2.6, 7), r(2.6, 14), r(3.3, 7), r(0, 6));
 	}
 	const clear = (x, z) => Math.hypot(x, z) > 9 && !game.obstacles.some((o) => Math.abs(o.mesh.position.x - x) < o.hx + 1.9 && Math.abs(o.mesh.position.z - z) < o.hz + 1.9);
-	for (let i = 0; i < 940; i++) {
+	for (let i = 0; i < Math.round(940 * scale * scale); i++) {
 		const x = r(-A + 2, A - 2), z = r(-A + 2, A - 2);
 		if (!clear(x, z)) continue;
 		const count = r(1.7, 4.2);
@@ -75821,12 +75826,13 @@ function wasteland(game, ground) {
 			soil.stain(x, z, 1.21, .69, 2);
 		}
 	}
-	for (let i = 0; i < 2800; i++) {
+	for (let i = 0; i < Math.round(2800 * scale * scale); i++) {
 		const x = r(-A, A), z = r(-A, A), s = r(.26, 1.19);
 		scatter(x, z, s, s, s, r(0, tau));
 		soil.stain(x, z, .71 * s, .52 * s);
 	}
-	for (let i = -5; i <= 5; i++) {
+	const stops = Math.floor(A / 32);
+	for (let i = -stops; i <= stops; i++) {
 		garage(i * 32, -A - 3.4, 1.34, 1.34, 1.34, .6);
 		ruin(i * 32 - 5, -A - 3.35, 1.13, 1.13, 1.13, -.23);
 	}
@@ -76575,8 +76581,9 @@ function createPost(GAME) {
 }
 // ../../car-proto-next/src/world/ground.ts
 function createGround(GAME) {
-	const GROUND_SIZE = GAME.GROUND_TILE * 38;
-	const ground = new THREE.Mesh(scaleUV(new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE), 38), wetGround(new THREE.MeshStandardMaterial({
+	const tiles = 2 * Math.ceil(398 / GAME.GROUND_TILE);
+	const GROUND_SIZE = GAME.GROUND_TILE * tiles;
+	const ground = new THREE.Mesh(scaleUV(new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE), tiles), wetGround(new THREE.MeshStandardMaterial({
 		map: GAME.groundTex.map,
 		roughnessMap: GAME.groundTex.rough,
 		normalMap: GAME.groundTex.normal,
@@ -77553,7 +77560,7 @@ function createMultiplayer(GAME) {
 		if (d.t === "sw") {
 			for (const e of d.a.slice(0, 80)) {
 				if (!Array.isArray(e) || !Number.isInteger(e[0])) continue;
-				const kind = GAME.SW_KEYS[Math.floor(num(e[1], 0, 99) / 3)] || "gremlin", x = num(e[2], -230, 230), z = num(e[3], -230, 230);
+				const kind = GAME.SW_KEYS[Math.floor(num(e[1], 0, 99) / 3)] || "gremlin", x = num(e[2], -320, 320), z = num(e[3], -320, 320);
 				let m = GAME.swById.get(e[0]);
 				if (!m || m.dead) {
 					if (GAME.swarm.length > GAME.SW_CAP + 60) continue;
@@ -77605,7 +77612,7 @@ function createMultiplayer(GAME) {
 			const M = NET.chMir || (NET.chMir = /* @__PURE__ */ new Map());
 			for (const e of d.a.slice(0, 90)) {
 				if (!Array.isArray(e) || !Number.isInteger(e[0])) continue;
-				const x = num(e[1], -180, 180), z = num(e[2], -180, 180), y = num(e[3], 0, 40);
+				const x = num(e[1], -270, 270), z = num(e[2], -270, 270), y = num(e[3], 0, 40);
 				let c = M.get(e[0]);
 				if (!c || c.dead) {
 					if (M.size > 400) continue;
@@ -77712,7 +77719,7 @@ function createMultiplayer(GAME) {
 			} else if (d.t === "bv") {
 				if (NET.client && GAME.boss.state === "fight" && GAME.lavas.length < 2) GAME.bossLava(num(d.x, -400, 400), num(d.z, -400, 400), num(d.r, 8, 60, BOSS2.lavaR), num(d.T, 1, 12, 5));
 			} else if (d.t === "bgo") {
-				if (NET.client && GAME.boss.ph === 2 && GAME.boss.state === "fight" && typeof d.x === "number" && typeof d.z === "number") GAME.bossMove(num(d.x, -180, 180), num(d.z, -180, 180), num(d.v, 5, 60, BOSS2.dashV));
+				if (NET.client && GAME.boss.ph === 2 && GAME.boss.state === "fight" && typeof d.x === "number" && typeof d.z === "number") GAME.bossMove(num(d.x, -270, 270), num(d.z, -270, 270), num(d.v, 5, 60, BOSS2.dashV));
 			} else if (d.t === "bf") {
 				if (NET.client && GAME.boss.state === "fight") GAME.bossFan(Math.round(num(d.n, 1, 24)), num(d.s, 0, 7), num(d.v, 1, 30), num(d.a, -9, 9));
 			} else if (d.t === "bl") {
@@ -77758,7 +77765,7 @@ function createMultiplayer(GAME) {
 				if (NET.client && Array.isArray(d.a)) for (const r of d.a.slice(0, 64)) {
 					const e = Array.isArray(r) && GAME.enemies[r[0]];
 					if (!e || e.carried) continue;
-					const fl = num(r[4], 0, 31), x = num(r[1], -180, 180), z = num(r[2], -180, 180);
+					const fl = num(r[4], 0, 31), x = num(r[1], -270, 270), z = num(r[2], -270, 270);
 					if (fl & 2) {
 						if (!e.dead) {
 							e.dead = true;
@@ -77816,7 +77823,7 @@ function createMultiplayer(GAME) {
 					} else {
 						e.carried = false;
 						e.root.visible = true;
-						e.pos.set(num(d.x, -180, 180), 0, num(d.z, -180, 180));
+						e.pos.set(num(d.x, -270, 270), 0, num(d.z, -270, 270));
 						e.stun = 1.1;
 						e.biteCd = 1.2;
 						e.vel.set(0, 0, 0);
@@ -77848,8 +77855,8 @@ function createMultiplayer(GAME) {
 				}
 			} else if (d.t === "drop") {
 				if (!NET.client && GAME.chubs.length < 500) {
-					const x = num(d.x, -180, 180), z = num(d.z, -180, 180), c = GAME.spawnChub(rockStub(x, z), false);
-					c.pos.set(num(d.fx, -180, 180), .8, num(d.fz, -180, 180));
+					const x = num(d.x, -270, 270), z = num(d.z, -270, 270), c = GAME.spawnChub(rockStub(x, z), false);
+					c.pos.set(num(d.fx, -270, 270), .8, num(d.fz, -270, 270));
 					GAME.chubArc(c, GAME.tmp.set(x, 0, z), .7, "dazed", 3);
 					c.dazeT = .7;
 				}
@@ -77868,7 +77875,7 @@ function createMultiplayer(GAME) {
 					GAME.altarGuards(A, Math.round(num(d.n, 1, 8)));
 				}
 			} else if (d.t === "eat") {
-				const x = num(d.x, -180, 180), z = num(d.z, -180, 180);
+				const x = num(d.x, -270, 270), z = num(d.z, -270, 270);
 				if (NET.client && Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z) < 50) {
 					GAME.tmp.set(x, .6, z);
 					GAME.spawnParticles(GAME.tmp, 5217791, 10, 7);
@@ -77881,12 +77888,12 @@ function createMultiplayer(GAME) {
 			} else if (d.t === "ambush") {
 				if (!NET.client) {
 					NET.applying = false;
-					GAME.ambush(num(d.x, -180, 180), num(d.z, -180, 180), d.b === 1);
+					GAME.ambush(num(d.x, -270, 270), num(d.z, -270, 270), d.b === 1);
 				}
 			} else if (d.t === "bmland" && !NET.client) {
 				const B = GAME.bombs.find((b) => b.id === d.i && b.owner === String(from));
 				const R = NET.remotes.get(from);
-				if (R && B?.first && B.drop?.wait && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.max(Math.abs(d.x), Math.abs(d.z)) < 180 && Math.hypot(d.x - R.pos.x, d.z - R.pos.z) < 60) {
+				if (R && B?.first && B.drop?.wait && Number.isFinite(d.x) && Number.isFinite(d.z) && Math.max(Math.abs(d.x), Math.abs(d.z)) < 270 && Math.hypot(d.x - R.pos.x, d.z - R.pos.z) < 60) {
 					B.x = B.tx = d.x;
 					B.z = B.tz = d.z;
 					B.drop.wait = false;
@@ -77900,7 +77907,7 @@ function createMultiplayer(GAME) {
 				for (const q of d.b) {
 					if (!Array.isArray(q) || !Number.isInteger(q[0])) continue;
 					seen.add(q[0]);
-					const x = num(q[1], -180, 180), z = num(q[2], -180, 180);
+					const x = num(q[1], -270, 270), z = num(q[2], -270, 270);
 					let B = GAME.bombs.find((B) => B.id === q[0]);
 					if (!B) {
 						B = GAME.addBomb(q[0], x, z, q[3] === 2, String(q[5] || ""), q[6] === true, num(q[7], 0, 3) | 0);
@@ -77940,7 +77947,7 @@ function createMultiplayer(GAME) {
 			} else if (d.t === "loot") {
 				if (NET.client && Array.isArray(d.a)) {
 					for (const q of d.a.slice(0, 120)) if (Array.isArray(q) && Number.isInteger(q[0]) && !GAME.loot.some((L) => L.id === q[0])) {
-						GAME.addLoot(q[0], q[1] === 1 ? 1 : 0, num(q[2], -260, 260), num(q[3], -180, 180), num(q[4], -12, 12), num(q[5], 0, 14), num(q[6], -12, 12));
+						GAME.addLoot(q[0], q[1] === 1 ? 1 : 0, num(q[2], -350, 350), num(q[3], -270, 270), num(q[4], -12, 12), num(q[5], 0, 14), num(q[6], -12, 12));
 						GS.lootId = Math.max(GS.lootId, q[0]);
 					}
 				}
@@ -77972,7 +77979,7 @@ function createMultiplayer(GAME) {
 			} else if (d.t === "lootreq") {
 				if (!NET.client && (d.k === "crate" || d.k === "enemy" || d.k === "elite")) {
 					NET.applying = false;
-					GAME.lootFrom(d.k, num(d.x, -180, 180), num(d.z, -180, 180));
+					GAME.lootFrom(d.k, num(d.x, -270, 270), num(d.z, -270, 270));
 				}
 			} else if (d.t === "righit") {
 				if (NET.client) {
@@ -77985,9 +77992,9 @@ function createMultiplayer(GAME) {
 				if (B && !B.leap) {
 					B.n = 0;
 					B.fly = {
-						x: num(d.x, -180, 180),
+						x: num(d.x, -270, 270),
 						y: num(d.y, 0, 20),
-						z: num(d.z, -180, 180),
+						z: num(d.z, -270, 270),
 						vx: num(d.vx, -40, 40),
 						vy: num(d.vy, 0, 40),
 						vz: num(d.vz, -40, 40),
@@ -78025,8 +78032,8 @@ function createMultiplayer(GAME) {
 					const B = GAME.bombs.find((B) => B.id === d.i);
 					if (B && !B.leap) {
 						B.fly = null;
-						B.x = num(d.x, -180, 180);
-						B.z = num(d.z, -180, 180);
+						B.x = num(d.x, -270, 270);
+						B.z = num(d.z, -270, 270);
 					}
 				}
 			} else if (d.t === "armed") {
@@ -78036,41 +78043,41 @@ function createMultiplayer(GAME) {
 			} else if (d.t === "bdrop") {
 				if (NET.client) {
 					GS.wbKilled++;
-					GAME.bossDrop(num(d.x, -180, 180), num(d.z, -180, 180));
+					GAME.bossDrop(num(d.x, -270, 270), num(d.z, -270, 270));
 				}
-			} else if (d.t === "decoy") GAME.addDecoy(num(d.a, -180, 180), num(d.b, -180, 180), num(d.x, -180, 180), num(d.z, -180, 180));
+			} else if (d.t === "decoy") GAME.addDecoy(num(d.a, -270, 270), num(d.b, -270, 270), num(d.x, -270, 270), num(d.z, -270, 270));
 			else if (d.t === "cubes") {
 				let R = null;
 				for (const q of NET.remotes.values()) if (String(q.peer) === String(from)) R = q;
 				if (R) GAME.spawnCubes(Math.round(num(d.n, 1, 5)), R, Math.round(num(d.l, 0, 2)));
 			} else if (d.t === "dome") {
-				const x = num(d.x, -180, 180), z = num(d.z, -180, 180), r = num(d.r, 3, 14), T = num(d.T, .5, 6);
+				const x = num(d.x, -270, 270), z = num(d.z, -270, 270), r = num(d.r, 3, 14), T = num(d.T, .5, 6);
 				GAME.addDome(x, z, r, T);
 				if (!NET.client) {
 					NET.applying = false;
 					GAME.blastAt(x, z, r, 1, 26, true);
 				}
 			} else if (d.t === "ult") {
-				if (d.k === "hands" || d.k === "sword") GAME.castUlt(d.k, num(d.x, -360, 360), num(d.z, -180, 180), num(d.h, -7, 7), false);
+				if (d.k === "hands" || d.k === "sword") GAME.castUlt(d.k, num(d.x, -540, 540), num(d.z, -270, 270), num(d.h, -7, 7), false);
 			} else if (d.t === "ultboom") {
 				if (!NET.client) {
 					NET.applying = false;
-					GAME.ultKillAt(num(d.x, -360, 360), num(d.z, -180, 180), ULT.hands.R);
+					GAME.ultKillAt(num(d.x, -540, 540), num(d.z, -270, 270), ULT.hands.R);
 				}
 			} else if (d.t === "stomp") {
 				if (!NET.client) {
 					NET.applying = false;
-					GAME.stompAt(num(d.x, -180, 180), num(d.z, -180, 180), Math.round(num(d.l, 1, 3)));
+					GAME.stompAt(num(d.x, -270, 270), num(d.z, -270, 270), Math.round(num(d.l, 1, 3)));
 				}
 			} else if (d.t === "slow") {
 				const m = GAME.swById.get(d.i);
 				if (!NET.client && m && !m.dead) m.slow = Math.max(m.slow || 0, num(d.s, 0, 2));
 			} else if (d.t === "jfx") {
-				if (RIDE_KIT[d.k]) GAME.landFxRemote(d.k, Math.round(num(d.l, 1, 3)), num(d.x, -180, 180), num(d.z, -180, 180));
+				if (RIDE_KIT[d.k]) GAME.landFxRemote(d.k, Math.round(num(d.l, 1, 3)), num(d.x, -270, 270), num(d.z, -270, 270));
 			} else if (d.t === "blast") {
 				if (!NET.client) {
 					NET.applying = false;
-					GAME.blastAt(num(d.x, -180, 180), num(d.z, -180, 180), num(d.r, 1, 9), num(d.d, 0, 5), num(d.p, 0, 20), d.s === 1);
+					GAME.blastAt(num(d.x, -270, 270), num(d.z, -270, 270), num(d.r, 1, 9), num(d.d, 0, 5), num(d.p, 0, 20), d.s === 1);
 				}
 			} else if (d.t === "alert") {
 				if (NET.client && typeof d.s === "string") {
@@ -78082,14 +78089,14 @@ function createMultiplayer(GAME) {
 				if (NET.client && m && !m.dead && Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 70) {
 					if (d.k === "mb") GAME.miniStart(m, Math.min(MINI_SEQ.length - 1, Math.round(num(d.p, 0, 9))), num(d.a, -9, 9));
 					else if (d.k === "th") GAME.mobThrow(m, num(d.x, -1, 1), num(d.z, -1, 1), num(d.d, 1, 40), Math.round(num(d.p, 0, 2)));
-					else if (d.k === "sp") GAME.spit(m, null, null, new THREE.Vector3(num(d.x, -180, 180), num(d.y, 0, 20), num(d.z, -180, 180)));
+					else if (d.k === "sp") GAME.spit(m, null, null, new THREE.Vector3(num(d.x, -270, 270), num(d.y, 0, 20), num(d.z, -270, 270)));
 				}
 			} else if (d.t === "sync?") {
 				if (netAmHost()) netEv(netWorld(), from);
 			} else if (d.t === "sync") {
 				if (Array.isArray(d.lt)) {
 					for (const q of d.lt.slice(0, 120)) if (Array.isArray(q) && Number.isInteger(q[0]) && !GAME.loot.some((L) => L.id === q[0])) {
-						GAME.addLoot(q[0], q[1] === 1 ? 1 : 0, num(q[2], -260, 260), num(q[3], -180, 180), 0, 0, 0);
+						GAME.addLoot(q[0], q[1] === 1 ? 1 : 0, num(q[2], -350, 350), num(q[3], -270, 270), 0, 0, 0);
 						GS.lootId = Math.max(GS.lootId, q[0]);
 					}
 				}
@@ -78103,7 +78110,7 @@ function createMultiplayer(GAME) {
 				for (const c of Array.isArray(d.cr) ? d.cr.slice(0, 400) : []) {
 					const o = obAt(c && c[0]);
 					if (!o || !o.crate || o.room) continue;
-					o.mesh.position.set(num(c[1], -180, 180), o.h / 2, num(c[2], -180, 180));
+					o.mesh.position.set(num(c[1], -270, 270), o.h / 2, num(c[2], -270, 270));
 					o.rc = num(c[4], 0, 1e6);
 					if (!c[3] && o.mesh.visible) {
 						o.mesh.visible = false;
@@ -78723,7 +78730,7 @@ function createMultiplayer(GAME) {
 			R.vh = num(pr.vh, 8, 80) || 22;
 			R.ak = pr.ak === 1;
 			R.tw = Number.isInteger(pr.tw) ? pr.tw : 0;
-			R.pp = Array.isArray(pr.pp) ? pr.pp.slice(0, 4).filter((q) => Array.isArray(q)).map((q) => [num(q[0], -180, 180), num(q[1], -180, 180)]) : [];
+			R.pp = Array.isArray(pr.pp) ? pr.pp.slice(0, 4).filter((q) => Array.isArray(q)).map((q) => [num(q[0], -270, 270), num(q[1], -270, 270)]) : [];
 			R.ks = pr.ks === 1;
 			R.guns = num(pr.guns, 0, 3) | 0;
 			R.gd = pr.gd === 1;
@@ -79046,10 +79053,10 @@ function createMultiplayer(GAME) {
 	const mmEl = document.getElementById("minimap"), mmX = mmEl.getContext("2d"), tasksEl = document.getElementById("tasks");
 	let mmT = 0, tasksHtml = "";
 	const MM_PTS = [
-		[-180, -180],
-		[180, -180],
-		[180, 180],
-		[-180, 180],
+		[-270, -270],
+		[270, -270],
+		[270, 270],
+		[-270, 270],
 		[GAME.ROOM_X2, -GAME.ROOM_HZ],
 		[GAME.ROOM_X2, GAME.ROOM_HZ]
 	];
@@ -79135,7 +79142,7 @@ function createMultiplayer(GAME) {
 			x.fillText(t, px, py);
 		};
 		if (PH.gate) {
-			const [gx, gy] = f(180, 0);
+			const [gx, gy] = f(270, 0);
 			label(gx, gy, GAME.boss.state === "dead" ? "✔" : GS.gateOpen ? "☠" : "🔒", GS.gateOpen ? "#ffd27a" : "#c8c0b8", 11);
 		}
 		if (GAME.boss.ph === 2 && GAME.boss.state !== "dead" && GAME.boss.state !== "idle") {
@@ -80250,7 +80257,7 @@ function createMultiplayer(GAME) {
 	} catch (x) {}
 	{
 		const a = Math.random() * 6.283;
-		car.pos.set(Math.cos(a) * 180 * .4, 0, Math.sin(a) * 180 * .4);
+		car.pos.set(Math.cos(a) * 270 * .4, 0, Math.sin(a) * 270 * .4);
 		car.heading = Math.atan2(-car.pos.x, -car.pos.z);
 	}
 	camFocus.copy(car.pos);

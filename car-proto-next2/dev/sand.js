@@ -6,6 +6,7 @@ const paint=`
 varying vec3 vDirt;
 uniform vec4 buggy;
 uniform vec2 flags;
+uniform vec4 field; // centre X of the mask, width in metres, gate X, room half-depth
 uniform sampler2D contacts;
 float hash(vec2 p){
   vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
@@ -62,18 +63,22 @@ vec3 sand(vec2 p){
   vec2 v=p-buggy.xy;
   v=mat2(cos(buggy.z),sin(buggy.z),-sin(buggy.z),cos(buggy.z))*v;
   float under=exp(-dot(v*v,vec2(.49,.19)))*buggy.w;
-  vec3 mask=texture2D(contacts,(p-vec2(32.,0.))/512.+.5).rgb;
+  vec3 mask=texture2D(contacts,(p-vec2(field.x,0.))/field.y+.5).rgb;
   float ao=max(mask.r,max(mask.g*flags.x,mask.b*flags.y));
   // Cooler stone around Pyramidon's summoning circle. The runes are separate.
-  float lair=smoothstep(179.,181.,p.x)*(1.-smoothstep(33.,35.,abs(p.y)));
+  float lair=smoothstep(field.z-1.,field.z+1.,p.x)*(1.-smoothstep(field.w-1.,field.w+1.,abs(p.y)));
   c=mix(c,c*vec3(.29,.34,.86)+vec3(.039,.015,.069),lair);
   return c*mix(vec3(1.),vec3(.16,.075,.24),max(under,ao));
 }
 `;
 export function dryGround(game,ground){
-  const n=1536, data=new Uint8Array(n*n*4);
+  // The field and the lair share a mask. Keep three texels per metre and
+  // a clear border so clamped sampling beyond the rim never smears a shadow.
+  const centre=(game.ROOM_X2-game.ROOM_X1)/2;
+  const span=game.ROOM_X2+game.ROOM_X1+12;
+  const n=span*3, data=new Uint8Array(n*n*4);
   function stain(x,z,w,h,layer=0){
-    const cx=(x+224)*3,cy=(z+256)*3,rx=3*w,rz=3*h;
+    const cx=(x-centre)*3+n/2,cy=z*3+n/2,rx=3*w,rz=3*h;
     for(let i=Math.max(0,Math.floor(cy-2*rz));i<Math.min(n,cy+2*rz);i++)
       for(let j=Math.max(0,Math.floor(cx-2*rx));j<Math.min(n,cx+2*rx);j++){
         const d=((j+.5-cx)/rx)**2+((i+.5-cy)/rz)**2,k=4*(i*n+j)+layer;
@@ -82,7 +87,8 @@ export function dryGround(game,ground){
   }
   const ao=new T.DataTexture(data,n,n);
   ao.magFilter=ao.minFilter=T.LinearFilter;ao.needsUpdate=true;
-  const u={contacts:{value:ao},buggy:{value:new T.Vector4()},flags:{value:new T.Vector2()}};
+  const u={contacts:{value:ao},buggy:{value:new T.Vector4()},flags:{value:new T.Vector2()},
+    field:{value:new T.Vector4(centre,span,game.ROOM_X1,game.ROOM_HZ)}};
   const floor=new T.MeshStandardMaterial({roughness:1});
   floor.name='Dry wash';
   floor.onBeforeCompile=sh=>{

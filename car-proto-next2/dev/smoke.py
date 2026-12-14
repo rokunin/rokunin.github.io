@@ -20,7 +20,7 @@ if not (out/'assets').exists():
     (out/'assets').symlink_to(base/'assets',target_is_directory=True)
 # Use the separate output directory instead of rebuilding Next 1 on entry.
 h._build.DEFAULT_OUT=str(out)
-h._build.build=lambda *_a,**_k:dict(out=str(out),build=159)
+h._build.build=lambda *_a,**_k:dict(out=str(out),build=160)
 h.CHROME=os.environ.get('CHROME',h.CHROME)
 h.ARGS[0]='--use-angle=swiftshader'
 h.ARGS.append('--disable-dev-shm-usage')
@@ -74,7 +74,7 @@ def check_render():
             (out/(name+'.jpg')).write_bytes(buf)
             print('render',name,im.size,flush=True)
             return buf
-        assert ev(p,"return document.body.dataset.look==='classic' && d.BUILD===159")
+        assert ev(p,"return document.body.dataset.look==='classic' && d.BUILD===160")
         ev(p,"""d.PH.brk=0;d.clearSwarm();d.fireCooldown=1e9;
           window.pillar=d.obstacles.find(o=>o.pillar&&o.mesh.getObjectByName('Stop 04')&&Math.abs(o.mesh.position.x)<160&&Math.abs(o.mesh.position.z)<160);
           d.car.pos.copy(pillar.mesh.position); d.car.pos.y=0;d.car.pos.x+=5;d.car.pos.z+=6;
@@ -182,9 +182,9 @@ def check_visibility():
            };""")
         for mode,light,x,z,zoom in [
             ('desert','Noon',-12,-12,18),('desert','Sunset',-7.5,-8,18),
-            ('desert','Sunset',-166,154,14),('desert','Twilight',8,-168,24),
-            ('desert','Noon',179,0,21),('classic',None,84,66,23),
-            ('rain','Storm',158,81,21)]:
+            ('desert','Sunset',-256,244,14),('desert','Twilight',8,-258,24),
+            ('desert','Noon',269,0,21),('classic',None,248,235,23),
+            ('rain','Storm',248,171,21)]:
             ev(p,"""const [mode,light,x,z,v]=a;
                 document.querySelector('#videoMenu [data-look='+mode+']').click();
                 if(light)document.querySelector('[data-mode='+light+']').click();

@@ -1,5 +1,5 @@
 """Objective and economy regressions on the same test build used by drive.py.
-    CHROME=... python3 dev/pacing.py /tmp/check159 [--coop]
+    CHROME=... python3 dev/pacing.py /tmp/check160 [--coop]
 """
 from drive import harness, manual, h, ev
 from pathlib import Path
@@ -14,7 +14,12 @@ const step=n=>{for(let i=0;i<n;i++)__step()};
 const count=pred=>d.swarm.filter(m=>!m.dead&&pred(m)).length;
 const rig=m=>m.rig, wb=m=>m.wb;
 __hx.fixed=1/30;
-check(d.BUILD===159,'build');
+check(d.BUILD===160,'build');
+check(d.ROOM_X1===270 && d.BOSS_POS.x===302,'arena and lair');
+check(d.altars.every(A=>Math.abs(Math.hypot(A.x,A.z)-168)<.001),'altar layout');
+const floor=d.ground.geometry;
+check(floor.parameters.width/2>=d.BOSS_POS.x+32+64,'ground extends past the lair');
+check(Math.abs(floor.attributes.uv.getX(1)-floor.attributes.uv.getX(0))===floor.parameters.width/16,'tile size');
 step(2);
 const first=d.firstGun();
 check(d.pedestals.length===1 && first===(d.ride==='halo'?'nova':'spread'),'first pedestal');
@@ -47,7 +52,7 @@ d.weapons[first]=3;d.deathToll();
 check(d.weapons[first]===1,'one paid level lost');
 d.deathToll();check(d.W_GEAR.every(k=>d.weapons[k]===1)&&d.kit().every(k=>d.abilities[k]),'kit protected');
 d.clearSwarm();d.spawnWave();const middle=d.waves.size;
-check(d.altars.length===5 && d.rocks.every(r=>d.altars.every(a=>Math.hypot(a.x-r.mesh.position.x,a.z-r.mesh.position.z)>=62)),'nest clearance');
+check(d.altars.length===5 && d.rocks.every(r=>d.altars.every(a=>Math.hypot(a.x-r.mesh.position.x,a.z-r.mesh.position.z)>=93)),'nest clearance');
 const total=4+Math.floor(d.rocks.length/2);
 check(count(rig)===total && count(m=>m.rig?.post>0)===4,'one raid');
 const guards=d.swarm.filter(m=>m.rig?.post>0);

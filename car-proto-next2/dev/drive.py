@@ -1,5 +1,5 @@
 """Measure a solo run using touch input, automatic aim and paid upgrades.
-Usage: CHROME=/path/to/chrome python3 drive.py /tmp/check159 [duration]
+Usage: CHROME=/path/to/chrome python3 drive.py /tmp/check160 [duration]
 The directory must contain a Next 2 test build. No god mode or teleporting.
 """
 from pathlib import Path
@@ -13,7 +13,7 @@ def harness(out):
     h.CHROME = os.environ.get('CHROME',h.CHROME)
     h.ARGS[0] = '--use-angle=swiftshader'
     h.ARGS.append('--disable-dev-shm-usage')
-    h._build.build = lambda *a, **k: dict(out=str(out),build=159)
+    h._build.build = lambda *a, **k: dict(out=str(out),build=160)
 
 manual = """window.requestAnimationFrame = cb => {
   if (cb.name === 'frame') {window.__step=cb;return 0}

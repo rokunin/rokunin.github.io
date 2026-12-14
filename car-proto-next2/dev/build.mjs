@@ -135,7 +135,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="159">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="160">');
       html=anchor(html,"0/5 · 0/5 · 0/5","0/5 · 0/5 · 0/5 · 0/5 · 0/5");
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
@@ -150,4 +150,8 @@ await build({configFile:false,root:src,publicDir:false,base:'./',plugins,
   build:{outDir:out,emptyOutDir:false,minify:false,target:'esnext',reportCompressedSize:false}});
 const page=resolve(out,'index.html');
 writeFileSync(page,read(page).replace(/[ \t]+$/gm,''));
-if(test) copyFileSync(resolve(base,'dev/harness/trystero_shim.js'),resolve(out,'trystero.js'));
+if(test){
+  copyFileSync(resolve(base,'dev/harness/trystero_shim.js'),resolve(out,'trystero.js'));
+  mkdirSync(resolve(out,'assets'),{recursive:true});
+  copyFileSync(resolve(base,'assets/rubber_riffs.mp3'),resolve(out,'assets/rubber_riffs.mp3'));
+}

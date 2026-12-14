@@ -50,7 +50,7 @@ export function wasteland(game,ground){
     swaps.push(m);g.add(m);
   }
   // Each prototype gets a compact instance buffer. Stream only the current
-  // neighbourhood; the rest of the 360 m map has no per-frame draw cost.
+  // neighbourhood; the rest of the map has no per-frame draw cost.
   const pools=[],dummy=new T.Object3D();
   function pool(geo,layer,cast=true){
     const list=[];
@@ -93,8 +93,10 @@ export function wasteland(game,ground){
       }
     }
   }
-  const A=game.ROOM_X1;
-  for(let i=0;i<325;i++){
+  const A=game.ROOM_X1, scale=A/180;
+  // Only decorative scatter scales with surface area. Playable objects
+  // and solid obstacles keep their original counts.
+  for(let i=0;i<Math.round(325*scale);i++){
     const side=i%4, t=r(-A-38,A+38), k=r(A+15,A+48);
     const x=side===0?-k:side===1?k:t,z=side===2?-k:side===3?k:t;
     if(x>A&&Math.abs(z)<game.ROOM_HZ+12)continue;
@@ -104,7 +106,7 @@ export function wasteland(game,ground){
   // Set dressing inside the playable field is low enough to drive over.
   const clear=(x,z)=>Math.hypot(x,z)>9 && !game.obstacles.some(o=>
     Math.abs(o.mesh.position.x-x)<o.hx+1.9 && Math.abs(o.mesh.position.z-z)<o.hz+1.9);
-  for(let i=0;i<940;i++){
+  for(let i=0;i<Math.round(940*scale*scale);i++){
     const x=r(-A+2,A-2), z=r(-A+2,A-2);
     if(!clear(x,z))continue;
     const count=r(1.7,4.2);
@@ -119,13 +121,14 @@ export function wasteland(game,ground){
     }
     if(i%8===1){rib(x,z,.96,.96,.96,r(0,tau));soil.stain(x,z,1.21,.69,2);}
   }
-  for(let i=0;i<2800;i++){
+  for(let i=0;i<Math.round(2800*scale*scale);i++){
     const x=r(-A,A),z=r(-A,A),s=r(.26,1.19);
     scatter(x,z,s,s,s,r(0,tau));
     soil.stain(x,z,.71*s,.52*s);
   }
   // A line of service stops in the canyon beyond the northern border.
-  for(let i=-5;i<=5;i++){
+  const stops=Math.floor(A/32);
+  for(let i=-stops;i<=stops;i++){
     garage(i*32,-A-3.4,1.34,1.34,1.34,.6);
     ruin(i*32-5,-A-3.35,1.13,1.13,1.13,-.23);
   }
