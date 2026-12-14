@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="155">
+<meta name="chubz-build" content="156">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -54832,8 +54832,8 @@ var UnrealBloomPass = class UnrealBloomPass extends Pass {
 						lerpBloomFactor( bloomFactors[ 4 ] ) * bloomTintColors[ 4 ] * texture2D( blurTexture5, vUv ).rgb
 					);
 
-					float bloomAlpha = max( bloom.r, max( bloom.g, bloom.b ) );
-					gl_FragColor = vec4( bloom, bloomAlpha );
+					float coverage = 3.0 * bloomStrength;
+					gl_FragColor = vec4( bloom * coverage, 0.0 );
 
 				}`
 		});
@@ -65757,7 +65757,7 @@ function createShop(GAME) {
 		}
 		return false;
 	}
-	const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 16771504 }), 1.25), uswGold = GAME.glow(new THREE.MeshBasicMaterial({ color: 16762938 }), 1.2), uswWing = new THREE.MeshBasicMaterial({ color: 16775920 });
+	const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 16186367 }), 1.25), uswGold = GAME.glow(new THREE.MeshBasicMaterial({ color: 16762938 }), 1.2), uswWing = new THREE.MeshBasicMaterial({ color: 16775920 });
 	const gPrism = new THREE.CylinderGeometry(1, 1, 1, 4), gSpike = new THREE.ConeGeometry(1, 1, 4), gBox = new THREE.BoxGeometry(1, 1, 1);
 	const furrowGeo = new THREE.PlaneGeometry(1, 1);
 	furrowGeo.rotateX(-Math.PI / 2);
@@ -71969,7 +71969,11 @@ function createBullets(GAME) {
 	const partMats = /* @__PURE__ */ new Map();
 	function spawnParticles(p, color, n, power) {
 		let mat = partMats.get(color);
-		if (!mat) partMats.set(color, mat = new THREE.MeshStandardMaterial({ color }));
+		if (!mat) partMats.set(color, mat = new THREE.MeshStandardMaterial({
+			color,
+			blending: THREE.NoBlending,
+			opacity: 0
+		}));
 		if (GAME.COARSE) n = Math.ceil(n * .6);
 		for (let i = 0; i < n; i++) {
 			const m = new THREE.Mesh(partGeo, mat);
@@ -75932,15 +75936,26 @@ var fragment = `
     // Second difference removes the constant floor slope at every zoom.
     return abs(2.*center-a-b)*depthRange;
   }
+  float highlightMask(vec3 c){
+    return smoothstep(.82,1.2,max(c.r,max(c.g,c.b)));
+  }
+  vec3 aces(vec3 c){
+    return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
+  }
+  // Match the exposure and per-channel shoulder of Classic on luminous pixels.
+  vec3 highlight(vec3 hdr){
+    vec3 c=aces(hdr*2.);
+    float l=dot(c,vec3(.2126,.7152,.0722));
+    c*=mix(vec3(.94,.98,1.08),vec3(1.05,1.,.94),smoothstep(0.,.55,l));
+    return pow(max(vec3(0.),mix(vec3(l),c,1.14)),vec3(1./2.2));
+  }
   void main(){
-    vec3 col=max(vec3(0.),texture2D(tDiffuse,uv0).rgb)*exposure;
-    vec3 lit=clamp(col*(2.51*col+.03)/(col*(2.43*col+.59)+.14),0.,1.);
-    // Keep saturated magic, faction highlights, and ground telegraphs readable.
-    float hi=max(col.r,max(col.g,col.b));
-    lit=mix(lit,col*max(lit.r,max(lit.g,lit.b))/max(hi,.001),.46*smoothstep(1.05,2.4,hi));
-    lit=pow(max(lit,vec3(0.)),vec3(.4545));
+    vec4 scene=texture2D(tDiffuse,uv0);
+    vec3 hdr=max(vec3(0.),scene.rgb);
+    float glow=highlightMask(hdr);
+    vec3 lit=pow(aces(hdr*exposure),vec3(1./2.2));
     float y=dot(lit,vec3(.23,.66,.11));
-    col=mix(vec3(y),lit,1.08);
+    vec3 col=mix(vec3(y),lit,1.08);
     col=col*vec3(1.,.992,.971)+vec3(.042,.023,.09)*(1.-y);
     float low=1.-smoothstep(.2,.61,y);
     col=mix(col,col*vec3(.75,.78,.97)+vec3(.052,.04,.12),low);
@@ -75952,9 +75967,20 @@ var fragment = `
     if(outline>.01){
       float z=texture2D(depthMap,uv0).r;
       float diff=max(edge(z,vec2(pitch.x,0.)),edge(z,vec2(0.,pitch.y)));
-      float ink=smoothstep(.19,.7,diff)*(1.-.71*smoothstep(1.15,3.,hi));
-      col=mix(col,vec3(.085,.062,.141),ink*outline);
+      float ink=smoothstep(.19,.7,diff);
+      if(ink>0.){
+        // A depth edge covers both sides. Avoid a dark rim outside bright
+        // projectiles and on either side of solid chips tagged with alpha 0.
+        vec2 dx=vec2(pitch.x,0.), dy=vec2(0.,pitch.y);
+        vec4 l=texture2D(tDiffuse,uv0-dx), r=texture2D(tDiffuse,uv0+dx);
+        vec4 t=texture2D(tDiffuse,uv0-dy), b=texture2D(tDiffuse,uv0+dy);
+        float solid=min(scene.a,min(min(l.a,r.a),min(t.a,b.a)));
+        vec3 adjacent=max(max(l.rgb,r.rgb),max(t.rgb,b.rgb));
+        ink*=smoothstep(.15,.95,solid)*(1.-highlightMask(adjacent));
+        col=mix(col,vec3(.085,.062,.141),ink*outline);
+      }
     }
+    if(glow>0.)col=mix(col,highlight(hdr),glow);
     vec2 d=(uv0-.5)*vec2(1.,.95);
     col*=1.-.28*smoothstep(.075,.52,dot(d,d));
     col=mix(col,vec3(.75,.04,.04),smoothstep(.06,.45,dot(d,d))*clamp(hurt*.55+lowHp*(.22+.12*sin(time*6.)),0.,.8));
@@ -75998,7 +76024,7 @@ var profiles = {
 };
 function comic(game, sky, rim, stone, finishes) {
 	const { sun, camera, renderer, scene, SUN_OFFSET } = game;
-	const { composer, bloomPass: bloom, gradePass: grade } = GS;
+	const { composer, gradePass: grade } = GS;
 	const old = {
 		lights: [
 			sun,
@@ -76013,12 +76039,7 @@ function comic(game, sky, rim, stone, finishes) {
 		offset: SUN_OFFSET.clone(),
 		rim: rim.position.clone(),
 		radius: sun.shadow.radius,
-		env: scene.environmentIntensity,
-		bloom: {
-			strength: bloom.strength,
-			radius: bloom.radius,
-			threshold: bloom.threshold
-		}
+		env: scene.environmentIntensity
 	};
 	const pass = new THREE.ShaderPass({
 		uniforms: {
@@ -76115,11 +76136,6 @@ function comic(game, sky, rim, stone, finishes) {
 			rim.position.set(-5.65, 3, -14.14);
 			sun.shadow.radius = 1.6;
 			scene.environmentIntensity = .12;
-			Object.assign(bloom, {
-				strength: .16,
-				radius: .29,
-				threshold: 1.35
-			});
 			update();
 		} else {
 			for (const { light, color, power } of old.lights) {
@@ -76131,7 +76147,6 @@ function comic(game, sky, rim, stone, finishes) {
 			SUN_OFFSET.copy(old.offset);
 			sun.shadow.radius = old.radius;
 			scene.environmentIntensity = old.env;
-			Object.assign(bloom, old.bloom);
 		}
 		sun.position.copy(sun.target.position).add(SUN_OFFSET);
 		renderer.shadowMap.needsUpdate = true;
@@ -76190,7 +76205,21 @@ function display(game) {
 }
 // ../car-proto-next2/dev/graphics.js
 function createGraphics(game, ground, sky, rim, finishes) {
-	if (!GS.composer || game.HX?.classic) return () => {};
+	if (!GS.composer) return () => {};
+	const bloom = GS.bloomPass, grade = GS.gradePass.uniforms;
+	const { strength, radius, threshold } = bloom;
+	function restoreGlow(desert = false) {
+		Object.assign(bloom, {
+			strength: desert ? .27 : strength,
+			radius,
+			threshold
+		});
+		bloom.highPassUniforms.glowMax.value = 0;
+		bloom.highPassUniforms.smoothWidth.value = .01;
+		grade.hueKeep.value = 0;
+	}
+	restoreGlow();
+	if (game.HX?.classic) return () => {};
 	const updateWet = createGraphics$1(game, ground, sky, rim, finishes);
 	const world = wasteland(game, ground);
 	const inks = comic(game, sky, rim, world.stone, finishes);
@@ -76217,6 +76246,7 @@ function createGraphics(game, ground, sky, rim, finishes) {
 			...rain,
 			enabled: true
 		});
+		restoreGlow(look === "desert");
 		world.visibility.configure(look === "desert", look === "rain" && rain.wet && rain.mirror);
 		mode = look;
 	});

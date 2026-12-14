@@ -1,7 +1,7 @@
 """Run the Next 2 test build with the original harness and the real Wasteland renderer."""
 import argparse, base64, io, os, runpy, subprocess, sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageStat
 
 here = Path(__file__).resolve().parent
 base = here.parents[1] / 'car-proto-next'
@@ -20,7 +20,7 @@ if not (out/'assets').exists():
     (out/'assets').symlink_to(base/'assets',target_is_directory=True)
 # Use the separate output directory instead of rebuilding Next 1 on entry.
 h._build.DEFAULT_OUT=str(out)
-h._build.build=lambda *_a,**_k:dict(out=str(out),build=155)
+h._build.build=lambda *_a,**_k:dict(out=str(out),build=156)
 h.CHROME=os.environ.get('CHROME',h.CHROME)
 h.ARGS[0]='--use-angle=swiftshader'
 h.ARGS.append('--disable-dev-shm-usage')
@@ -28,6 +28,35 @@ original=h.Game._open
 def open_dry(self,name,query='',init=None):
     return original(self,name,query,"window.__hx.classic=false;\n"+(init or ""))
 h.Game._open=open_dry
+
+def check_glow(p):
+    # Exercise the shipped presets. Do not zero hueKeep or glowMax in the test.
+    ev(p,"""d.clearSwarm();d.calm();d.PH.brk=999;d.fireCooldown=1e9;
+      d.car.pos.set(-20,0,120);d.camFocus.copy(d.car.pos);d.setView(15);
+      d.castUlt('sword',-20,120,1.9,false);
+      d.ultFx.find(f=>f.k==='sword').t=.5;""")
+    step(p,3,.03)
+    for mode in ('classic','rain','desert','classic'):
+        raw,x,y,settings=ev(p,"""
+          document.querySelector('#videoMenu [data-look='+a+']').click();
+          const b=d.composer.passes.find(pass=>pass.highPassUniforms);
+          const hp=b.highPassUniforms, canvas=d.renderer.domElement;
+          d.renderer.shadowMap.needsUpdate=true;d.updateGraphics();d.composer.render();
+          const blade=d.ultFx.find(f=>f.k==='sword').g.blade;
+          const pt=blade.localToWorld(new d.THREE.Vector3(0,8,0)).project(d.camera);
+          return [canvas.toDataURL().split(',')[1],
+            Math.floor((1+pt.x)*canvas.width/2),Math.floor((1-pt.y)*canvas.height/2),
+            [b.enabled,b.strength,b.radius,b.threshold,hp.smoothWidth.value,
+             hp.glowMax.value,d.gradePass.uniforms.hueKeep.value]];""",mode)
+        strength=.27 if mode=='desert' else .36
+        assert settings==[True,strength,.55,1.15,.01,0,0],(mode,settings)
+        buf=base64.b64decode(raw)
+        (out/('sword-'+mode+'.png')).write_bytes(buf)
+        im=Image.open(io.BytesIO(buf))
+        rgb=ImageStat.Stat(im.crop((x-2,y-2,x+3,y+3))).median[:3]
+        print('sword core',mode,rgb,flush=True)
+        # 134's core is near white. A warm blade or hue scaling loses blue.
+        assert min(rgb)>232 and max(rgb)-min(rgb)<22,(mode,x,y,rgb)
 
 def check_render():
     with h.Game(size=(918,560)) as g:
@@ -45,7 +74,7 @@ def check_render():
             (out/(name+'.jpg')).write_bytes(buf)
             print('render',name,im.size,flush=True)
             return buf
-        assert ev(p,"return document.body.dataset.look==='desert' && d.BUILD===155")
+        assert ev(p,"return document.body.dataset.look==='desert' && d.BUILD===156")
         ev(p,"""d.PH.brk=0;d.clearSwarm();d.fireCooldown=1e9;
           window.pillar=d.obstacles.find(o=>o.pillar&&o.mesh.getObjectByName('Stop 04')&&Math.abs(o.mesh.position.x)<160&&Math.abs(o.mesh.position.z)<160);
           d.car.pos.copy(pillar.mesh.position); d.car.pos.y=0;d.car.pos.x+=5;d.car.pos.z+=6;
@@ -109,6 +138,8 @@ def check_render():
             ev(p,'d.setRide(a)',k)
             step(p,2,.016)
             shot(k)
+        check_glow(p)
+        ev(p,"document.querySelector('#videoMenu [data-look=desert]').click()")
         p.set_viewport_size(dict(width=390,height=844))
         p.wait_for_timeout(300)
         shot('mobile')

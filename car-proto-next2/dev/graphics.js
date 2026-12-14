@@ -7,7 +7,20 @@ import {comic} from './comic.js';
 import {display} from './display.js';
 
 export function createGraphics(game,ground,sky,rim,finishes){
-  if(!GS.composer||game.HX?.classic)return ()=>{};
+  if(!GS.composer)return ()=>{};
+  // Use the car-proto 134 light response, including its non-HDR fallback.
+  // Lab 03 sets its own bloom and hue on every change of settings.
+  const bloom=GS.bloomPass, grade=GS.gradePass.uniforms;
+  const {strength,radius,threshold}=bloom;
+  function restoreGlow(desert=false){
+    // Sunlit sand needs less spill around the same bright core.
+    Object.assign(bloom,{strength:desert ? .27 : strength,radius,threshold});
+    bloom.highPassUniforms.glowMax.value=0;
+    bloom.highPassUniforms.smoothWidth.value=.01;
+    grade.hueKeep.value=0;
+  }
+  restoreGlow();
+  if(game.HX?.classic)return ()=>{};
   const updateWet=wet(game,ground,sky,rim,finishes);
   const world=wasteland(game,ground);
   const inks=comic(game,sky,rim,world.stone,finishes);
@@ -28,6 +41,7 @@ export function createGraphics(game,ground,sky,rim,finishes){
       inks.apply(on,desert);
     }
     if(look==='rain')rainSettings({...rain,enabled:true});
+    restoreGlow(look==='desert');
     world.visibility.configure(look==='desert',look==='rain'&&rain.wet&&rain.mirror);
     mode=look;
   });

@@ -2,7 +2,7 @@ import {T} from '../../car-proto-next/dev/lab4/kit.js';
 import {GS} from '../../car-proto-next/src/game/state.ts';
 
 // Bloom is in-place; the two composer targets keep their scene depth.
-// Replace only the grade in desert mode. FXAA and adaptive resolution stay live.
+// Replace only the grade in desert mode. Keep FXAA and the selected scale.
 const fragment=`
   varying vec2 uv0;
   uniform sampler2D tDiffuse,depthMap;
@@ -15,15 +15,26 @@ const fragment=`
     // Second difference removes the constant floor slope at every zoom.
     return abs(2.*center-a-b)*depthRange;
   }
+  float highlightMask(vec3 c){
+    return smoothstep(.82,1.2,max(c.r,max(c.g,c.b)));
+  }
+  vec3 aces(vec3 c){
+    return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
+  }
+  // Match the exposure and per-channel shoulder of Classic on luminous pixels.
+  vec3 highlight(vec3 hdr){
+    vec3 c=aces(hdr*2.);
+    float l=dot(c,vec3(.2126,.7152,.0722));
+    c*=mix(vec3(.94,.98,1.08),vec3(1.05,1.,.94),smoothstep(0.,.55,l));
+    return pow(max(vec3(0.),mix(vec3(l),c,1.14)),vec3(1./2.2));
+  }
   void main(){
-    vec3 col=max(vec3(0.),texture2D(tDiffuse,uv0).rgb)*exposure;
-    vec3 lit=clamp(col*(2.51*col+.03)/(col*(2.43*col+.59)+.14),0.,1.);
-    // Keep saturated magic, faction highlights, and ground telegraphs readable.
-    float hi=max(col.r,max(col.g,col.b));
-    lit=mix(lit,col*max(lit.r,max(lit.g,lit.b))/max(hi,.001),.46*smoothstep(1.05,2.4,hi));
-    lit=pow(max(lit,vec3(0.)),vec3(.4545));
+    vec4 scene=texture2D(tDiffuse,uv0);
+    vec3 hdr=max(vec3(0.),scene.rgb);
+    float glow=highlightMask(hdr);
+    vec3 lit=pow(aces(hdr*exposure),vec3(1./2.2));
     float y=dot(lit,vec3(.23,.66,.11));
-    col=mix(vec3(y),lit,1.08);
+    vec3 col=mix(vec3(y),lit,1.08);
     col=col*vec3(1.,.992,.971)+vec3(.042,.023,.09)*(1.-y);
     float low=1.-smoothstep(.2,.61,y);
     col=mix(col,col*vec3(.75,.78,.97)+vec3(.052,.04,.12),low);
@@ -35,9 +46,20 @@ const fragment=`
     if(outline>.01){
       float z=texture2D(depthMap,uv0).r;
       float diff=max(edge(z,vec2(pitch.x,0.)),edge(z,vec2(0.,pitch.y)));
-      float ink=smoothstep(.19,.7,diff)*(1.-.71*smoothstep(1.15,3.,hi));
-      col=mix(col,vec3(.085,.062,.141),ink*outline);
+      float ink=smoothstep(.19,.7,diff);
+      if(ink>0.){
+        // A depth edge covers both sides. Avoid a dark rim outside bright
+        // projectiles and on either side of solid chips tagged with alpha 0.
+        vec2 dx=vec2(pitch.x,0.), dy=vec2(0.,pitch.y);
+        vec4 l=texture2D(tDiffuse,uv0-dx), r=texture2D(tDiffuse,uv0+dx);
+        vec4 t=texture2D(tDiffuse,uv0-dy), b=texture2D(tDiffuse,uv0+dy);
+        float solid=min(scene.a,min(min(l.a,r.a),min(t.a,b.a)));
+        vec3 adjacent=max(max(l.rgb,r.rgb),max(t.rgb,b.rgb));
+        ink*=smoothstep(.15,.95,solid)*(1.-highlightMask(adjacent));
+        col=mix(col,vec3(.085,.062,.141),ink*outline);
+      }
     }
+    if(glow>0.)col=mix(col,highlight(hdr),glow);
     vec2 d=(uv0-.5)*vec2(1.,.95);
     col*=1.-.28*smoothstep(.075,.52,dot(d,d));
     col=mix(col,vec3(.75,.04,.04),smoothstep(.06,.45,dot(d,d))*clamp(hurt*.55+lowHp*(.22+.12*sin(time*6.)),0.,.8));
@@ -52,12 +74,11 @@ const profiles={
 };
 export function comic(game,sky,rim,stone,finishes){
   const {sun,camera,renderer,scene,SUN_OFFSET}=game;
-  const {composer,bloomPass:bloom,gradePass:grade}=GS;
+  const {composer,gradePass:grade}=GS;
   const old={
     lights:[sun,sky,rim].map(light=>({light,color:light.color.clone(),power:light.intensity})),
     bounce:sky.groundColor.clone(),offset:SUN_OFFSET.clone(),rim:rim.position.clone(),
     radius:sun.shadow.radius,env:scene.environmentIntensity,
-    bloom:{strength:bloom.strength,radius:bloom.radius,threshold:bloom.threshold},
   };
   const pass=new T.ShaderPass({
     uniforms:{tDiffuse:{value:null},depthMap:{value:null},pitch:{value:new T.Vector2()},
@@ -127,14 +148,12 @@ export function comic(game,sky,rim,stone,finishes){
       SUN_OFFSET.set(-18.38,p[8],2.828).multiplyScalar(2.4);dir.value.copy(SUN_OFFSET).normalize();
       rim.position.set(-5.65,3,-14.14);sun.shadow.radius=1.6;
       scene.environmentIntensity=.12;
-      Object.assign(bloom,{strength:.16,radius:.29,threshold:1.35});
       update();
     }else{
       for(const {light,color,power} of old.lights){light.color.copy(color);light.intensity=power;}
       sky.groundColor.copy(old.bounce);rim.position.copy(old.rim);
       SUN_OFFSET.copy(old.offset);sun.shadow.radius=old.radius;
       scene.environmentIntensity=old.env;
-      Object.assign(bloom,old.bloom);
     }
     sun.position.copy(sun.target.position).add(SUN_OFFSET);
     renderer.shadowMap.needsUpdate=true;

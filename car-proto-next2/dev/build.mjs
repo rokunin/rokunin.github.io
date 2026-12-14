@@ -50,6 +50,27 @@ const variant = {
       if(a<0||b<=a||!code.slice(a,b).includes('function adaptQuality(raw)'))throw Error('Quality controller changed');
       return code.slice(0,a)+'  function adaptQuality(raw){ GS.nextScreen?.frame(raw); }\n'+code.slice(b);
     }
+    if(id===resolve(base,'node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js')){
+      // post.ts already restores the r128 blur and RGB sum. In r128 each of the
+      // five blurred mip levels had alpha 1; their weights sum to 3 at any
+      // radius. SRC_ALPHA multiplied that sum into RGB on the final add.
+      // r187 uses ONE,ONE. Fold the old factor into RGB and preserve scene alpha.
+      const code=anchor(read(id),'float bloomAlpha = max( bloom.r, max( bloom.g, bloom.b ) );',
+        'float coverage = 3.0 * bloomStrength;');
+      return anchor(code,'gl_FragColor = vec4( bloom, bloomAlpha );',
+        'gl_FragColor = vec4( bloom * coverage, 0.0 );');
+    }
+    if(id===resolve(src,'game/shop.ts')){
+      // The original cool white crosses the 1.15 HDR luma threshold at 1.25x.
+      return anchor(read(id),'const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 0xffe9b0 })',
+        'const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 0xf6fbff })');
+    }
+    if(id===resolve(src,'weapons/bullets.ts')){
+      // Keep solid particles in the opaque depth pass. With blending disabled,
+      // zero alpha tags the fragments for the ink shader without hiding RGB.
+      return anchor(read(id),'new THREE.MeshStandardMaterial({ color })',
+        'new THREE.MeshStandardMaterial({ color, blending: THREE.NoBlending, opacity: 0 })');
+    }
     if(id===resolve(base,'node_modules/three/examples/jsm/shaders/FXAAShader.js')){
       // Use the r128 thresholds and subpixel weight with r187's implementation.
       let code=anchor(read(id),'_ContrastThreshold = 0.0312','_ContrastThreshold = 0.0833');
@@ -111,7 +132,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="155">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="156">');
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
       return html.replace('</head>','<!-- Three.js\n'+license+'-->\n</head>');
