@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="chubz-lab" content="4">
+<meta name="theme-color" content="#201a2a">
+<title>CHUBZ • Lab 04 — Пустошь</title>
+<style>/* FONT */
+html,body{margin:0;overflow:hidden;background:#251c2c;color:#fff4d8}
+#boot{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#251c2c;text-align:center;font:600 14px system-ui}
+#boot strong{display:block;color:#ff974b;font:80px/1 Londrina,system-ui;transform:rotate(-5deg);margin:0 0 15px}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div id="boot" role="status"><div><strong>CHUBZ</strong><span>04 &nbsp; / &nbsp; ПУСТОШЬ</span></div></div>
+<script>
+window.labFail=msg=>{window.__labError=String(msg);const el=document.querySelector('#boot span');if(el) el.textContent=msg;};
+addEventListener('webglcontextcreationerror',()=>labFail('Для лаборатории нужен WebGL 2'));
+</script>
+<script type="module" src="./main.js"></script>
+</body></html>
