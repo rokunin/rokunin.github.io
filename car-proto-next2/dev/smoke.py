@@ -1,0 +1,127 @@
+"""Run the Next 2 test build with the original harness and the real Wasteland renderer."""
+import argparse, base64, io, os, runpy, subprocess, sys
+from pathlib import Path
+from PIL import Image
+
+here = Path(__file__).resolve().parent
+base = here.parents[1] / 'car-proto-next'
+sys.path.insert(0,str(base/'dev'))
+from harness import game as h
+from harness.game import ev, freeze, step
+
+parser=argparse.ArgumentParser()
+parser.add_argument('--out',type=Path,default=Path('/tmp/chubz-next2-test'))
+parser.add_argument('--suite',action='store_true')
+args=parser.parse_args()
+out=args.out.resolve()
+subprocess.run(['node',str(here/'build.mjs'),'--test',str(out)],check=True)
+if not (out/'assets').exists():
+    (out/'assets').symlink_to(base/'assets',target_is_directory=True)
+# Use the separate output directory instead of rebuilding Next 1 on entry.
+h._build.DEFAULT_OUT=str(out)
+h._build.build=lambda *_a,**_k:dict(out=str(out),build=154)
+h.CHROME=os.environ.get('CHROME',h.CHROME)
+h.ARGS[0]='--use-angle=swiftshader'
+h.ARGS.append('--disable-dev-shm-usage')
+original=h.Game._open
+def open_dry(self,name,query='',init=None):
+    return original(self,name,query,"window.__hx.classic=false;\n"+(init or ""))
+h.Game._open=open_dry
+
+def check_render():
+    with h.Game(size=(918,560)) as g:
+        p=g.solo('buggy')
+        p.on('console',lambda m:g.errs.append(m.text[:550]) if m.type=='error' or 'INVALID_' in m.text else None)
+        freeze(p)
+        def click(s):
+            p.locator('#videoMenu '+s).click()
+        def shot(name,raw=None):
+            if raw is None:raw=ev(p,"""d.renderer.shadowMap.needsUpdate=true;d.updateGraphics();d.composer.render();
+              return d.renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1]""")
+            buf=base64.b64decode(raw)
+            im=Image.open(io.BytesIO(buf))
+            assert im.convert('L').getextrema()[1]>150,(name,g.errs[:1])
+            (out/(name+'.jpg')).write_bytes(buf)
+            print('render',name,im.size,flush=True)
+            return buf
+        assert ev(p,"return document.body.dataset.look==='desert' && d.BUILD===154")
+        ev(p,"""d.PH.brk=0;d.clearSwarm();d.fireCooldown=1e9;
+          window.pillar=d.obstacles.find(o=>o.pillar&&o.mesh.getObjectByName('Stop 04')&&Math.abs(o.mesh.position.x)<160&&Math.abs(o.mesh.position.z)<160);
+          d.car.pos.copy(pillar.mesh.position); d.car.pos.y=0;d.car.pos.x+=5;d.car.pos.z+=6;
+          d.car.heading=1.5;d.camFocus.copy(d.car.pos);
+          window.baseline=d.obstacles.map(o=>o.mesh.visible).join();""")
+        step(p,2,.016)
+        p.keyboard.press('v')
+        # No animation frame or mouse move between exposures (including the aim ring).
+        frames=ev(p,"""return ['desert','classic','rain','classic','desert'].map(mode=>{
+          document.querySelector('[data-look='+mode+']').click();
+          d.renderer.shadowMap.needsUpdate=true;d.updateGraphics();d.composer.render();
+          return d.renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];
+        })""")
+        first,classic,wet,restored,back=[shot(n,s) for n,s in zip(('dry','classic','rain','restored','back'),frames)]
+        assert wet!=classic!=first
+        assert restored==classic,'Classic did not restore the same frame'
+        assert back==first,'Wasteland did not restore the same frame'
+        click('[data-look=rain]')
+        click('[data-mode=Neon]')
+        click('[data-fx=wet]')
+        assert p.is_disabled('[data-fx=mirror]')
+        click('[data-look=desert]')
+        assert ev(p,"return baseline===d.obstacles.map(o=>o.mesh.visible).join()")
+        click('[data-mode=Sunset]')
+        assert shot('sunset')!=first
+        click('[data-mode=Twilight]')
+        shot('twilight')
+        for k in ('ink','cel','trail','dust','paint','props','brush','print'):
+            click('[data-fx='+k+']')
+            assert p.get_attribute('[data-fx='+k+']','aria-checked')=='false'
+        shot('off')
+        click('[data-reset]')
+        click('[data-lite]')
+        assert p.get_attribute('[data-fx=brush]','aria-checked')=='false'
+        click('[data-reset]')
+        p.keyboard.press('Escape')
+        p.keyboard.press('b')
+        assert ev(p,"return document.body.dataset.look==='classic'")
+        p.keyboard.press('b')
+        assert ev(p,"return document.body.dataset.look==='desert'")
+        assert ev(p,"return localStorage.getItem('carproto.graphics.v1')===null")
+        ev(p,"""d.smashPillar(pillar,d.car.vel);""")
+        step(p,4,.03)
+        assert ev(p,"return !pillar.mesh.visible && d.chunks.length>0")
+        shot('smash')
+        ev(p,"""d.car.pos.set(-12,0,-12);d.car.heading=1.25;d.camFocus.copy(d.car.pos);
+          for(let i=0;i<14;i++)d.spawnCritter('stilt',i%5*2-6, -8+Math.floor(i/5)*2);""")
+        p.keyboard.down('w')
+        for _ in range(24):
+            step(p,1,.03)
+            ev(p,'d.updateGraphics()')
+        p.keyboard.up('w')
+        assert ev(p,"""return d.car.speed>0&&['Rally tracks','Rally dust'].every(n=>d.scene.getObjectByName(n).geometry.instanceCount>0)""")
+        shot('combat')
+        p.keyboard.press('Space')
+        step(p,5,.03)
+        assert ev(p,"return d.car.airborne")
+        shot('jump')
+        step(p,45,.03)
+        for k in ['spider','unicorn','halo','buggy']:
+            ev(p,'d.setRide(a)',k)
+            step(p,2,.016)
+            shot(k)
+        p.set_viewport_size(dict(width=390,height=844))
+        p.wait_for_timeout(300)
+        shot('mobile')
+        p.keyboard.press('v')
+        click('[data-look=rain]')
+        shot('mobile-rain')
+        click('[data-look=desert]')
+        shot('mobile-dry')
+        assert not g.errs,g.errs[:3]
+        print('PASS Next 2 graphics and live gameplay',flush=True)
+
+if args.suite:
+    for name in ['world','solo_smoke','errors','jump_powers','net_bridge']:
+        try:runpy.run_path(str(base/'dev/tests'/('test_'+name+'.py')),run_name='__main__')
+        except SystemExit as result:
+            if result.code:raise
+else:check_render()

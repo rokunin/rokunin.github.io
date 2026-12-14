@@ -1,0 +1,86 @@
+body #start{background:radial-gradient(ellipse at 50% 40%,#321d2630,#1d142570 75%,#140d2090)}
+#start #lobbyStep{border:3px solid #1e1325;box-shadow:0 6px 0 #211729,0 16px 70px #240e2577;padding:22px 26px;background:#251d31f7;border-radius:20px;gap:15px}
+#start #lobbyStep h1{font:normal 56px/.92 'Londrina',Impact,sans-serif;letter-spacing:1px;color:#ff942d;transform:rotate(-3deg);text-shadow:3px 4px 0 #140e20;-webkit-text-stroke:5px #140e20;paint-order:stroke fill;display:flex;align-items:center;gap:12px}
+#start #lobbyStep h1 span{font:900 13px/1.2 system-ui;letter-spacing:2px;color:#221b2c;background:#58d4c7;padding:6px 10px;text-shadow:none;-webkit-text-stroke:0;transform:rotate(3deg)}
+#lobbyStep #soloBtn{background:#ffab3d;color:#201628;box-shadow:0 3px 0 #b84d23}
+#lobbyStep #nick{background:#171223;border-color:#594557;color:#fff4d6}
+#lobbyStep #how canvas{border:2px solid #130f1e;box-sizing:border-box}
+#videoMenu fieldset[hidden]{display:none}
+body #videoMenu, body #videoBtn {border-radius:11px}
+body #videoMenu .vTabs button{padding-inline:3px}
+#build:before{content:'NEXT 2 · ';color:#67ddd2}
+@media(max-height:560px),(max-width:560px){
+ #start #lobbyStep{padding:10px 12px;gap:8px;max-height:calc(100dvh - 76px)}
+ #start #lobbyStep h1{font-size:37px}
+ #start #lobbyStep h1 span{font-size:10px}
+ #lobbyStep #how canvas{max-width:51px}
+ #lobbyStep #how div{font-size:9px}
+}
+@media(max-width:520px) and (min-height:685px){
+ #start #rides .rc-pic{display:block;aspect-ratio:8/4;object-fit:cover}
+}
+/* The lobby and vehicle picker sit over a live view of the wasteland. */
+body:has(#start) :is(#hp,#abilities,#hud,#weapons,#shop,#wallet,#minimap,.stick,#speed){visibility:hidden}
+body:has(#start) #build{top:12px!important}
+body:has(#start) :is(#restart,#mute){visibility:hidden}
+/* Reserve the centre of a portrait screen for the road and phase announcement. */
+body.touch:not(:has(#start)) #build{
+ top:auto!important;bottom:2px;left:auto!important;right:5px;transform:none!important;font-size:10px!important;
+}
+body.touch:not(:has(#start)) #build:before{content:none}
+body.touch #restart{right:90px}
+body.touch #mute{right:50px}
+body.touch #conv{right:134px}
+body.touch:has(#restart.ask) #conv{visibility:hidden}
+@media(max-width:680px){
+ body.touch #minimap{width:94px;height:94px}
+ body.touch #shop{top:150px;right:10px;flex-direction:column;gap:8px}
+ body.touch #shop .ult{width:53px;height:53px}
+ body.touch #conv{font-size:12px;padding-inline:5px}
+ body.touch #phcard{top:clamp(112px,17vh,164px);left:40%}
+ body.touch #tasks{zoom:.67}
+ body.touch #bossbar{left:36%;top:112px}
+ body.touch #wallet{right:auto;position:fixed;left:15px;bottom:156px}
+ body.touch #weapons{bottom:193px}
+}
+@media(min-width:681px) and (max-width:980px){
+ body.touch #shop{top:51px;right:124px;flex-direction:column}
+ body.touch #shop .ult{width:52px;height:52px}
+ body.touch #phcard{top:14px;left:47%}
+}
+@media(max-width:380px){
+ body.touch #conv{height:30px}
+ body.touch #phcard{left:39%}
+ body.touch #phcard .ds{max-width:440px;white-space:normal;height:auto;min-height:44px}
+}
+#start #comicStep{max-height:calc(100dvh - 57px);margin-top:42px;overscroll-behavior:contain}
+#rides>em:first-child{font:30px/1 'Londrina',system-ui;letter-spacing:1px;color:#ffefc0;text-shadow:0 3px #24172c;-webkit-text-stroke:5px #231728;paint-order:stroke fill;opacity:1;text-transform:uppercase}
+#start #rides .rc-pic{object-fit:cover}
+@media(min-width:760px) and (max-width:940px){
+ #start #rides{width:96vw;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #start #rides .rc-how{font-size:11.5px}
+ #start #rides .rc-row{padding:4px 7px;gap:4px}
+ #start #rides .rc-row img{width:26px;height:26px}
+ #start #rides .rc-row span{font-size:11px}
+ #start #rides .rc-row b{font-size:11.5px}
+ #start #rides .rc-key{font-size:10px;margin-left:4px}
+}
+@media(max-height:500px){
+ #start #rides .rc-how{display:none}
+ #start #rides .rc-head{padding:5px 7px 0}
+ #start #rides .rc-row{padding:3px 7px}
+ #start #rides .rc-row span{display:none}
+ #start #rides .rc-pic{aspect-ratio:2}
+ #start #comicStep{max-height:calc(100dvh - 45px);margin-top:32px}
+ #rides>em:first-child{font-size:21px}
+}
+@media(max-width:540px){
+ #start #how div{font-size:8px;overflow-wrap:anywhere}
+ #start #rides{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #start #rides .rc-row{padding:4px 5px;gap:4px}
+ #start #rides .rc-row img{width:24px;height:24px}
+ #start #rides .rc-row b{font-size:11px}
+ #start #rides .rc-tag{font-size:9px}
+ #start #rides .rc-key{font-size:9px;margin-left:4px}
+ #lobbyStep #lobbyBtns button{font-size:12px}
+}
