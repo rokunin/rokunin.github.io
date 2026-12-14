@@ -93,7 +93,7 @@ with h.Game(out=str(out), fast=True, seed=7,day='2026-12-14') as g:
             h.wait(p,"d.PH.i===1 && d.chubs.length>0",30)
             ev(p,"d.gems=0")
         assert ev(host,"return !d.weapons[d.firstGun()]")
-        ev(host,"const a=d.altars[0]; a.n=5;d.altarApply(a); for(let i=0;i<2;i++)d.netEv({t:'altar',k:0,n:5});")
+        ev(host,"const altar=d.altars[0]; altar.n=5;d.altarApply(altar); for(let i=0;i<2;i++)d.netEv({t:'altar',k:0,n:5});")
         for p in (host,guest):
             h.wait(p,"d.PH.i===2 && d.altarsDone===1 && d.gems>=30",30)
             assert ev(p,"return d.gems===30 && d.altars[0].done && !d.gateOpen")
