@@ -1,0 +1,667 @@
+diff --git a/data/monsters.js b/data/monsters.js
+index aad2e74..2fe72c6 100644
+--- a/data/monsters.js
++++ b/data/monsters.js
+@@ -24,5 +24,5 @@ export const MINI_SEQ = [{ n: 7, gap: 0.09 },      // 0 gun: a burst of fast tra
+                     { n: 2, gap: 0.5 },       // 2 nova: two rings
+                     { n: 26, gap: 0.085 },    // 3 spiral: two arms winding outward
+                     { n: 5, gap: 0.22 }];      // 4 cross: a turning four-way cross
+-export const RIG = { speed: 2.6, turn: 0.3, half: 18.75, logR: 1.5, mastR: 5.6, spin: 0.85, top: 5.4, tame: true, n: { roll: 2, scout: 6, save: 6, hell: 10, boss: 0 } };
++export const RIG = { speed: 2.6, turn: 0.3, half: 18.75, logR: 1.5, mastR: 5.6, spin: 0.85, top: 5.4, tame: true, n: { roll: 0, haul: 1, save: 2, hell: 3, boss: 0 } };
+ export const TNT = { grab: 3.4, help: 8, g: 32, vy: 20, near: 6, far: 17, aim: 0.6 };
+diff --git a/data/waves.js b/data/waves.js
+index 856430b..bdcb893 100644
+--- a/data/waves.js
++++ b/data/waves.js
+@@ -1,19 +1,32 @@
+-// Phases of a run and the wave plans.
+-// Moved here from legacy.js unchanged (ADR-0006). The balance model reads these numbers through dev/balance/data.json.
+-
++// The network fingerprint includes both tables. Scale a 16-enemy formation
++// by the current objective, independently of time spent on earlier ones.
+ export const PHASES = [
+-    { key: 'roll',  name: 'ROLL OUT',          desc: 'Gear up: fight for your guns, then hunt the bosses for skills', waves: 99, brk: 8,  mul: 1.0, over: 0.6, cap: 10, max: 45 },
+-    { key: 'scout', name: 'SCOUT THE WASTES',  desc: 'Find the altars, the chubzik nests and the boss gate', waves: 99, brk: 18, mul: 1.2, over: 0.6, cap: 12, max: 50 },
+-    { key: 'save',  name: 'SAVE & SACRIFICE',  desc: 'The chubziks are hatching. Haul them to the altars',   waves: 99, brk: 18, mul: 1.5, over: 0.6, cap: 12, max: 60 },
+-    { key: 'hell',  name: 'HELL BREAKS LOOSE', desc: 'Mini-bosses everywhere. Hold the line',                waves: 99, brk: 18, mul: 2.6, over: 0.7, cap: 11, max: 75 },
+-    { key: 'boss',  name: 'THE PYRAMIDON',     desc: 'The gate is open. Go punch it',                        waves: 99, brk: 0,  mul: 1.4, over: 0.6, cap: 14, max: 45 },
+-  ];
+-export const WAVE_PLANS = [
+-    [['gremlin', 8]],
+-    [['maw', 7], ['gremlin', 5]],
+-    [['flapper', 6], ['wingmaw', 5]],
+-    [['gloop', 2], ['brute', 1], ['gremlin', 8]],
+-    [['oculon', 3], ['spitter', 2], ['stilt', 6]],
+-    [['spike', 6], ['jelly', 4]],
+-    [['grubber', 2], ['lamprey', 4], ['maw', 6]],
+-  ];
++  { key:'roll', name:'ROLL OUT', desc:'Clear the guards and grab your first gun', brk:8, mul:0.5, over:0.32, cap:14, max:20 },
++  { key:'haul', name:'FIRST OFFERING', desc:'Pick up chubziks and feed any altar', brk:5, mul:0.9, over:0.4, cap:13, max:32 },
++  { key:'save', name:'SAVE & SACRIFICE', desc:'Feed the three altars to save the survivors', brk:5, mul:1.35, last:1.9, over:0.5, cap:12, max:54 },
++  { key:'hell', name:'HELL BREAKS LOOSE', desc:'Hunt the marked mini-bosses', brk:6, mul:2.8, over:0.63, cap:11, max:75 },
++  { key:'boss', name:'THE PYRAMIDON', desc:'Enter the lair and defeat the Pyramidon', brk:0, mul:1.4, over:0.5, cap:14, max:45 },
++];
++
++// Keep a large soft front in every pack. Only a minority can be heavy,
++// ranged or immune to ramming. Each row has a few repeatable variants.
++const start = [
++  [['gremlin',12],['maw',4]],
++  [['gremlin',10],['stilt',6]],
++];
++const escort = [
++  [['gremlin',10],['maw',4],['flapper',2]],
++  [['stilt',5],['gremlin',9],['spitter',2]],
++  [['gremlin',10],['maw',5],['brute',1]],
++];
++const pursuit = [
++  [['maw',8],['gremlin',5],['lamprey',3]],
++  [['gremlin',10],['wingmaw',4],['oculon',2]],
++  [['gremlin',8],['stilt',6],['brute',2]],
++];
++const siege = [
++  [['gremlin',9],['spitter',4],['spike',3]],
++  [['maw',7],['jelly',5],['lamprey',3],['grubber',1]],
++  [['gremlin',10],['wingmaw',4],['gloop',2]],
++];
++export const WAVE_PLANS = { roll:start, haul:escort, save:pursuit, last:siege, hell:siege, boss:escort };
+diff --git a/enemies/swarm.ts b/enemies/swarm.ts
+index e6054f4..c779c95 100644
+--- a/enemies/swarm.ts
++++ b/enemies/swarm.ts
+@@ -3,7 +3,7 @@
+ // Moved from legacy.js (step 3): what it uses from the rest of the game comes through GAME, what it hands back is returned.
+ import { THREE } from '../three.js';
+ import { GS } from '../game/state.ts';
+-import { ARENA, SW_KINDS, MINI_KINDS, RIG, PHASES } from '../data/index.js';
++import { ARENA, SW_KINDS, MINI_KINDS, RIG, PHASES, W_GEAR } from '../data/index.js';
+
+ export function createSwarm(GAME) {
+   // Every critter is drawn procedurally on a canvas (4-frame walk cycle + a white hit frame), shown as a camera-facing
+@@ -451,7 +451,7 @@ const MONSTERS = [
+     GAME.waves.lastKill.copy(m.pos);
+     if (m.wb) { GS.wbKilled++; if (m.wbLoot) { GAME.bossDrop(m.pos.x, m.pos.z); if (!GAME.NET.client) GAME.netEv({ t: 'bdrop', x: GAME.r1(m.pos.x), z: GAME.r1(m.pos.z) }); } GS.shake = Math.max(GS.shake, 0.6); }
+     else if (m.mini && !GAME.NET.client) { if (GAME.PH.i > 0) GAME.dropWeapon(m.pos); GS.shake = Math.max(GS.shake, 0.4); }
+-    if (!GAME.NET.client) GAME.lootFrom(m.rig ? 'rig' : m.wb ? 'wb' : m.mini ? 'mini' : m.K.heavy ? 'brute' : m.K.ranged || m.K.fly ? 'tough' : 'mob', m.pos.x, m.pos.z);
++    if (!GAME.NET.client) GAME.lootFrom(m.rig ? 'rig' : m.wb ? 'wb' : m.mini ? 'mini' : m.K.heavy ? 'brute' : m.K.ranged || m.K.fly || m.K.lunge || m.K.spiky ? 'tough' : 'mob', m.pos.x, m.pos.z);
+     if (m.K.split && !m.mini) for (const sd of [-1, 1]) { const c = spawnCritter(m.K.split, m.pos.x + sd * 0.7, m.pos.z + GAME.rand(-0.4, 0.4), m.v); c.home = m.home; c.vel.set(sd * 6, 0, GAME.rand(-3, 3)); }
+   }
+   function hitCritter(m, dmg, dir, push = 3) {
+@@ -495,7 +495,7 @@ const MONSTERS = [
+     x.fillStyle = '#1b1421'; x.beginPath(); x.roundRect(0, 0, 256, 44, 12); x.fill();
+     for (let i = 0; i < 3; i++) { x.fillStyle = i < left ? (left === 1 ? '#ff4a2a' : '#ffb03a') : '#4a3f48'; x.beginPath(); x.roundRect(8 + i * 81, 8, 77, 28, 7); x.fill(); }
+     return GAME.srgbTex(c); });
+-  GS.rigT = 8; GS.rigOwed = 0;
++  GS.rigT = 8;
+   function makeRig(m) {
+     if (m.rig) return m; makeMini(m); m.hp *= 1.6; m.K = { ...m.K, heavy: true };
+     const g = new THREE.Group(), box = (w, h, d, x, y, z, mat) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; g.add(b); return b; };
+@@ -525,20 +525,15 @@ const MONSTERS = [
+     m.atkT = 2.5; m.shadow.scale.set(5, 1, 4.4);
+     return m;
+   }
+-  function rigAnchors() {                                  // the gun pedestals (everybody's) and, once the world is up, the altars
+-    const a = GAME.pedestals.filter(P => P.state !== 'gone').map(P => [P.x, P.z]);
+-    for (const R of GAME.NET.remotes.values()) if (R.up && Array.isArray(R.pp)) for (const q of R.pp) a.push(q);
+-    if (GAME.PH.i >= 1) for (const A of GAME.altars) a.push([A.x, A.z]);
+-    return a;
+-  }
+-  function spawnRig() {                                    // host: a rig drops out of the sky next to a pedestal or an altar, the one with the fewest rigs around
++  // The head of the log must clear the unloading zone even as the rig patrols.
++  const logClearance = RIG.half + RIG.logR + 14;
++  function spawnRig() {
+     const views = GAME.lobbyViews(), V = views[Math.floor(Math.random() * views.length)], wp = V.r ? V.r.pos : GAME.car.pos;
+-    const an = rigAnchors(), rigs = swarm.filter(m => m.rig && !m.dead);
+-    let x, z;
+-    if (an.length) { an.sort((p, q) => rigs.filter(m => Math.hypot(m.pos.x - p[0], m.pos.z - p[1]) < 45).length - rigs.filter(m => Math.hypot(m.pos.x - q[0], m.pos.z - q[1]) < 45).length || Math.random() - 0.5);
+-      const [ax, az] = an[0], a = Math.random() * 6.283, d = 14 + Math.random() * 8; x = ax + Math.cos(a) * d; z = az + Math.sin(a) * d; }
+-    else [x, z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
+-    x = THREE.MathUtils.clamp(x, -ARENA + 22, ARENA - 22); z = THREE.MathUtils.clamp(z, -ARENA + 22, ARENA - 22);
++    const rigs = swarm.filter(m => m.rig && !m.dead);
++    const [x,z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
++    if (Math.max(Math.abs(x),Math.abs(z)) > ARENA - 22 || Math.hypot(x - wp.x,z - wp.z) < 30) return false;
++    if (GAME.altars.some(A => Math.hypot(A.x - x, A.z - z) < logClearance + 12)) return false;
++    if (GAME.pedestals.some(P => P.state !== 'gone' && Math.hypot(P.x - x,P.z - z) < 30)) return false;
+     if (GAME.obstacles.some(o => GAME.active(o) && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 6)) return false;
+     if (rigs.some(m => Math.hypot(m.pos.x - x, m.pos.z - z) < RIG.half * 2 * 2.4)) return false;      // never two logs close: at least 2.4 log lengths apart
+     const m = makeRig(spawnCritter(RIG_OPS[Math.floor(Math.random() * RIG_OPS.length)], x, z));
+@@ -547,9 +542,11 @@ const MONSTERS = [
+   function rigDirector(dt) {
+     if (GAME.NET.client || GAME.startEl.isConnected || GAME.PH.brk > 0) return;
+     const want = RIG.n[PHASES[GAME.PH.i].key] || 0, have = swarm.filter(m => m.rig && !m.dead).length;
+-    if (GAME.PH.i === 0 && GS.wbSpawned) { if (GS.rigOwed > 0 && (GS.rigT -= dt) <= 0) { GS.rigT = 0.5; if (spawnRig()) GS.rigOwed--; } return; }      // boss hunt: the rigs standing are targets, no more come (but there are at least two)
++    if (!want) return;
++    if (W_GEAR.filter(k => GAME.weapons[k]).length < 2 &&
++        ![...GAME.NET.remotes.values()].some(r => r.up && r.guns >= 2)) return;
+     if (have >= want) { GS.rigT = Math.max(GS.rigT, 6); return; }
+-    if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? (have < want / 2 ? 9 : 16) : 1;
++    if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? 24 : 1;
+   }
+   const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+   function rigAI(m, dt, T) {                                // host: crawl about its own patch, away from other rigs; stay on the plain
+@@ -566,6 +563,9 @@ const MONSTERS = [
+     for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(m.pos, 2.3, o);
+     if (Math.hypot(m.pos.x - ox, m.pos.z - oz) < sp * dt * 0.3) R.rh += 1.2 * dt;       // stuck on a rock: swing round
+     m.pos.x = THREE.MathUtils.clamp(m.pos.x, -ARENA + 4, ARENA - 4); m.pos.z = THREE.MathUtils.clamp(m.pos.z, -ARENA + 4, ARENA - 4);
++    if (GAME.altars.some(A => Math.hypot(A.x - m.pos.x,A.z - m.pos.z) < logClearance)) {
++      m.pos.x = ox; m.pos.z = oz; R.wp = null; R.rh += Math.PI;
++    }
+     const f = rigLog(m);                                      // the log mows monsters down too
+     for (const o of swarm) { if (o === m || o.dead || o.rig || o.wb || o.K.fly || (o.rigCd || 0) > GS.elapsed) continue; if (rigDist(f, o.pos) < RIG.logR + o.r) { o.rigCd = GS.elapsed + 0.8; hitCritter(o, o.mini ? 2 : 6, rigFling(f, o.pos).clone(), 16); o.stun = Math.max(o.stun || 0, 0.4); } }
+   }
+diff --git a/game/loot.ts b/game/loot.ts
+index ec6e0a7..5b6ee05 100644
+--- a/game/loot.ts
++++ b/game/loot.ts
+@@ -37,11 +37,11 @@ export function createLoot(GAME) {
+     if (kind === 'mob') { if (r < 0.3) dropCoins(at, r < 0.1 ? 2 : 1, 0); }                  // plain biters: a coin now and then
+     else if (kind === 'tough') dropCoins(at, 3, 0);                                         // spitters, flappers
+     else if (kind === 'brute') dropCoins(at, 6 + Math.floor(r * 3), 0);
+-    else if (kind === 'crate') dropCoins(at, 3 + Math.floor(r * 3), 0);
++    else if (kind === 'crate') dropCoins(at, 2 + Math.floor(r * 3), 0);
+     else if (kind === 'enemy') dropCoins(at, 4, 0);
+     else if (kind === 'elite') dropCoins(at, 8, 0);
+     else if (kind === 'mini') dropCoins(at, 20, 3);
+-    else if (kind === 'wb') dropCoins(at, 10, r < 0.5 ? 3 : 0);
++    else if (kind === 'wb') dropCoins(at, 30, 5);
+     else if (kind === 'rig') dropCoins(at, 30, 15);
+     else if (kind === 'boss') dropCoins(at, 60, 20);
+   }
+diff --git a/game/pedestals.ts b/game/pedestals.ts
+index 4102cf9..7d91ee6 100644
+--- a/game/pedestals.ts
++++ b/game/pedestals.ts
+@@ -5,7 +5,7 @@ import { GS } from './state.ts';
+ import { ARENA, W_GEAR, MINI_KINDS } from '../data/index.js';
+
+ export function createPedestals(GAME) {
+-  //       When the whole crew holds all three guns, wandering bosses come out carrying the skills -----
++  //       The first gun starts the rescue. Skill carriers are optional. -----
+   const pedestals = []; GS.wbSpawned = false; GS.wbKilled = 0;
+   const pedBaseGeo = new THREE.CylinderGeometry(1.7, 2.3, 1.4, 8), pedMat = new THREE.MeshStandardMaterial({ color: 0x6f6458, roughness: 0.9 });
+   const PED_RISE_R = 25, PED_GUARD_R = 32;
+@@ -32,12 +32,14 @@ export function createPedestals(GAME) {
+   }
+   function ambush(x, z, big) {                             // host: the guard that comes out with a pedestal
+     if (GAME.swarm.length > 150) return;
+-    const n = big ? 18 : 13;
++    const n = big ? 11 : 8;
+     for (let j = 0; j < n; j++) { const a = Math.random() * 6.283, d = 8 + Math.random() * 7; const g = GAME.spawnCritter(['gremlin', 'gremlin', 'maw', 'stilt', 'maw'][j % 5], x + Math.cos(a) * d, z + Math.sin(a) * d); g.guard = true; GAME.digOut(g); }
++    if (!big) return;
+     const a = Math.random() * 6.283, mb = GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], x + Math.cos(a) * 11, z + Math.sin(a) * 11)); mb.guard = true; GAME.digOut(mb);
+   }
+   const guardsNear = P => { let n = 0; for (const m of GAME.swarm) if (m.guard && !m.dead && Math.hypot(m.pos.x - P.x, m.pos.z - P.z) < PED_GUARD_R) n++; return n; };      // only the pedestal's own ambush holds the shield: wave monsters and log machines passing by don't
+-  const crewArmed = () => W_GEAR.every(k => GAME.weapons[k]) && GAME.abilities.jump && [...GAME.NET.remotes.values()].every(R => !R.up || R.gd);
++  const crewArmed = () => GAME.weapons[firstGun()] > 0 ||
++    [...GAME.NET.remotes.values()].some(R => R.up && R.guns > 0);
+   function armedFx(R, k) {                                 // somebody else took a gun: a pillar of light and the gun's icon over their ride
+     GAME.flash(GAME.tmp.set(R.pos.x, 2, R.pos.z), 0xffd23a, 10, 0.5, 4); GAME.burst(GAME.tmp.set(R.pos.x, 0.5, R.pos.z), 0xffd23a, 14, 3, 7, 0.5);
+     const ik = pedIcon(k); if (!GAME.pickupTex[ik]) GAME.pickupTex[ik] = GAME.srgbTex(GAME.ICONS[ik]);
+@@ -49,14 +51,12 @@ export function createPedestals(GAME) {
+   function spawnWanderers() {                              // host: three big wandering bosses, each carries a skill for everyone
+     GS.wbSpawned = true;
+     wbCheckT = 0; wbTopUp(0);                              // as many as the crew still lacks skills
+-    GS.rigOwed = Math.max(0, 2 - GAME.swarm.filter(m => m.rig && !m.dead).length); GS.rigT = 0;
+-    GAME.flashAlert('BOSS HUNT! LOG MACHINES ARE BOSSES TOO'); GAME.netEv({ t: 'alert', s: 'BOSS HUNT! LOG MACHINES ARE BOSSES TOO' }); GAME.SFX.play('boss_roar', null, { vol: 0.6 });
+   }
+   function spawnWanderer(a, loot) {
+     const r = ARENA * (0.3 + Math.random() * 0.45);
+     const m = makeWanderer(GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], Math.cos(a) * r, Math.sin(a) * r))); m.wbLoot = !!loot; return m;
+   }
+-  const WB_CROWD = 21;                                     // plenty of bosses roam; only some of them carry a skill
++  const WB_CROWD = 4;                                     // plenty of bosses roam; only some of them carry a skill
+   let wbCheckT = 0;
+   function wbTopUp(dt) {                                   // host: as many wandering bosses alive as the neediest player still lacks skills (a death wipe or anything else can't stall the warm-up)
+     if ((wbCheckT -= dt) > 0) return; wbCheckT = 3;
+@@ -64,8 +64,14 @@ export function createPedestals(GAME) {
+     let need = Math.max(0, GAME.kit().filter(t => !GAME.abilities[t] && t !== 'jump').length - lying);      // the jump comes with the spray gun, not from a boss
+     for (const R of GAME.NET.remotes.values()) if (R.up && !R.ks) need = Math.max(need, 1);
+     const wb = GAME.swarm.filter(m => m.wb && !m.dead), loot = wb.filter(m => m.wbLoot).length;
+-    for (let i = loot; i < need; i++) spawnWanderer(Math.random() * 6.283, true);                    // never fewer skill carriers than skills missing
+-    if (need > 0) for (let i = wb.length + Math.max(0, need - loot); i < WB_CROWD; i++) spawnWanderer(Math.random() * 6.283, false);      // and a crowd around them
++    // A guest may still need a skill when four roaming enemies already exist.
++    // Promote an existing one before adding any more.
++    let marked = loot;
++    for (const m of wb) if (marked < need && !m.wbLoot) { m.wbLoot = true; marked++; }
++    if (need > 0) for (let i = wb.length; i < WB_CROWD; i++) {
++      spawnWanderer(Math.random() * 6.283, marked < need);
++      marked++;
++    }
+   }
+   const wbGift = () => GAME.kit().find(t => !GAME.abilities[t] && t !== 'jump' && !GAME.pickups.some(p => p.own && p.type === t));      // the skill a carrier holds for me
+   const wbMarks = [];
+@@ -93,7 +99,14 @@ export function createPedestals(GAME) {
+       if (F.t > 1.6) { GAME.scene.remove(F.spr); F.spr.material.dispose(); armFx.splice(i, 1); } }
+     if (!pedestals.length) { const [x, z] = pedSpot(true); addPedestal(firstGun(), x, z); }
+     const fg = firstGun();
+-    if (GAME.weapons[fg] && pedestals.length < 3) for (const k of W_GEAR.filter(k => k !== fg)) { const [x, z] = pedSpot(false); addPedestal(k, x, z); }
++    const slots = GS.altarsDone >= 1 ? 3 : 2;
++    if (GAME.weapons[fg] && pedestals.length < slots) {
++      for (const k of W_GEAR) {
++        if (pedestals.length >= slots) break;
++        if (pedestals.some(P => P.k === k)) continue;
++        const [x, z] = pedSpot(false); addPedestal(k, x, z);
++      }
++    }
+     for (let i = 0; i < pedestals.length; i++) {
+       const P = pedestals[i];
+       if (P.state === 'gone') { if (!pedHave(P.k)) pedReset(P); else continue; }          // the gun was lost: its pedestal is waiting again
+@@ -124,8 +137,8 @@ export function createPedestals(GAME) {
+         if (GAME.NET.on && GAME.NET.game) GAME.netEv({ t: 'armed', k: P.k });
+       }
+     }
+-    if (!GAME.NET.client && !GS.wbSpawned && crewArmed()) { GS.wbSpawned = true; if (!GAME.swarm.some(m => m.wb && !m.dead)) spawnWanderers(); }
+-    if (!GAME.NET.client && GS.wbSpawned) wbTopUp(dt);
++    if (!GAME.NET.client && !GS.wbSpawned && GAME.PH.i >= 1 && GAME.PH.i <= 2) { GS.wbSpawned = true; if (!GAME.swarm.some(m => m.wb && !m.dead)) spawnWanderers(); }
++    if (!GAME.NET.client && GS.wbSpawned && GAME.PH.i <= 2) wbTopUp(dt);
+   }
+   return { pedestals, firstGun, pedIcon, ambush, crewArmed, armedFx, wbGift, updateWbMarks, makeWanderer, wbFar, updatePedestals, addPedestal, spawnWanderers, wbTopUp, wbMarks };
+ }
+diff --git a/game/shop.ts b/game/shop.ts
+index 5421f10..b5bf572 100644
+--- a/game/shop.ts
++++ b/game/shop.ts
+@@ -247,7 +247,7 @@ export function createShop(GAME) {
+   function stunCritter(m, t) { if (m.net) { m.stunVis = Math.max(m.stunVis || 0, t); GAME.netEv({ t: 'stun', i: m.id, s: t }, GAME.NET.hostPeer); return; } m.stun = Math.max(m.stun || 0, t); }
+   const critterTop = m => (m.K.fly || 0) + m.K.size * 0.85;
+
+-  // waves: a new pack arrives off-screen every ~35 s (or sooner once the last one is nearly gone)
++  // A wave uses the current objective and the number of waves in this phase.
+   const waves = { n: 0, t: 16, since: 0, lastKill: new THREE.Vector3(), pending: false, alive: 0, size: 0, gap: 0 };
+   // a ground point just past the edge of the visible screen around player p, in screen direction th (0 = right, pi/2 = down)
+   // every screen in the lobby: centre (with the camera's look-ahead) and half-size in ground units
+@@ -288,17 +288,16 @@ export function createShop(GAME) {
+     if (Math.random() < dt * 9) GAME.burst(GAME.tmp.set(m.pos.x + GAME.rand(-0.6, 0.6), 0.15, m.pos.z + GAME.rand(-0.6, 0.6)), 0x7a6a56, 2, 0.8 + m.K.r * 0.6, 1.5, 0.4);
+   }
+   function spawnWave() {
+-    const roll = PHASES[GAME.PH.i].key === 'roll', pick = a => a[Math.floor(Math.random() * a.length)];
+-    const n = roll ? waves.n : waves.n++, plan = roll ? [[pick(['gremlin', 'gremlin', 'maw', 'stilt']), 12], [pick(['gremlin', 'flapper', 'maw', 'gloopling']), 8]]      // the warm-up: lots of small fry, easy to mow
+-      : n < WAVE_PLANS.length ? WAVE_PLANS[n]
+-      : [[['gremlin', 'stilt', 'flapper', 'spitter', 'maw', 'jelly', 'wingmaw', 'spike'][Math.floor(Math.random() * 8)], 10 + Math.min(14, n * 2)],
+-         [['brute', 'spitter', 'gremlin', 'gloop', 'grubber', 'oculon', 'lamprey'][Math.floor(Math.random() * 7)], 3 + Math.min(6, n >> 1)]];
+-    const hell = PHASES[GAME.PH.i].key === 'hell';
++    const key = PHASES[GAME.PH.i].key, hell = key === 'hell';
++    const rows = WAVE_PLANS[key === 'save' && GS.altarsDone >= 2 ? 'last' : key];
++    const plan = rows[GAME.PH.wv % rows.length];
++    const scale = GAME.waveMul();
++    waves.n++;
+     const wp = GAME.netAnyPlayer(), groups = plan.length, base = Math.random() * 6.283;      // in a lobby the pack turns up around a random player
+     let made = 0;
+     plan.forEach(([kind, count], gi) => {
+       const ang = base + gi * 6.283 / Math.max(2, groups) + (Math.random() - 0.5) * 0.8;      // groups come from different sides of the screen
+-      count = Math.round(count * GAME.waveMul());            // the phase sets the pressure
++      count = Math.round(count * scale);            // the phase sets the pressure
+       for (let i = 0; i < count && GAME.swarm.length < GAME.SW_CAP; i++) { made++;
+         const fly = !!SW_KINDS[kind].fly, [x, z, hid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, ang + (Math.random() - 0.5) * 0.9, 3 + Math.random() * 5, fly);
+         const m = GAME.spawnCritter(kind, x, z);
+@@ -308,16 +307,16 @@ export function createShop(GAME) {
+     });
+     const [mx, mz, mhid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, base + 3.14, 6), swN = GAME.swarm.length;
+     if (hell) { const per = Math.ceil(GAME.hellTotal() / 3); if (GAME.PH.hellN < GAME.hellTotal()) { const k = Math.min(per, GAME.hellTotal() - GAME.PH.hellN); const before = GAME.swarm.length; spawnMinis(k, mx, mz); for (let i = before; i < GAME.swarm.length; i++) if (GAME.swarm[i].mini) GAME.swarm[i].hell = true; GAME.PH.hellN += k; } }
+-    else if (GAME.PH.i >= 1) spawnMinis(1, mx, mz);          // from the scouting phase on, every wave brings one mini-boss
++    else if (key === 'save' || (key === 'haul' && GAME.PH.wv % 2 === 1)) spawnMinis(1, mx, mz);
+     if (!mhid) for (let i = swN; i < GAME.swarm.length; i++) if (!GAME.swarm[i].K.fly) digOut(GAME.swarm[i]);
+     waves.since = 0; waves.t = 35; waves.pending = true; waves.size = made; GAME.PH.wv++;
+-    const wn = 'WAVE ' + (roll ? GAME.PH.wv : n + 1); GAME.flashAlert(wn); GAME.SFX.play('wave', null); GAME.crewSay('wave', 0.85, true); GAME.netEv({ t: 'alert', s: wn });
++    const wn = 'WAVE ' + waves.n; GAME.flashAlert(wn); GAME.SFX.play('wave', null); GAME.crewSay('wave', 0.85, true); GAME.netEv({ t: 'alert', s: wn });
+   }
+
+   const swA = new THREE.Vector3();
+   function updateSwarm(dt) {
+     // director: no waves during the boss fight, inside the boss room, or while dead
+-    const calm = !GAME.waveTargets().length || (!GS.gateOpen && (GAME.boss.state === 'fight' || GAME.boss.state === 'emerging')) || GAME.angel.on;      // nobody out in the open: no waves
++    const calm = !GAME.waveTargets().length || GAME.PH.i === 4 || GAME.angel.on;      // nobody out in the open: no waves
+     let alive = 0, mob = 0;
+     for (const m of GAME.swarm) if (!m.dead) { if (!m.home && !m.rig) alive++; if (!m.K.ranged && Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 15) mob++; }
+     waves.alive = alive;
+@@ -329,7 +328,7 @@ export function createShop(GAME) {
+       const press = waves.pending && waves.since > 8 && alive <= waves.size * P.over;      // later phases do not wait for the last wave to be cleared
+       const room = alive < P.max;                          // a mess, not a pile-up: no new wave while the field is full
+       GAME.rigDirector(dt);
+-      if (!calm && room && GAME.PH.brk <= 0 && GAME.PH.wv < P.waves && ((!waves.pending && waves.gap <= 0) || press || waves.since >= P.cap)) spawnWave();
++      if (!calm && room && GAME.PH.brk <= 0 && ((!waves.pending && waves.gap <= 0) || press || waves.since >= P.cap)) spawnWave();
+     }
+
+     for (let i = GAME.swarm.length - 1; i >= 0; i--) {
+diff --git a/legacy.js b/legacy.js
+index 4d28184..2874e71 100644
+--- a/legacy.js
++++ b/legacy.js
+@@ -638,7 +638,7 @@ import { createMultiplayer } from './net/multiplayer.ts';
+   camFocus.copy(car.pos);
+   function musicLevel() {                               // how hard the band plays: by phase, one notch up when the crowd is on you
+     if (startEl.isConnected) return 0; if (PH.brk > 0) return 1;
+-    const l = { roll: 1, scout: 2, save: 2, hell: 3, boss: 3 }[PHASES[PH.i].key] || 1;
++    const l = { roll: 1, haul: 2, save: 2, hell: 3, boss: 3 }[PHASES[PH.i].key] || 1;
+     return Math.min(4, l + (waves.alive >= 14 || boss.state === 'fight' ? 1 : 0));
+   }
+   function frame() {
+diff --git a/net/multiplayer.ts b/net/multiplayer.ts
+index 5b0cc5b..6f56631 100644
+--- a/net/multiplayer.ts
++++ b/net/multiplayer.ts
+@@ -114,7 +114,7 @@ export function createMultiplayer(GAME) {
+   function netSnap() {                                   // host -> everyone: where every monster and loose chubzik is
+     const q = NET.q = (NET.q || 0) + 1;
+     const chunks = (rows, per, t) => { const n = Math.max(1, Math.ceil(rows.length / per)); for (let c = 0; c < n; c++) netEv({ t, q, c, n, a: rows.slice(c * per, c * per + per) }); };
+-    const sw = []; for (const m of GAME.swarm) if (!m.dead) sw.push([m.id, GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v, r1(m.pos.x), r1(m.pos.z), (m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0)]);
++    const sw = []; for (const m of GAME.swarm) if (!m.dead) sw.push([m.id, GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v, r1(m.pos.x), r1(m.pos.z), (m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0) | (m.hell ? 512 : 0)]);
+     chunks(sw, 60, 'sw');
+     const en = []; GAME.enemies.forEach((e, i) => en.push([i, r1(e.pos.x), r1(e.pos.z), r2(e.yaw), (e.awake ? 1 : 0) | (e.dead ? 2 : 0) | (e.flash > 0 ? 4 : 0) | (e.charge > 0 ? 8 : 0) | (e.carried ? 16 : 0)]));
+     netEv({ t: 'en', a: en });
+@@ -133,6 +133,8 @@ export function createMultiplayer(GAME) {
+         const kind = GAME.SW_KEYS[Math.floor(num(e[1], 0, 99) / 3)] || 'gremlin', x = num(e[2], -ARENA - 50, ARENA + 50), z = num(e[3], -ARENA - 50, ARENA + 50);
+         let m = GAME.swById.get(e[0]);
+         if (!m || m.dead) { if (GAME.swarm.length > GAME.SW_CAP + 60) continue; m = GAME.spawnCritter(kind, x, z, Math.floor(num(e[1], 0, 99)) % 3, e[0]); m.net = true; if (e[4] & 16) GAME.digOut(m); if (e[4] & 2) GAME.makeMini(m, e[4] & 4); if (e[4] & 32) { GAME.makeWanderer(m); if (e[4] & 256) m.wbLoot = true; } if (e[4] & 64) GAME.makeRig(m); if (e[4] & 128) m.guard = true; if (e[4] & 4) GS.gateSpawned = true; }
++        m.hell = !!(e[4] & 512);
++        if (m.wb) m.wbLoot = !!(e[4] & 256);
+         m.tx = x; m.tz = z; m.q = q; m.seenT = GS.elapsed; if ((e[4] & 1) && m.flash <= 0) m.flash = 0.1; if (e[4] & 8) m.stunVis = Math.max(m.stunVis || 0, 0.3);
+       }
+       for (const m of GAME.swarm) if (m.net && !m.dead && (last ? m.q !== q : GS.elapsed - m.seenT > 3)) {             // not in the host's list any more: it died
+@@ -362,7 +364,7 @@ export function createMultiplayer(GAME) {
+   function netSend() {
+     NET.room.presence({ game: NET.game, hostNick: NET.hostNick, nick: NET.nick, ride: GS.ride, x: r1(GAME.car.pos.x), z: r1(GAME.car.pos.z), y: r1(GAME.car.y), h: r2(GAME.car.heading), t: r2(GAME.car.heading + GAME.turret.rotation.y),
+       cx: r1(GAME.cart.pos.x), cz: r1(GAME.cart.pos.z), ch: r2(GS.ride === 'spider' ? GAME.cart.vis : GAME.cart.heading), cn: GAME.cart.riders.length, cs: GAME.cart.shown ? 1 : 0,
+-      a: GAME.car.alive && GAME.car.depth < 0.5 ? 1 : 0, f: NET.fireSeq, hp: NET.isHost ? 1 : 0, v: VER, wo: GAME.weapons.orbit, tw: GS.myTow, pp: GAME.pedestals.filter(P => P.state !== 'gone').map(P => [P.x, P.z]), ak: GAME.gearDone() ? 1 : 0, ks: GAME.kit().every(t => GAME.abilities[t]) ? 1 : 0, gd: W_GEAR.every(k => GAME.weapons[k]) && GAME.abilities.jump ? 1 : 0, tl: GS.ride === 'unicorn' && GAME.abilities.trail ? GAME.abLv.trail + 1 : 0, vw: r1(GAME.camera.right / GAME.camera.zoom), vh: r1(GAME.camera.top / GAME.camera.zoom), ...netPose() }).catch(() => {});
++      a: GAME.car.alive && GAME.car.depth < 0.5 ? 1 : 0, f: NET.fireSeq, hp: NET.isHost ? 1 : 0, v: VER, wo: GAME.weapons.orbit, tw: GS.myTow, pp: GAME.pedestals.filter(P => P.state !== 'gone').map(P => [P.x, P.z]), ak: GAME.gearDone() ? 1 : 0, ks: GAME.kit().every(t => GAME.abilities[t]) ? 1 : 0, guns: W_GEAR.filter(k => GAME.weapons[k]).length, gd: W_GEAR.every(k => GAME.weapons[k]) && GAME.abilities.jump ? 1 : 0, tl: GS.ride === 'unicorn' && GAME.abilities.trail ? GAME.abLv.trail + 1 : 0, vw: r1(GAME.camera.right / GAME.camera.zoom), vh: r1(GAME.camera.top / GAME.camera.zoom), ...netPose() }).catch(() => {});
+   }
+   // simple stand-in models for the other players
+   function buildProxy(k) {
+@@ -444,7 +446,7 @@ export function createMultiplayer(GAME) {
+       if (R.pos.distanceTo(GAME.tmp) > 25) R.pos.copy(GAME.tmp); else { R.pos.lerp(GAME.tmp, k); R.vel.lerp(GAME.tmp.set((R.pos.x - ox) / Math.max(dt, 1e-3), 0, (R.pos.z - oz) / Math.max(dt, 1e-3)), 0.25); }
+       const th = num(pr.h, -99, 99); R.h += Math.atan2(Math.sin(th - R.h), Math.cos(th - R.h)) * k;
+       const up = pr.a === 1; R.up = up; R.peer = p.peer; R.tc.alive = up; R.tc.y = R.pos.y;
+-      R.vw = num(pr.vw, 8, 80) || 34; R.vh = num(pr.vh, 8, 80) || 22; R.ak = pr.ak === 1; R.tw = Number.isInteger(pr.tw) ? pr.tw : 0; R.pp = Array.isArray(pr.pp) ? pr.pp.slice(0, 4).filter(q => Array.isArray(q)).map(q => [num(q[0], -ARENA, ARENA), num(q[1], -ARENA, ARENA)]) : []; R.ks = pr.ks === 1; R.gd = pr.gd === 1; R.tl = Math.round(num(pr.tl, 0, 3));      // their screen size (waves stay off it) and whether their kit is complete
++      R.vw = num(pr.vw, 8, 80) || 34; R.vh = num(pr.vh, 8, 80) || 22; R.ak = pr.ak === 1; R.tw = Number.isInteger(pr.tw) ? pr.tw : 0; R.pp = Array.isArray(pr.pp) ? pr.pp.slice(0, 4).filter(q => Array.isArray(q)).map(q => [num(q[0], -ARENA, ARENA), num(q[1], -ARENA, ARENA)]) : []; R.ks = pr.ks === 1; R.guns = num(pr.guns, 0, 3) | 0; R.gd = pr.gd === 1; R.tl = Math.round(num(pr.tl, 0, 3));      // their screen size (waves stay off it) and whether their kit is complete
+       if (pr !== R.posePr) { R.posePr = pr; if (typeof pr.ph === 'number') { const d = num(pr.ph, -1e4, 1e4) * 2.4 - R.ph; R.ph += Math.abs(d) > 6 ? d : d * 0.3; } }
+       const feet = R.ride === 'spider' && Array.isArray(pr.ft) && pr.ft.length === 24 ? pr.ft : null;
+       if (R.anim.length && !feet) { const spd = Math.hypot(R.vel.x, R.vel.z), kk = Math.min(1, spd / 5); R.ph += spd * dt * (R.ride === 'spider' ? 0.9 : 1.08) * (R.ride === 'unicorn' ? 2.4 * 0.45 / 1.08 : 1);
+@@ -504,20 +506,21 @@ export function createMultiplayer(GAME) {
+     return hints[i];
+   }
+   // ---- phases: the run is a chain of phases, each a few waves with its own goals and a break before the next. The host runs it ----
+-  const NEST_GOAL = 4, FIND_R = 34;
++  const FIND_R = 34;
+   const PH = { i: 0, brk: PHASES[0].brk, wv: 0, clr: 0, t: 0, hellN: 0, gate: false, cardT: 0, shown: -1, lootT: 0, findT: 0 };
+   function waveMul() {                                 // how thick a wave is: phase, fed altars, and +35% per friend in the lobby
+     let o = 0; if (NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up) o++;
+-    return PHASES[PH.i].mul * (PHASES[PH.i].key === 'save' ? 1 + 0.3 * GS.altarsDone : 1) * (1 + 0.35 * Math.min(3, o));
++    const phase = PHASES[PH.i];
++    const scale = phase.key === 'save' && GS.altarsDone >= 2 ? phase.last : phase.mul;
++    return scale * (1 + 0.35 * Math.min(3, o));
+   }
+   const hellTotal = () => { let o = 0; if (NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up) o++; return 12 + 4 * Math.min(3, o); };      // 12 for one, +4 per friend
+   const hellAlive = () => { let n = 0; for (const m of GAME.swarm) if (!m.dead && m.hell) n++; return n; };
+-  const foundN = () => ({ a: GAME.altars.filter(A => A.found).length, r: GAME.rocks.filter(R => R.found).length });
+   function phDone() {
+-    const k = PHASES[PH.i].key, f = foundN();
+-    if (k === 'roll') return GAME.gearDone() && (!(NET.on && NET.game) || [...NET.remotes.values()].every(R => R.ak)) && GS.wbSpawned && GS.rigOwed === 0 && !GAME.swarm.some(m => m.rig && !m.dead);
+-    if (k === 'scout') return f.a >= GAME.altars.length && f.r >= Math.min(NEST_GOAL, GAME.rocks.length) && PH.gate;
+-    if (k === 'save') return GS.altarsDone >= 3;
++    const k = PHASES[PH.i].key;
++    if (k === 'roll') return GAME.crewArmed();
++    if (k === 'haul') return GS.altarsDone >= 1;
++    if (k === 'save') return GS.altarsDone >= GAME.altars.length;
+     if (k === 'hell') return PH.hellN >= hellTotal() && hellAlive() === 0;
+     return false;
+   }
+@@ -525,7 +528,7 @@ export function createMultiplayer(GAME) {
+     PH.i = i; PH.brk = brk; PH.wv = 0; PH.clr = 0; PH.t = 0; PH.cardT = brk > 0 ? brk : 3.5; PH.shown = -1;
+     GAME.waves.pending = false; GAME.waves.gap = 3;
+     const k = PHASES[i].key;
+-    if (k === 'boss') GAME.openGate();
++    if (k === 'boss') { PH.gate = true; GAME.openGate(); }
+     GAME.SFX.play('wave', null, { rate: 0.8 });
+   }
+   function phAdvance() {                               // host: goals met, on to the next phase
+@@ -534,12 +537,9 @@ export function createMultiplayer(GAME) {
+     netEv({ t: 'ph', i, b: PH.brk });
+     if (PHASES[i].key === 'boss') netEv({ t: 'gate' });
+   }
+-  function phFind(kind, idx) {                         // something was spotted: mark it for everybody; the host pays out a little loot
++  function phFind(kind, idx) {                         // a discovery updates the map for the whole crew
+     const o = kind === 'a' ? GAME.altars[idx] : kind === 'r' ? GAME.obstacles[idx] : null;
+     if (kind === 'g') { if (PH.gate) return; PH.gate = true; } else { if (!o || o.found) return; o.found = true; }
+-    const at = kind === 'g' ? GAME.tmp.set(GAME.ROOM_X1 - 10, 0, 0) : kind === 'a' ? GAME.tmp.set(o.x, 0, o.z) : GAME.tmp.set(o.mesh.position.x, 0, o.mesh.position.z);
+-    const f = foundN();
+-    GAME.flashAlert(kind === 'a' ? `ALTAR FOUND ${f.a}/${GAME.altars.length}` : kind === 'g' ? 'BOSS GATE FOUND' : `NEST FOUND ${Math.min(f.r, NEST_GOAL)}/${NEST_GOAL}`);
+     if (!NET.client) netEv({ t: 'fd', k: kind, i: idx });
+   }
+   function phScan() {                                  // anyone driving close enough discovers things (each machine checks, the host's word is final)
+@@ -574,25 +574,28 @@ export function createMultiplayer(GAME) {
+       if (PH.shown !== PH.i) { PH.shown = PH.i; phPn.textContent = 'PHASE ' + (PH.i + 1) + ' / ' + PHASES.length; phNm.textContent = P.name; phDs.textContent = P.desc;
+         phEl.classList.remove('slap'); void phEl.offsetWidth; phEl.classList.add('slap'); phFitW = 0; }
+       if (phFitW !== innerWidth) phFit();
+-      const cd = PH.brk > 0 ? 'starts in ' + Math.ceil(PH.brk) : 'GO!'; if (phCd.textContent !== cd) { phCd.textContent = cd; phCd.classList.toggle('go', PH.brk <= 0); }
++      const cd = PH.brk > 0 ? 'next wave in ' + Math.ceil(PH.brk) : 'GO!'; if (phCd.textContent !== cd) { phCd.textContent = cd; phCd.classList.toggle('go', PH.brk <= 0); }
+     }
+   }
+   const tkDone = new Set();                              // objectives already ticked, so the tick-and-strike plays once
+   function phTasksHtml() {
+     const tk = (txt, done, n) => { const just = done && !tkDone.has(txt); if (done) tkDone.add(txt); return `<div class="tk${done ? ' done' : ''}${just ? ' just' : ''}"><i></i><span>${txt}</span>${n != null && !done ? `<em>${n}</em>` : ''}</div>`; };
+-    const P = PHASES[PH.i], f = foundN(), nests = Math.min(NEST_GOAL, GAME.rocks.length);
++    const P = PHASES[PH.i];
+     let t = '';
+-    if (P.key === 'roll') { const K = GAME.kit(), have = K.filter(t => GAME.abilities[t]).length, gw = W_GEAR.filter(k => GAME.weapons[k]).length;
+-      const fg = GAME.firstGun(), rest = W_GEAR.filter(k => k !== fg), rn = rest.filter(k => GAME.weapons[k] > 0).length;
+-      t = tk(fg === 'nova' ? 'Grab the nova' : 'Grab the spray gun', GAME.weapons[fg] > 0) + (GAME.pedestals.length >= 3 ? tk('Guns on your pedestals', rn >= 2, rn + '/2') : '');
+-      if (NET.on && NET.game && gw >= 3 && GAME.abilities.jump) { const rs = [...NET.remotes.values()].filter(R => R.up), n = rs.filter(R => R.gd).length + 1; t += tk('Everybody got their guns?', n >= rs.length + 1, n + '/' + (rs.length + 1)); }
+-      if (GAME.crewArmed()) { const KB = K.filter(t => t !== 'jump'), hb = KB.filter(t => GAME.abilities[t]).length; t += tk('Hunt the wandering bosses', hb >= KB.length, hb + '/' + KB.length + ' skills'); const lr = GAME.swarm.filter(m => m.rig && !m.dead).length; t += tk('Bomb the log machines (3 bombs each)', lr === 0, lr ? lr + ' left' : ''); }
+-      if (NET.on && NET.game) { const rs = [...NET.remotes.values()], n = rs.filter(R => R.ak).length + (GAME.gearDone() ? 1 : 0); t += tk('Whole crew geared up', n >= rs.length + 1, n + '/' + (rs.length + 1)); } }
+-    else if (P.key === 'scout') t = tk('Find the altars', f.a >= GAME.altars.length, f.a + '/' + GAME.altars.length) + tk('Find chubzik nests', f.r >= nests, Math.min(f.r, nests) + '/' + nests) + tk('Find the boss gate', PH.gate);
+-    else if (P.key === 'save') t = tk('Fill the altars', GS.altarsDone >= 3, GS.altarsDone + '/3');
+-    else if (P.key === 'hell') { const tot = hellTotal(), dead = Math.max(0, PH.hellN - hellAlive()); t = tk('Kill the mini-bosses', PH.hellN >= tot && dead >= tot, dead + '/' + tot); }
++    if (P.key === 'roll') {
++      t = tk(GAME.firstGun() === 'nova' ? 'Grab the nova' : 'Grab the fan gun', !!GAME.weapons[GAME.firstGun()]);
++    } else if (P.key === 'haul' || P.key === 'save') {
++      const carrying = GAME.cart.riders.length;
++      t = tk('Altars fed', GS.altarsDone >= 3, GS.altarsDone + '/3');
++      t += tk(carrying ? 'Deliver to a pink altar' : 'Pick up chubziks', false, carrying ? carrying + ' aboard' : '');
++      const available = GAME.pedestals.find(p => p.state !== 'gone');
++      if (available) t += tk('Optional · ' + GAME.AB_INFO[GAME.pedIcon(available.k)].title, false);
++    } else if (P.key === 'hell') {
++      const tot = hellTotal(), dead = Math.max(0, PH.hellN - hellAlive());
++      t = tk('Kill marked mini-bosses', PH.hellN >= tot && dead >= tot, dead + '/' + tot);
++    }
+     else t = tk('Kill the Pyramidon', GAME.boss.state === 'dead');
+-    return `<div class="ph">${PH.brk > 0 ? 'NEXT: ' : ''}${P.name}</div><div class="sub${PH.brk > 0 ? '' : ' desc'}">${PH.brk > 0 ? 'break · ' + Math.ceil(PH.brk) + 's' : P.desc}</div>` + t;
++    return `<div class="ph">${P.name}</div><div class="sub${PH.brk > 0 ? '' : ' desc'}">${PH.brk > 0 ? 'Next wave in ' + Math.ceil(PH.brk) + 's' : P.desc}</div>` + t;
+   }
+   // ---- minimap (bottom right, turned to match the iso camera) and the objectives panel ----
+   const mmEl = document.getElementById('minimap'), mmX = mmEl.getContext('2d'), tasksEl = document.getElementById('tasks');
+@@ -618,11 +621,14 @@ export function createMultiplayer(GAME) {
+     const label = (px, py, t, col, size) => { x.font = `800 ${size * dpr}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 3 * dpr; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); };
+     if (PH.gate) { const [gx, gy] = f(ARENA, 0); label(gx, gy, GAME.boss.state === 'dead' ? '✔' : GS.gateOpen ? '☠' : '🔒', GS.gateOpen ? '#ffd27a' : '#c8c0b8', 11); }    // the boss gate
+     if (GAME.boss.ph === 2 && GAME.boss.state !== 'dead' && GAME.boss.state !== 'idle') { const [bx, by] = dot(GAME.BOSS_POS.x, GAME.BOSS_POS.z, 6, '#ff7a1a'); label(bx, by, '☠', '#1a1014', 10); }      // the Pyramidon out in the field
+-    for (const R of GAME.rocks) { if (!R.mesh.visible || !R.found) continue; const n = PH.i >= 2 ? nestCount(R) : 0, [px, py] = dot(R.mesh.position.x, R.mesh.position.z, 3.2, '#9a7a62'); if (n) label(px, py - 8 * dpr, String(n), '#7fc0ff', 10); }   // chubzik nests and how many wait there
+-    for (const A of GAME.altars) { if (!A.found) continue; const [px, py] = dot(A.x, A.z, 5, A.done ? '#9cf59a' : '#ff7ad8', true);
++    for (const R of GAME.rocks) { if (!R.mesh.visible || !R.found) continue; const n = PH.i >= 1 ? nestCount(R) : 0, [px, py] = dot(R.mesh.position.x, R.mesh.position.z, 3.2, '#9a7a62'); if (n) label(px, py - 8 * dpr, String(n), '#7fc0ff', 10); }   // chubzik nests and how many wait there
++    for (const A of GAME.altars) { if (!GS.worldUp) continue; const [px, py] = dot(A.x, A.z, 5, A.done ? '#9cf59a' : '#ff7ad8', true);
+       if (!A.done && A.n) { x.beginPath(); x.arc(px, py, 5 * dpr, -1.571, -1.571 + 6.283 * A.n / GAME.ALTAR_NEED); x.strokeStyle = '#5fd0ff'; x.lineWidth = 2 * dpr; x.stroke(); } }
+     for (const P of GAME.pedestals) if (P.state !== 'gone') { const [px, py] = dot(P.x, P.z, 4.5, '#ffd23a'); label(px, py - 9 * dpr, '⚙', '#ffd23a', 11); }
+     for (const m of GAME.swarm) if (m.wb && !m.dead) dot(m.pos.x, m.pos.z, m.wbLoot ? 4.2 : 2.6, m.wbLoot ? '#ffd23a' : '#ff5a5a');
++    if (PH.i === 3) for (const m of GAME.swarm) if (m.hell && !m.dead) {
++      const [x,y] = dot(m.pos.x, m.pos.z, 5, '#ff5635'); label(x,y,'!', '#1a1014',12);
++    }
+     for (const B of GAME.bombs) if (!B.leap) { const [px, py] = dot(B.x, B.z, 4, '#ff6a3a'); label(px, py - 9 * dpr, '●', '#1a1a1a', 10); }
+     for (const m of GAME.swarm) if (m.rig && !m.dead) { const [px, py] = f(m.pos.x, m.pos.z); label(px, py, '✱', '#d8a060', 13); }
+     for (const R of NET.remotes.values()) if (R.up) dot(R.pos.x, R.pos.z, 3.4, '#9cf59a');
+@@ -637,22 +643,32 @@ export function createMultiplayer(GAME) {
+     if ((hintT -= dt) <= 0) {                           // what is worth pointing at: refreshed a few times a second
+       hintT = 0.3; hintList = [];
+       if (!GAME.startEl.isConnected && GAME.car.alive && !GAME.angel.on && !GAME.inRoom(GAME.car.pos.x, GAME.car.pos.z)) {
+-        const rk = [];
+-        for (const R of GAME.rocks) { const d = Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z); if (d > 50) continue;
+-          let n = 0; for (const c of GAME.chubs) if (!c.dead && c.state !== 'cart' && Math.hypot(c.pos.x - R.mesh.position.x, c.pos.z - R.mesh.position.z) < R.r + 9) n++;
+-          if (n) rk.push({ x: R.mesh.position.x, z: R.mesh.position.z, d, range: 50, col: '#7fc0ff', text: '☻' + n, cap: 'save chubziks' });
+-          else if (!R.found && PH.i <= 1) rk.push({ x: R.mesh.position.x, z: R.mesh.position.z, d, range: 50, col: '#7fc0ff', text: '?', cap: 'chubzik nest' }); }
+-        rk.sort((a, b) => a.d - b.d); hintList.push(...rk.slice(0, 2));
++        if (PH.i === 1 || PH.i === 2) {
++          const dist = (x,z) => Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z);
++          const passengers = GAME.cart.riders.length;
++          const targets = GAME.altars.filter(A => !A.done).sort((a,b) => dist(a.x,a.z) - dist(b.x,b.z));
++          const A = targets[0];
++          if (A && (passengers || dist(A.x,A.z) < 60)) {
++            hintList.push({x:A.x,z:A.z,d:dist(A.x,A.z),range:999,col:'#ff7ad8',text:A.n+'/'+GAME.ALTAR_NEED,cap:'altar'});
++          }
++          if (!passengers || (A && passengers < GAME.ALTAR_NEED - A.n)) {
++            const nests = GAME.rocks.filter(R => R.mesh.visible && nestCount(R) > 0)
++              .map(R => R.mesh.position).sort((a,b) => dist(a.x,a.z) - dist(b.x,b.z));
++            const point = nests[0] || GAME.chubs.find(c => !c.dead && c.state !== 'cart' && c.state !== 'sacrifice')?.pos;
++            if (point) hintList.push({x:point.x,z:point.z,d:dist(point.x,point.z),range:999,col:'#7fc0ff',text:'☻',cap:'chubziks'});
++          }
++        }
++        if (PH.i === 3) for (const m of GAME.swarm) if (m.hell && !m.dead)
++          hintList.push({x:m.pos.x,z:m.pos.z,d:Math.hypot(m.pos.x-GAME.car.pos.x,m.pos.z-GAME.car.pos.z),range:999,col:'#ff673a',text:'!',cap:'mini-boss',live:m,grp:'hell'});
+         for (const P of GAME.pedestals) if (P.state !== 'gone') hintList.push({ x: P.x, z: P.z, d: Math.hypot(P.x - GAME.car.pos.x, P.z - GAME.car.pos.z), range: 999, col: '#ffd23a', text: '⚙', cap: P.state === 'sealed' || P.state === 'rising' ? 'guards: ' + (P.guards || 0) : GAME.AB_INFO[GAME.pedIcon(P.k)].title });
+         for (const m of GAME.swarm) if (m.wbLoot && !m.dead) hintList.push({ x: m.pos.x, z: m.pos.z, d: Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z), range: 999, col: '#ffd23a', text: '★', cap: GAME.wbGift() ? GAME.AB_INFO[GAME.wbGift()].title + ' boss' : 'skill boss', live: m, grp: 'wb' });      // only the bosses that carry a skill get a pointer; the rest of the crowd is on the minimap
+         if (!GS.myTow) { let nb = null, nd = 1e9; for (const B of GAME.bombs) if (!B.leap) { const d = Math.hypot(B.x - GAME.car.pos.x, B.z - GAME.car.pos.z); if (d < nd) { nd = d; nb = B; } }
+-          if (nb && nd < 140) hintList.push({ x: nb.x, z: nb.z, d: nd, range: 999, col: '#ff6a3a', text: '●', cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? 'bomb incoming' : 'bomb' }); }
++          if (nb && nd < 140) hintList.push({ x: nb.x, z: nb.z, d: nd, range: 999, col: '#ff6a3a', text: '●', cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? 'bomb incoming' : 'optional · bomb' }); }
+         else { let nr = null, nd = 1e9; for (const m of GAME.swarm) if (m.rig && !m.dead) { const d = Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z); if (d < nd) { nd = d; nr = m; } }
+           if (nr) hintList.push({ x: nr.pos.x, z: nr.pos.z, d: nd, range: 999, col: '#ff6a3a', text: '✱', cap: 'log machine ' + (nr.rig.hits || 0) + '/3' }); }
+         for (const p of GAME.pickups) if (p.own) hintList.push({ x: p.x, z: p.z, d: Math.hypot(p.x - GAME.car.pos.x, p.z - GAME.car.pos.z), range: 999, col: '#ffd23a', text: '★', cap: GAME.AB_INFO[p.type].title });      // your gear drop: always pointed at
+-        if (GS.worldUp) GAME.altars.forEach(A => { const d = Math.hypot(A.x - GAME.car.pos.x, A.z - GAME.car.pos.z); if (!A.done && d < 60) hintList.push({ x: A.x, z: A.z, d, range: 60, col: '#ff7ad8', text: PH.i < 2 ? '?' : A.n + '/' + GAME.ALTAR_NEED, cap: PH.i < 2 ? 'altar' : 'sacrifice!' }); });
+         if (GAME.boss.ph === 2 && GAME.boss.state !== 'dead' && GAME.boss.state !== 'idle') hintList.push({ x: GAME.BOSS_POS.x, z: GAME.BOSS_POS.z, d: Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z), range: 999, col: '#ff7a1a', text: 'BOSS', cap: 'kill boss' });
+-        else { const d = Math.hypot(GAME.ROOM_X1 - GAME.car.pos.x, GAME.car.pos.z), far = GS.gateOpen ? 150 : 70; if (d < far && GAME.boss.state !== 'dead') hintList.push({ x: GAME.ROOM_X1, z: 0, d, range: far, col: GS.gateOpen ? '#ffd27a' : '#9a8f86', text: GS.gateOpen ? 'BOSS' : '🔒', cap: GS.gateOpen ? 'kill boss' : 'boss gate' }); }
++        else { const d = Math.hypot(GAME.ROOM_X1 - GAME.car.pos.x, GAME.car.pos.z), far = GS.gateOpen ? 999 : 0; if (d < far && GAME.boss.state !== 'dead') hintList.push({ x: GAME.ROOM_X1, z: 0, d, range: far, col: GS.gateOpen ? '#ffd27a' : '#9a8f86', text: GS.gateOpen ? 'BOSS' : '🔒', cap: GS.gateOpen ? 'kill boss' : 'boss gate' }); }
+       }
+     }
+     if (hintT === 0.3 && !GAME.startEl.isConnected && NET.on && NET.game) for (const R of NET.remotes.values()) if (R.up)
+diff --git a/weapons/weapons.ts b/weapons/weapons.ts
+index 13b716e..4eb12c5 100644
+--- a/weapons/weapons.ts
++++ b/weapons/weapons.ts
+@@ -209,13 +209,12 @@ export function createWeapons(GAME) {
+     const n = weapons.orbit ? W_STATS.orbit.n[weapons.orbit - 1] * (GS.ride === 'halo' ? 2 : 1) : 0;
+     while (saws.length > n) GAME.scene.remove(saws.pop().m);
+   }
+-  function deathToll() {                                    // dying on the field costs a random upgrade level, or a random skill/gun when nothing is levelled
++  function deathToll() {                                    // A wreck costs at most one upgrade. The base kit stays with the player.
+     const lv = [...GAME.kit().filter(t => GAME.abilities[t] && GAME.abLv[t] > 0).map(t => ['ab', t]), ...W_ORDER.filter(k => weapons[k] > 1).map(k => ['w', k])];
+     const pick = a => a[Math.floor(Math.random() * a.length)];
+     let lost = null;
+     if (lv.length) { const [kind, k] = pick(lv); if (kind === 'ab') GAME.abLv[k]--; else { weapons[k] -= 2; trimSaws(); updateWeaponHUD(); } lost = [kind === 'ab' ? k : 'w_' + k, 'lost a level'];
+-    } else { const own = [...GAME.kit().filter(t => GAME.abilities[t] && t !== 'jump').map(t => ['ab', t]), ...W_ORDER.filter(k => weapons[k]).map(k => ['w', k])]; if (!own.length) return;
+-      const [kind, k] = pick(own); if (kind === 'ab') { GAME.abilities[k] = false; GAME.applyAbilityVisuals(); } else { weapons[k] = 0; trimSaws(); updateWeaponHUD(); } lost = [kind === 'ab' ? k : 'w_' + k, 'LOST']; }
++    } else return;
+     GS.abDirty = true; GS.abSig = ''; GAME.toast(lost[0], lost[1]); lossFxStart(lost[0], lost[1] !== 'LOST');
+   }
+   // what you lost pops out of the wreck, smoulders and breaks apart: whole icon for a skill or gun, a half-size one for a level
+diff --git a/world/chubziks.ts b/world/chubziks.ts
+index b896020..82abac1 100644
+--- a/world/chubziks.ts
++++ b/world/chubziks.ts
+@@ -302,7 +302,17 @@ export function createChubziks(GAME) {
+   const altHud = () => { altNEl.textContent = altars.map(A => A.done ? '✔' : A.n + '/' + ALTAR_NEED).join(' · '); };
+   const aliveNEl = document.getElementById('aliveN'), unloadBtn = document.getElementById('unload');
+   let aliveT = 0; GS.unloadAltar = null;
+-  function doUnload() { if (GS.unloadAltar && carBub.t < 0) { carBub.t = 0; carBub.altar = GS.unloadAltar; unloadBtn.style.display = 'none'; } unloadBtn.blur(); }
++  let introduction = true;
++  function doUnload() {
++    const A = GS.unloadAltar;
++    if (A && carBub.t < 0 && !A.done && !A.approved) {
++      if (introduction) {
++        introduction = false; carBub.t = 0; carBub.altar = A;
++      } else A.approved = true;
++      unloadBtn.style.display = 'none';
++    }
++    unloadBtn.blur();
++  }
+   for (const ev of ['mousedown', 'touchstart', 'pointerdown']) unloadBtn.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'touchstart') { e.preventDefault(); doUnload(); } }, { passive: false });
+   unloadBtn.addEventListener('click', e => { e.stopPropagation(); doUnload(); });
+   addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat) doUnload(); });
+@@ -320,10 +330,12 @@ export function createChubziks(GAME) {
+     A.fill.scale.x = Math.max(0.001, A.n / ALTAR_NEED); altHud();
+     if (A.n >= ALTAR_NEED && !A.done) {
+       A.done = true; GS.altarsDone++; altHud();
++      // This block runs once per altar on each peer, including late joiners.
++      GS.gems += 30; GS.abSig = '';
+       A.beam.material.color.setHex(0xffc24a); A.beam.material.opacity = 0.45; A.fill.material.color.setHex(0xffc24a);
+       GAME.tmp.set(A.x, 2, A.z); GAME.flash(GAME.tmp, 0xffd27a, 30, 0.6, 5); GAME.burst(GAME.tmp, 0xffd27a, 16, 3, 9, 0.5); GS.shake = Math.max(GS.shake, 0.7);
+       GAME.SFX.play('boss_roar', GAME.tmp, { rate: 1.6, vol: 0.6 }); GAME.SFX.play('loot', GAME.tmp);
+-      GAME.flashAlert(GS.altarsDone >= 3 ? 'ALL ALTARS FED' : 'ALTAR AWAKENED ' + GS.altarsDone + '/3'); GAME.crewSay('altar', 1, true);
++      GAME.flashAlert('ALTAR ' + GS.altarsDone + '/3   +30 ◆'); GAME.crewSay('altar', 1, true);
+     }
+   }
+   function altarNear(A) {                                // distance from the altar to the nearest player who is up
+@@ -333,7 +345,7 @@ export function createChubziks(GAME) {
+   }
+   function altarWave(A, kind) {                          // kind 1: it just woke up; 2: the timer ran out. The host also spawns the guard
+     A.waveAt = GS.elapsed; A.pulse = 1;
+-    if (!GAME.NET.client) altarGuards(A, Math.round(10 * GAME.waveMul()));
++    if (!GAME.NET.client) altarGuards(A, Math.round(8 * GAME.waveMul()));
+     const near = Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z) < 70;      // only the players around it hear it laugh
+     GAME.tmp.set(A.x, 3, A.z);
+     if (kind === 1) { if (near) { GAME.SFX.play('laugh', null); GAME.flashAlert('THE ALTAR HUNGERS'); GS.shake = Math.max(GS.shake, 0.5); } GAME.flash(GAME.tmp, 0xff3a5a, 18, 0.5, 4); GAME.burst(GAME.tmp, 0x5a2a4a, 14, 3, 8, 0.5); }
+@@ -349,7 +361,7 @@ export function createChubziks(GAME) {
+       A.crystal.material.color.setRGB(A.done ? lv : lv * 0.25, A.done ? lv * 0.72 : lv * 0.7, A.done ? lv * 0.25 : lv);
+       if (!GS.worldUp) { A.bar.visible = A.zone.visible = false; continue; }
+       A.bar.quaternion.copy(GAME.camera.quaternion); A.bar.visible = !A.done || A.pulse > 0;
+-      if (A.done || GAME.PH.i < 2) { A.zone.visible = false; continue; }      // altars sleep until the chubziks hatch
++      if (A.done || GAME.PH.i < 1) { A.zone.visible = false; continue; }      // altars sleep until the chubziks hatch
+       const dA = Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z), up = GAME.car.alive && GAME.car.depth < 0.3;
+       let guards = 0, close = 0;
+       for (const m of GAME.swarm) if (!m.dead) { if (m.home === A) guards++; if (Math.hypot(m.pos.x - A.x, m.pos.z - A.z) < 15) close++; }
+@@ -377,7 +389,7 @@ export function createChubziks(GAME) {
+       if (!A.approved || A.cd > 0 || !cart.riders.length || !up) continue;
+       if (A.n + A.pending >= ALTAR_NEED || dA > ALTAR_ZONE) continue;
+       const c = cart.riders.pop(); cartNEl.textContent = cart.riders.length;      // off the cart, up to the crystal
+-      A.cd = 0.4; A.pending++; c.altar = A;
++      A.cd = 0.2; A.pending++; c.altar = A;
+       GAME.tmp.set(A.x, 3.3, A.z); chubArc(c, GAME.tmp, 0.55, 'sacrifice', 2.5);
+       GAME.SFX.play('chub', c.pos, { rate: 1.3 });
+     }
+@@ -402,7 +414,11 @@ export function createChubziks(GAME) {
+       if (carBub.said < 1 && t >= 0) { carBub.said = 1; GAME.SFX.play('chub', GAME.car.pos, { rate: 0.55 }); }
+       if (carBub.said < 2 && t >= 0.9) { carBub.said = 2; GAME.SFX.play('pickup', GAME.car.pos, { vol: 0.4, rate: 1.5 }); }
+       if (carBub.said < 3 && t >= 1.8) { carBub.said = 3; GAME.SFX.play('pickup', GAME.car.pos, { vol: 0.5, rate: 0.8 }); }
+-      if (t > 2.5 && carBub.altar) { carBub.altar.approved = true; carBub.altar = null; }
++      if (t > 2.5 && carBub.altar) {
++        const A = carBub.altar;
++        A.approved = GAME.car.alive && !A.done && Math.hypot(GAME.car.pos.x-A.x,GAME.car.pos.z-A.z) < ALTAR_ZONE;
++        carBub.altar = null;
++      }
+       if (t > 3.6 || !GAME.car.alive) { carBub.t = -1; carBub.said = 0; carBub.vee.visible = carBub.roxy.visible = false; if (carBub.altar) carBub.altar = null; }
+     }
+     gateTick();
+diff --git a/world/finale.ts b/world/finale.ts
+index 235c658..68d75eb 100644
+--- a/world/finale.ts
++++ b/world/finale.ts
+@@ -101,14 +101,14 @@ export function createFinale(GAME) {
+   let resInit = false;
+   function seedResidents() {                           // packs that live around some of the rocks and lay siege to them
+     if (!GAME.rocks.length || GAME.NET.client) return;
+-    for (const R of GAME.rocks.slice().sort(() => Math.random() - 0.5).slice(0, 9)) {
++    for (const R of GAME.rocks.slice().sort(() => Math.random() - 0.5).slice(0, GS.altarsDone ? 7 : 5)) {
+       const kinds = [['gremlin', 'gremlin', 'stilt', 'spitter'], ['maw', 'maw', 'jelly', 'oculon'], ['gremlin', 'spike', 'lamprey', 'spitter']][Math.floor(Math.random() * 3)];
+       kinds.forEach((k, i) => { const a = i * 1.6 + Math.random(), m = GAME.spawnCritter(k, R.mesh.position.x + Math.cos(a) * (R.r + 6), R.mesh.position.z + Math.sin(a) * (R.r + 6)); m.home = R; if (!m.K.fly) GAME.digOut(m); });
+     }
+   }
+   function updateChubs(dt) {
+     if (!resInit && !GAME.NET.client && GS.worldUp) { resInit = true; seedResidents(); }      // the nests' guards move in when the nests rise
+-    if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 2) { GS.chubInit = true; for (const R of GAME.rocks) for (let i = 0; i < 6; i++) GAME.spawnChub(R, i < 4); }      // the chubziks hatch with SAVE & SACRIFICE
++    if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 1 && GS.worldUp) { GS.chubInit = true; for (const R of GAME.rocks) for (let i = 0; i < 6; i++) GAME.spawnChub(R, i < 4); }      // hatch as soon as the first rescue starts
+     GS.chubSpawnT -= dt;
+     if (GS.chubSpawnT <= 0 && !GAME.NET.client) {                             // the colony slowly refills, a resident pack too
+       GS.chubSpawnT = 3; GS.chubTick++;
+@@ -118,7 +118,18 @@ export function createFinale(GAME) {
+         if (gone.length) { const o = gone[Math.floor(Math.random() * gone.length)]; GAME.rockGrow(o); GAME.netEv({ t: 'rock', i: GAME.obstacles.indexOf(o) }); for (let i = 0; i < 4; i++) GAME.spawnChub(o, true); }
+       }
+       let loose = 0; for (const c of GAME.chubs) if (c.state !== 'cart') loose++;
+-      if (GAME.PH.i >= 2 && GAME.rocks.length && loose < GAME.rocks.length * 8) GAME.spawnChub(GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)], true);   // only surviving rocks breed
++      if (GAME.PH.i >= 1 && GAME.rocks.length && loose < GAME.rocks.length * 8) {
++        // Redirect an existing hatch to a depleted nest near a nearly full
++        // altar. No free delivery and no extra units in the final score.
++        const urgent = GAME.altars.filter(A => !A.done && A.n + A.pending === GAME.ALTAR_NEED - 1);
++        let nest = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
++        if (urgent.length) {
++          const A = urgent[GS.chubTick % urgent.length];
++          const near = GAME.nearestRock(A.x,A.z);
++          if (near && !GAME.chubs.some(c => !c.dead && c.state !== 'cart' && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
++        }
++        GAME.spawnChub(nest,true);
++      }
+       let res = 0; for (const m of GAME.swarm) if (!m.dead && m.home) res++;
+       if (GS.chubTick % 2 === 0 && !angel.on && res < 40 && GAME.rocks.length) { const R = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)]; if (Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z) > 45) { const a = Math.random() * 6.283; GAME.spawnCritter(Math.random() < 0.3 ? 'spitter' : 'gremlin', R.mesh.position.x + Math.cos(a) * (R.r + 7), R.mesh.position.z + Math.sin(a) * (R.r + 7)).home = R; } }
+     }

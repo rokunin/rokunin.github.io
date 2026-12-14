@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
+import { gameplay } from './overlay.mjs';
 import testSeams from '../../car-proto-next/dev/harness/vite-test.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -14,7 +15,8 @@ const { viteSingleFile } = require('vite-plugin-singlefile');
 const test = process.argv[2] === '--test';
 const out = test ? resolve(process.argv[3] || '/tmp/chubz-next2-test') : resolve(here,'..');
 const src = resolve(base,'src');
-const read = f => readFileSync(f,'utf8');
+const changes = gameplay(src);
+const read = f => changes.get(f) ?? readFileSync(f,'utf8');
 const license = read(resolve(base,'node_modules/three/LICENSE'));
 const anchor = (s,a,b) => {
   if(s.split(a).length !== 2) throw Error('Expected exactly one occurrence of '+a);
@@ -129,10 +131,11 @@ const variant = {
     }
     if(id===resolve(src,'audio/music.ts') && !test)
       return anchor(read(id),"'assets/rubber_riffs.mp3'","'../car-proto-next/assets/rubber_riffs.mp3'");
+    if(changes.has(id))return changes.get(id);
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="157">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="158">');
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
       return html.replace('</head>','<!-- Three.js\n'+license+'-->\n</head>');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="157">
+<meta name="chubz-build" content="158">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -42075,7 +42075,7 @@ if (typeof window !== "undefined") {
 	if (window.__THREE__) warn("WARNING: Multiple instances of Three.js being imported.");
 	else window.__THREE__ = "187";
 }
-// node_modules/three/build/three.module.js
+// ../car-proto-next/node_modules/three/build/three.module.js
 /**
 * @license
 * Copyright 2010-2026 Three.js Authors
@@ -53303,7 +53303,7 @@ var WebGLRenderer = class {
 		gl.unpackColorSpace = ColorManagement._getUnpackColorSpace();
 	}
 };
-// node_modules/three/examples/jsm/shaders/CopyShader.js
+// ../car-proto-next/node_modules/three/examples/jsm/shaders/CopyShader.js
 /**
 * @module CopyShader
 * @three_import import { CopyShader } from 'three/addons/shaders/CopyShader.js';
@@ -53346,7 +53346,7 @@ var CopyShader = {
 
 		}`
 };
-// node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js
+// ../car-proto-next/node_modules/three/examples/jsm/shaders/LuminosityHighPassShader.js
 /**
 * @module LuminosityHighPassShader
 * @three_import import { LuminosityHighPassShader } from 'three/addons/shaders/LuminosityHighPassShader.js';
@@ -53401,7 +53401,7 @@ var LuminosityHighPassShader = {
 
 		}`
 };
-// node_modules/three/examples/jsm/shaders/FXAAShader.js
+// ../car-proto-next/node_modules/three/examples/jsm/shaders/FXAAShader.js
 /**
 * @module FXAAShader
 * @three_import import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
@@ -53686,7 +53686,7 @@ var FXAAShader = {
 
 		}`
 };
-// node_modules/three/examples/jsm/postprocessing/Pass.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/Pass.js
 /**
 * Abstract base class for all post processing passes.
 *
@@ -53843,7 +53843,7 @@ var FullScreenQuad = class {
 		this._mesh.material = value;
 	}
 };
-// node_modules/three/examples/jsm/postprocessing/ShaderPass.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/ShaderPass.js
 /**
 * This pass can be used to create a post processing effect
 * with a raw GLSL shader object. Useful for implementing custom
@@ -53934,7 +53934,7 @@ var ShaderPass = class extends Pass {
 		this._fsQuad.dispose();
 	}
 };
-// node_modules/three/examples/jsm/postprocessing/MaskPass.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/MaskPass.js
 /**
 * This pass can be used to define a mask during post processing.
 * Meaning only areas of subsequent post processing are affected
@@ -54079,7 +54079,7 @@ var ClearMaskPass = class extends Pass {
 		renderer.state.buffers.stencil.setTest(false);
 	}
 };
-// node_modules/three/examples/jsm/postprocessing/EffectComposer.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/EffectComposer.js
 /**
 * Used to implement post-processing effects in three.js.
 * The class manages a chain of post-processing passes to produce the final visual result.
@@ -54320,7 +54320,7 @@ var EffectComposer = class {
 		this.copyPass.dispose();
 	}
 };
-// node_modules/three/examples/jsm/postprocessing/RenderPass.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/RenderPass.js
 /**
 * This class represents a render pass. It takes a camera and a scene and produces
 * a beauty pass for subsequent post processing effects.
@@ -54448,7 +54448,7 @@ var RenderPass = class extends Pass {
 		renderer.autoClear = oldAutoClear;
 	}
 };
-// node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js
+// ../car-proto-next/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js
 /**
 * This pass is inspired by the bloom pass of Unreal Engine. It creates a
 * mip map chain of bloom textures and blurs them with different radii. Because
@@ -54841,7 +54841,7 @@ var UnrealBloomPass = class UnrealBloomPass extends Pass {
 };
 UnrealBloomPass.BlurDirectionX = new Vector2(1, 0);
 UnrealBloomPass.BlurDirectionY = new Vector2(0, 1);
-// src/three.js
+// ../car-proto-next/src/three.js
 var THREE = {
 	...three_module_exports,
 	CopyShader,
@@ -54853,7 +54853,7 @@ var THREE = {
 	UnrealBloomPass
 };
 if (typeof window !== "undefined" && typeof window.__threeHook === "function") window.__threeHook(THREE);
-// src/game/state.ts
+// ../car-proto-next/src/game/state.ts
 var GS = {};
 function expose(target, getters) {
 	for (const k in getters) Object.defineProperty(target, k, {
@@ -54863,7 +54863,7 @@ function expose(target, getters) {
 	});
 	return target;
 }
-// src/audio/synth.ts
+// ../car-proto-next/src/audio/synth.ts
 function audioLib(SR) {
 	function rng(seed) {
 		let a = seed >>> 0;
@@ -55882,7 +55882,7 @@ function audioLib(SR) {
 		R
 	};
 }
-// src/audio/sfx.ts
+// ../car-proto-next/src/audio/sfx.ts
 function createSfx({ camera, listenerPos }) {
 	const AC = window.AudioContext || window.webkitAudioContext;
 	let ctx = null, master = null, sfxBus = null, loopBus = null, verbIn = null, ready = false;
@@ -56435,7 +56435,7 @@ function createSfx({ camera, listenerPos }) {
 	};
 	return SFX;
 }
-// src/audio/music.ts
+// ../car-proto-next/src/audio/music.ts
 function createMusic({ sfx }) {
 	const BPM = [
 		132,
@@ -57292,7 +57292,7 @@ function createMusic({ sfx }) {
 	setInterval(() => M.tick(), 120);
 	return M;
 }
-// src/textures/recipes.ts
+// ../car-proto-next/src/textures/recipes.ts
 var GLSL_LIB = `
   precision highp float;
   varying vec2 vUv;
@@ -57485,7 +57485,7 @@ var RECIPES = {
   }`
 };
 var BAKE_VS = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
-// src/textures/bake.ts
+// ../car-proto-next/src/textures/bake.ts
 function createBaker({ renderer, maxAniso }) {
 	const bakeScene = new THREE.Scene(), bakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 	const bakeQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -57532,7 +57532,7 @@ function createBaker({ renderer, maxAniso }) {
 	bakeTextures.log = "";
 	return bakeTextures;
 }
-// src/textures/uv.ts
+// ../car-proto-next/src/textures/uv.ts
 function scaleUV(geo, sx, sy = sx) {
 	const uv = geo.attributes.uv;
 	for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy);
@@ -57555,7 +57555,7 @@ function worldUV(geo, tile, off = {
 	uv.needsUpdate = true;
 	return geo;
 }
-// src/textures/wet.ts
+// ../car-proto-next/src/textures/wet.ts
 function wetGround(mat, scale) {
 	mat.onBeforeCompile = (sh) => {
 		sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", `
@@ -57569,7 +57569,7 @@ function wetGround(mat, scale) {
 	};
 	return mat;
 }
-// src/ui/crew.ts
+// ../car-proto-next/src/ui/crew.ts
 var CrewArt = (() => {
 	const INK = "#1b1421", TAU = Math.PI * 2;
 	const WHO = {
@@ -58776,7 +58776,7 @@ function createCrew() {
 		crewKill
 	};
 }
-// src/net/p2p-room.ts
+// ../car-proto-next/src/net/p2p-room.ts
 var lib = "../car-proto-next/trystero.js";
 async function p2pRoom({ logError, load = () => import(
 	/* @vite-ignore */
@@ -58954,7 +58954,7 @@ async function p2pRoom({ logError, load = () => import(
 		}
 	};
 }
-// src/data/weapons.js
+// ../car-proto-next/src/data/weapons.js
 var W_STATS = {
 	spread: {
 		n: [
@@ -59107,7 +59107,7 @@ var BEAM_PER = [
 	3,
 	3
 ];
-// src/data/rides.js
+// ../car-proto-next/src/data/rides.js
 var TUNE = {
 	accel: 26,
 	reverseAccel: 23.4,
@@ -59275,7 +59275,7 @@ var BULLET = {
 	dmg: 1
 };
 var DRILL_REACH = 4.6 * 1.5;
-// src/data/monsters.js
+// ../car-proto-next/src/data/monsters.js
 var SW_KINDS = {
 	gremlin: {
 		hp: 1,
@@ -59501,10 +59501,10 @@ var RIG = {
 	top: 5.4,
 	tame: true,
 	n: {
-		roll: 2,
-		scout: 6,
-		save: 6,
-		hell: 10,
+		roll: 0,
+		haul: 1,
+		save: 2,
+		hell: 3,
 		boss: 0
 	}
 };
@@ -59517,86 +59517,122 @@ var TNT = {
 	far: 17,
 	aim: .6
 };
-// src/data/waves.js
+// ../car-proto-next/src/data/waves.js
 var PHASES = [
 	{
 		key: "roll",
 		name: "ROLL OUT",
-		desc: "Gear up: fight for your guns, then hunt the bosses for skills",
-		waves: 99,
+		desc: "Clear the guards and grab your first gun",
 		brk: 8,
-		mul: 1,
-		over: .6,
-		cap: 10,
-		max: 45
+		mul: .5,
+		over: .32,
+		cap: 14,
+		max: 20
 	},
 	{
-		key: "scout",
-		name: "SCOUT THE WASTES",
-		desc: "Find the altars, the chubzik nests and the boss gate",
-		waves: 99,
-		brk: 18,
-		mul: 1.2,
-		over: .6,
-		cap: 12,
-		max: 50
+		key: "haul",
+		name: "FIRST OFFERING",
+		desc: "Pick up chubziks and feed any altar",
+		brk: 5,
+		mul: .9,
+		over: .4,
+		cap: 13,
+		max: 32
 	},
 	{
 		key: "save",
 		name: "SAVE & SACRIFICE",
-		desc: "The chubziks are hatching. Haul them to the altars",
-		waves: 99,
-		brk: 18,
-		mul: 1.5,
-		over: .6,
+		desc: "Feed the three altars to save the survivors",
+		brk: 5,
+		mul: 1.35,
+		last: 1.9,
+		over: .5,
 		cap: 12,
-		max: 60
+		max: 54
 	},
 	{
 		key: "hell",
 		name: "HELL BREAKS LOOSE",
-		desc: "Mini-bosses everywhere. Hold the line",
-		waves: 99,
-		brk: 18,
-		mul: 2.6,
-		over: .7,
+		desc: "Hunt the marked mini-bosses",
+		brk: 6,
+		mul: 2.8,
+		over: .63,
 		cap: 11,
 		max: 75
 	},
 	{
 		key: "boss",
 		name: "THE PYRAMIDON",
-		desc: "The gate is open. Go punch it",
-		waves: 99,
+		desc: "Enter the lair and defeat the Pyramidon",
 		brk: 0,
 		mul: 1.4,
-		over: .6,
+		over: .5,
 		cap: 14,
 		max: 45
 	}
 ];
-var WAVE_PLANS = [
-	[["gremlin", 8]],
-	[["maw", 7], ["gremlin", 5]],
-	[["flapper", 6], ["wingmaw", 5]],
+var start = [[["gremlin", 12], ["maw", 4]], [["gremlin", 10], ["stilt", 6]]];
+var escort = [
 	[
-		["gloop", 2],
-		["brute", 1],
-		["gremlin", 8]
+		["gremlin", 10],
+		["maw", 4],
+		["flapper", 2]
 	],
 	[
-		["oculon", 3],
-		["spitter", 2],
-		["stilt", 6]
+		["stilt", 5],
+		["gremlin", 9],
+		["spitter", 2]
 	],
-	[["spike", 6], ["jelly", 4]],
 	[
-		["grubber", 2],
-		["lamprey", 4],
-		["maw", 6]
+		["gremlin", 10],
+		["maw", 5],
+		["brute", 1]
 	]
 ];
-// src/data/bosses.js
+var pursuit = [
+	[
+		["maw", 8],
+		["gremlin", 5],
+		["lamprey", 3]
+	],
+	[
+		["gremlin", 10],
+		["wingmaw", 4],
+		["oculon", 2]
+	],
+	[
+		["gremlin", 8],
+		["stilt", 6],
+		["brute", 2]
+	]
+];
+var siege = [
+	[
+		["gremlin", 9],
+		["spitter", 4],
+		["spike", 3]
+	],
+	[
+		["maw", 7],
+		["jelly", 5],
+		["lamprey", 3],
+		["grubber", 1]
+	],
+	[
+		["gremlin", 10],
+		["wingmaw", 4],
+		["gloop", 2]
+	]
+];
+var WAVE_PLANS = {
+	roll: start,
+	haul: escort,
+	save: pursuit,
+	last: siege,
+	hell: siege,
+	boss: escort
+};
+// ../car-proto-next/src/data/bosses.js
 var BOSS_HP = 1e3;
 var TENT_SP = .85;
 var BOSS2 = {
@@ -59626,7 +59662,7 @@ var BOSS2 = {
 	lavaH: 4.2,
 	lavaDmg: 20
 };
-// src/data/economy.js
+// ../car-proto-next/src/data/economy.js
 var LOOT = {
 	abCost: [
 		100,
@@ -59667,7 +59703,7 @@ var ULT = {
 		out: .5
 	}
 };
-// src/data/index.js
+// ../car-proto-next/src/data/index.js
 var DATA = {
 	ARENA: 180,
 	FIRE_RATE: 11,
@@ -59719,7 +59755,7 @@ var DATA_HASH = (() => {
 	}
 	return h.toString(16).padStart(8, "0");
 })();
-// src/enemies/cubes.ts
+// ../car-proto-next/src/enemies/cubes.ts
 function createCubes(GAME) {
 	const enemyRed = new THREE.MeshStandardMaterial({
 		color: 13904438,
@@ -60523,7 +60559,7 @@ function createCubes(GAME) {
 		hitEnemy
 	};
 }
-// src/rides/drill.ts
+// ../car-proto-next/src/rides/drill.ts
 function createDrill(GAME) {
 	let drillSparkT = 0;
 	GS.drillRPM = 0;
@@ -60704,7 +60740,7 @@ function createDrill(GAME) {
 		updateDrill
 	};
 }
-// src/rides/grabber.ts
+// ../car-proto-next/src/rides/grabber.ts
 function createGrabber(GAME) {
 	const ARM_MIN = .35, ARM_MAX = 16, ARM_SPEED = 70, PULL_SPEED = 30, HOLD_Y = 1.15, G = 26;
 	const ARM_CONE = THREE.MathUtils.degToRad(32.5);
@@ -61029,7 +61065,7 @@ function createGrabber(GAME) {
 		updateGrab
 	};
 }
-// src/rides/burrow.ts
+// ../car-proto-next/src/rides/burrow.ts
 function createBurrow(GAME) {
 	const SINK_TIME = .35, RISE_TIME = .4, BURY_DEPTH = 2.8;
 	const dirtMat = new THREE.MeshStandardMaterial({
@@ -61118,7 +61154,7 @@ function createBurrow(GAME) {
 		updateBurrow
 	};
 }
-// src/fx/skids.ts
+// ../car-proto-next/src/fx/skids.ts
 function createSkids(GAME) {
 	const SKID_SLIP = 2.6, SKID_LIFE = 6, SKID_MAX = 360;
 	const skidGeo = new THREE.PlaneGeometry(.42, .75);
@@ -61353,7 +61389,7 @@ function createSkids(GAME) {
 		activeCdK
 	};
 }
-// src/rides/decoy.ts
+// ../car-proto-next/src/rides/decoy.ts
 function createDecoy(GAME) {
 	const DECOY_CD = 9, DECOY_T = 3.2, decoys = [];
 	let decoyCd = 0;
@@ -61448,7 +61484,7 @@ function createDecoy(GAME) {
 		updateDecoys
 	};
 }
-// src/rides/wing-cubes.ts
+// ../car-proto-next/src/rides/wing-cubes.ts
 function createWingCubes(GAME) {
 	const CUBE_CD = 15, CUBE_T = 8, cubes = [];
 	let cubeCd = 0;
@@ -61645,7 +61681,7 @@ function createWingCubes(GAME) {
 		cubes
 	};
 }
-// src/rides/trail.ts
+// ../car-proto-next/src/rides/trail.ts
 function createTrail(GAME) {
 	const trails = /* @__PURE__ */ new Map();
 	let trailTick = 0;
@@ -61711,7 +61747,7 @@ function createTrail(GAME) {
 		trails
 	};
 }
-// src/game/pedestals.ts
+// ../car-proto-next/src/game/pedestals.ts
 function createPedestals(GAME) {
 	const pedestals = [];
 	GS.wbSpawned = false;
@@ -61800,7 +61836,7 @@ function createPedestals(GAME) {
 	}
 	function ambush(x, z, big) {
 		if (GAME.swarm.length > 150) return;
-		const n = big ? 18 : 13;
+		const n = big ? 11 : 8;
 		for (let j = 0; j < n; j++) {
 			const a = Math.random() * 6.283, d = 8 + Math.random() * 7;
 			const g = GAME.spawnCritter([
@@ -61813,6 +61849,7 @@ function createPedestals(GAME) {
 			g.guard = true;
 			GAME.digOut(g);
 		}
+		if (!big) return;
 		const a = Math.random() * 6.283, mb = GAME.makeMini(GAME.spawnCritter(MINI_KINDS[Math.floor(Math.random() * MINI_KINDS.length)], x + Math.cos(a) * 11, z + Math.sin(a) * 11));
 		mb.guard = true;
 		GAME.digOut(mb);
@@ -61822,7 +61859,7 @@ function createPedestals(GAME) {
 		for (const m of GAME.swarm) if (m.guard && !m.dead && Math.hypot(m.pos.x - P.x, m.pos.z - P.z) < PED_GUARD_R) n++;
 		return n;
 	};
-	const crewArmed = () => W_GEAR.every((k) => GAME.weapons[k]) && GAME.abilities.jump && [...GAME.NET.remotes.values()].every((R) => !R.up || R.gd);
+	const crewArmed = () => GAME.weapons[firstGun()] > 0 || [...GAME.NET.remotes.values()].some((R) => R.up && R.guns > 0);
 	function armedFx(R, k) {
 		GAME.flash(GAME.tmp.set(R.pos.x, 2, R.pos.z), 16765498, 10, .5, 4);
 		GAME.burst(GAME.tmp.set(R.pos.x, .5, R.pos.z), 16765498, 14, 3, 7, .5);
@@ -61848,14 +61885,6 @@ function createPedestals(GAME) {
 		GS.wbSpawned = true;
 		wbCheckT = 0;
 		wbTopUp(0);
-		GS.rigOwed = Math.max(0, 2 - GAME.swarm.filter((m) => m.rig && !m.dead).length);
-		GS.rigT = 0;
-		GAME.flashAlert("BOSS HUNT! LOG MACHINES ARE BOSSES TOO");
-		GAME.netEv({
-			t: "alert",
-			s: "BOSS HUNT! LOG MACHINES ARE BOSSES TOO"
-		});
-		GAME.SFX.play("boss_roar", null, { vol: .6 });
 	}
 	function spawnWanderer(a, loot) {
 		const r = 180 * (.3 + Math.random() * .45);
@@ -61863,7 +61892,7 @@ function createPedestals(GAME) {
 		m.wbLoot = !!loot;
 		return m;
 	}
-	const WB_CROWD = 21;
+	const WB_CROWD = 4;
 	let wbCheckT = 0;
 	function wbTopUp(dt) {
 		if ((wbCheckT -= dt) > 0) return;
@@ -61871,9 +61900,16 @@ function createPedestals(GAME) {
 		const lying = GAME.pickups.filter((p) => p.own && GAME.kit().includes(p.type)).length;
 		let need = Math.max(0, GAME.kit().filter((t) => !GAME.abilities[t] && t !== "jump").length - lying);
 		for (const R of GAME.NET.remotes.values()) if (R.up && !R.ks) need = Math.max(need, 1);
-		const wb = GAME.swarm.filter((m) => m.wb && !m.dead), loot = wb.filter((m) => m.wbLoot).length;
-		for (let i = loot; i < need; i++) spawnWanderer(Math.random() * 6.283, true);
-		if (need > 0) for (let i = wb.length + Math.max(0, need - loot); i < WB_CROWD; i++) spawnWanderer(Math.random() * 6.283, false);
+		const wb = GAME.swarm.filter((m) => m.wb && !m.dead);
+		let marked = wb.filter((m) => m.wbLoot).length;
+		for (const m of wb) if (marked < need && !m.wbLoot) {
+			m.wbLoot = true;
+			marked++;
+		}
+		if (need > 0) for (let i = wb.length; i < WB_CROWD; i++) {
+			spawnWanderer(Math.random() * 6.283, marked < need);
+			marked++;
+		}
 	}
 	const wbGift = () => GAME.kit().find((t) => !GAME.abilities[t] && t !== "jump" && !GAME.pickups.some((p) => p.own && p.type === t));
 	const wbMarks = [];
@@ -61946,7 +61982,10 @@ function createPedestals(GAME) {
 			addPedestal(firstGun(), x, z);
 		}
 		const fg = firstGun();
-		if (GAME.weapons[fg] && pedestals.length < 3) for (const k of W_GEAR.filter((k) => k !== fg)) {
+		const slots = GS.altarsDone >= 1 ? 3 : 2;
+		if (GAME.weapons[fg] && pedestals.length < slots) for (const k of W_GEAR) {
+			if (pedestals.length >= slots) break;
+			if (pedestals.some((P) => P.k === k)) continue;
 			const [x, z] = pedSpot(false);
 			addPedestal(k, x, z);
 		}
@@ -62035,11 +62074,11 @@ function createPedestals(GAME) {
 				});
 			}
 		}
-		if (!GAME.NET.client && !GS.wbSpawned && crewArmed()) {
+		if (!GAME.NET.client && !GS.wbSpawned && GAME.PH.i >= 1 && GAME.PH.i <= 2) {
 			GS.wbSpawned = true;
 			if (!GAME.swarm.some((m) => m.wb && !m.dead)) spawnWanderers();
 		}
-		if (!GAME.NET.client && GS.wbSpawned) wbTopUp(dt);
+		if (!GAME.NET.client && GS.wbSpawned && GAME.PH.i <= 2) wbTopUp(dt);
 	}
 	return {
 		pedestals,
@@ -62059,7 +62098,7 @@ function createPedestals(GAME) {
 		wbMarks
 	};
 }
-// src/rides/jump.ts
+// ../car-proto-next/src/rides/jump.ts
 function createJump(GAME) {
 	const JUMP_V = 15, CAR_G = 32;
 	function jump() {
@@ -62137,7 +62176,7 @@ function createJump(GAME) {
 		updateJump
 	};
 }
-// src/rides/landing.ts
+// ../car-proto-next/src/rides/landing.ts
 function createLanding(GAME) {
 	const isFry = (m) => !m.mini && !m.wb && !m.rig && !m.K.heavy && !m.elite;
 	const landWaves = [], waveGeo = new THREE.RingGeometry(.91, 1, 48);
@@ -62500,7 +62539,7 @@ function createLanding(GAME) {
 		spikeFields
 	};
 }
-// src/weapons/weapons.ts
+// ../car-proto-next/src/weapons/weapons.ts
 function createWeapons(GAME) {
 	const W_MAX = 5, WEAPON_DROP = .35;
 	const weapons = {
@@ -62961,20 +63000,7 @@ function createWeapons(GAME) {
 				updateWeaponHUD();
 			}
 			lost = [kind === "ab" ? k : "w_" + k, "lost a level"];
-		} else {
-			const own = [...GAME.kit().filter((t) => GAME.abilities[t] && t !== "jump").map((t) => ["ab", t]), ...W_ORDER.filter((k) => weapons[k]).map((k) => ["w", k])];
-			if (!own.length) return;
-			const [kind, k] = pick(own);
-			if (kind === "ab") {
-				GAME.abilities[k] = false;
-				GAME.applyAbilityVisuals();
-			} else {
-				weapons[k] = 0;
-				trimSaws();
-				updateWeaponHUD();
-			}
-			lost = [kind === "ab" ? k : "w_" + k, "LOST"];
-		}
+		} else return;
 		GS.abDirty = true;
 		GS.abSig = "";
 		GAME.toast(lost[0], lost[1]);
@@ -63329,7 +63355,7 @@ function createWeapons(GAME) {
 		updateWeapons
 	};
 }
-// src/enemies/swarm.ts
+// ../car-proto-next/src/enemies/swarm.ts
 function createSwarm(GAME) {
 	const SW_FRAMES = 4, SW_PX = 128, OUTLINE = "#1b1421";
 	const MON = (() => {
@@ -64598,7 +64624,7 @@ function createSwarm(GAME) {
 			if (GAME.PH.i > 0) GAME.dropWeapon(m.pos);
 			GS.shake = Math.max(GS.shake, .4);
 		}
-		if (!GAME.NET.client) GAME.lootFrom(m.rig ? "rig" : m.wb ? "wb" : m.mini ? "mini" : m.K.heavy ? "brute" : m.K.ranged || m.K.fly ? "tough" : "mob", m.pos.x, m.pos.z);
+		if (!GAME.NET.client) GAME.lootFrom(m.rig ? "rig" : m.wb ? "wb" : m.mini ? "mini" : m.K.heavy ? "brute" : m.K.ranged || m.K.fly || m.K.lunge || m.K.spiky ? "tough" : "mob", m.pos.x, m.pos.z);
 		if (m.K.split && !m.mini) for (const sd of [-1, 1]) {
 			const c = spawnCritter(m.K.split, m.pos.x + sd * .7, m.pos.z + GAME.rand(-.4, .4), m.v);
 			c.home = m.home;
@@ -64743,7 +64769,6 @@ function createSwarm(GAME) {
 		return GAME.srgbTex(c);
 	});
 	GS.rigT = 8;
-	GS.rigOwed = 0;
 	function makeRig(m) {
 		if (m.rig) return m;
 		makeMini(m);
@@ -64871,24 +64896,14 @@ function createSwarm(GAME) {
 		m.shadow.scale.set(5, 1, 4.4);
 		return m;
 	}
-	function rigAnchors() {
-		const a = GAME.pedestals.filter((P) => P.state !== "gone").map((P) => [P.x, P.z]);
-		for (const R of GAME.NET.remotes.values()) if (R.up && Array.isArray(R.pp)) for (const q of R.pp) a.push(q);
-		if (GAME.PH.i >= 1) for (const A of GAME.altars) a.push([A.x, A.z]);
-		return a;
-	}
+	const logClearance = RIG.half + RIG.logR + 14;
 	function spawnRig() {
 		const views = GAME.lobbyViews(), V = views[Math.floor(Math.random() * views.length)], wp = V.r ? V.r.pos : GAME.car.pos;
-		const an = rigAnchors(), rigs = swarm.filter((m) => m.rig && !m.dead);
-		let x, z;
-		if (an.length) {
-			an.sort((p, q) => rigs.filter((m) => Math.hypot(m.pos.x - p[0], m.pos.z - p[1]) < 45).length - rigs.filter((m) => Math.hypot(m.pos.x - q[0], m.pos.z - q[1]) < 45).length || Math.random() - .5);
-			const [ax, az] = an[0], a = Math.random() * 6.283, d = 14 + Math.random() * 8;
-			x = ax + Math.cos(a) * d;
-			z = az + Math.sin(a) * d;
-		} else [x, z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
-		x = THREE.MathUtils.clamp(x, -158, 158);
-		z = THREE.MathUtils.clamp(z, -158, 158);
+		const rigs = swarm.filter((m) => m.rig && !m.dead);
+		const [x, z] = GAME.offscreenSpot(wp, Math.random() * 6.283, 8, false);
+		if (Math.max(Math.abs(x), Math.abs(z)) > 158 || Math.hypot(x - wp.x, z - wp.z) < 30) return false;
+		if (GAME.altars.some((A) => Math.hypot(A.x - x, A.z - z) < logClearance + 12)) return false;
+		if (GAME.pedestals.some((P) => P.state !== "gone" && Math.hypot(P.x - x, P.z - z) < 30)) return false;
 		if (GAME.obstacles.some((o) => GAME.active(o) && Math.hypot(o.mesh.position.x - x, o.mesh.position.z - z) < 6)) return false;
 		if (rigs.some((m) => Math.hypot(m.pos.x - x, m.pos.z - z) < RIG.half * 2 * 2.4)) return false;
 		const m = makeRig(spawnCritter(RIG_OPS[Math.floor(Math.random() * RIG_OPS.length)], x, z));
@@ -64898,18 +64913,13 @@ function createSwarm(GAME) {
 	function rigDirector(dt) {
 		if (GAME.NET.client || GAME.startEl.isConnected || GAME.PH.brk > 0) return;
 		const want = RIG.n[PHASES[GAME.PH.i].key] || 0, have = swarm.filter((m) => m.rig && !m.dead).length;
-		if (GAME.PH.i === 0 && GS.wbSpawned) {
-			if (GS.rigOwed > 0 && (GS.rigT -= dt) <= 0) {
-				GS.rigT = .5;
-				if (spawnRig()) GS.rigOwed--;
-			}
-			return;
-		}
+		if (!want) return;
+		if (W_GEAR.filter((k) => GAME.weapons[k]).length < 2 && ![...GAME.NET.remotes.values()].some((r) => r.up && r.guns >= 2)) return;
 		if (have >= want) {
 			GS.rigT = Math.max(GS.rigT, 6);
 			return;
 		}
-		if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? have < want / 2 ? 9 : 16 : 1;
+		if ((GS.rigT -= dt) <= 0) GS.rigT = spawnRig() ? 24 : 1;
 	}
 	const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 	function rigAI(m, dt, T) {
@@ -64942,6 +64952,12 @@ function createSwarm(GAME) {
 		if (Math.hypot(m.pos.x - ox, m.pos.z - oz) < sp * dt * .3) R.rh += 1.2 * dt;
 		m.pos.x = THREE.MathUtils.clamp(m.pos.x, -176, 176);
 		m.pos.z = THREE.MathUtils.clamp(m.pos.z, -176, 176);
+		if (GAME.altars.some((A) => Math.hypot(A.x - m.pos.x, A.z - m.pos.z) < logClearance)) {
+			m.pos.x = ox;
+			m.pos.z = oz;
+			R.wp = null;
+			R.rh += Math.PI;
+		}
 		const f = rigLog(m);
 		for (const o of swarm) {
 			if (o === m || o.dead || o.rig || o.wb || o.K.fly || (o.rigCd || 0) > GS.elapsed) continue;
@@ -65502,7 +65518,7 @@ function createSwarm(GAME) {
 		addBomb
 	};
 }
-// src/game/shop.ts
+// ../car-proto-next/src/game/shop.ts
 function createShop(GAME) {
 	const ULT_ART = {
 		sword: "data:image/webp;base64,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",
@@ -66454,41 +66470,16 @@ function createShop(GAME) {
 		if (Math.random() < dt * 9) GAME.burst(GAME.tmp.set(m.pos.x + GAME.rand(-.6, .6), .15, m.pos.z + GAME.rand(-.6, .6)), 8022614, 2, .8 + m.K.r * .6, 1.5, .4);
 	}
 	function spawnWave() {
-		const roll = PHASES[GAME.PH.i].key === "roll", pick = (a) => a[Math.floor(Math.random() * a.length)];
-		const n = roll ? waves.n : waves.n++, plan = roll ? [[pick([
-			"gremlin",
-			"gremlin",
-			"maw",
-			"stilt"
-		]), 12], [pick([
-			"gremlin",
-			"flapper",
-			"maw",
-			"gloopling"
-		]), 8]] : n < WAVE_PLANS.length ? WAVE_PLANS[n] : [[[
-			"gremlin",
-			"stilt",
-			"flapper",
-			"spitter",
-			"maw",
-			"jelly",
-			"wingmaw",
-			"spike"
-		][Math.floor(Math.random() * 8)], 10 + Math.min(14, n * 2)], [[
-			"brute",
-			"spitter",
-			"gremlin",
-			"gloop",
-			"grubber",
-			"oculon",
-			"lamprey"
-		][Math.floor(Math.random() * 7)], 3 + Math.min(6, n >> 1)]];
-		const hell = PHASES[GAME.PH.i].key === "hell";
+		const key = PHASES[GAME.PH.i].key, hell = key === "hell";
+		const rows = WAVE_PLANS[key === "save" && GS.altarsDone >= 2 ? "last" : key];
+		const plan = rows[GAME.PH.wv % rows.length];
+		const scale = GAME.waveMul();
+		waves.n++;
 		const wp = GAME.netAnyPlayer(), groups = plan.length, base = Math.random() * 6.283;
 		let made = 0;
 		plan.forEach(([kind, count], gi) => {
 			const ang = base + gi * 6.283 / Math.max(2, groups) + (Math.random() - .5) * .8;
-			count = Math.round(count * GAME.waveMul());
+			count = Math.round(count * scale);
 			for (let i = 0; i < count && GAME.swarm.length < GAME.SW_CAP; i++) {
 				made++;
 				const fly = !!SW_KINDS[kind].fly, [x, z, hid] = GAME.inRoom(wp.x, wp.z) ? gateSpot() : offscreenSpot(wp, ang + (Math.random() - .5) * .9, 3 + Math.random() * 5, fly);
@@ -66507,7 +66498,7 @@ function createShop(GAME) {
 				for (let i = before; i < GAME.swarm.length; i++) if (GAME.swarm[i].mini) GAME.swarm[i].hell = true;
 				GAME.PH.hellN += k;
 			}
-		} else if (GAME.PH.i >= 1) spawnMinis(1, mx, mz);
+		} else if (key === "save" || key === "haul" && GAME.PH.wv % 2 === 1) spawnMinis(1, mx, mz);
 		if (!mhid) {
 			for (let i = swN; i < GAME.swarm.length; i++) if (!GAME.swarm[i].K.fly) digOut(GAME.swarm[i]);
 		}
@@ -66516,7 +66507,7 @@ function createShop(GAME) {
 		waves.pending = true;
 		waves.size = made;
 		GAME.PH.wv++;
-		const wn = "WAVE " + (roll ? GAME.PH.wv : n + 1);
+		const wn = "WAVE " + waves.n;
 		GAME.flashAlert(wn);
 		GAME.SFX.play("wave", null);
 		GAME.crewSay("wave", .85, true);
@@ -66527,7 +66518,7 @@ function createShop(GAME) {
 	}
 	const swA = new THREE.Vector3();
 	function updateSwarm(dt) {
-		const calm = !GAME.waveTargets().length || !GS.gateOpen && (GAME.boss.state === "fight" || GAME.boss.state === "emerging") || GAME.angel.on;
+		const calm = !GAME.waveTargets().length || GAME.PH.i === 4 || GAME.angel.on;
 		let alive = 0, mob = 0;
 		for (const m of GAME.swarm) if (!m.dead) {
 			if (!m.home && !m.rig) alive++;
@@ -66551,7 +66542,7 @@ function createShop(GAME) {
 			const press = waves.pending && waves.since > 8 && alive <= waves.size * P.over;
 			const room = alive < P.max;
 			GAME.rigDirector(dt);
-			if (!calm && room && GAME.PH.brk <= 0 && GAME.PH.wv < P.waves && (!waves.pending && waves.gap <= 0 || press || waves.since >= P.cap)) spawnWave();
+			if (!calm && room && GAME.PH.brk <= 0 && (!waves.pending && waves.gap <= 0 || press || waves.since >= P.cap)) spawnWave();
 		}
 		for (let i = GAME.swarm.length - 1; i >= 0; i--) {
 			const m = GAME.swarm[i];
@@ -66911,7 +66902,7 @@ function createShop(GAME) {
 		threatNear
 	};
 }
-// src/game/loot.ts
+// ../car-proto-next/src/game/loot.ts
 function createLoot(GAME) {
 	const abilities = {
 		drill: false,
@@ -67037,11 +67028,11 @@ function createLoot(GAME) {
 			if (r < .3) dropCoins(at, r < .1 ? 2 : 1, 0);
 		} else if (kind === "tough") dropCoins(at, 3, 0);
 		else if (kind === "brute") dropCoins(at, 6 + Math.floor(r * 3), 0);
-		else if (kind === "crate") dropCoins(at, 3 + Math.floor(r * 3), 0);
+		else if (kind === "crate") dropCoins(at, 2 + Math.floor(r * 3), 0);
 		else if (kind === "enemy") dropCoins(at, 4, 0);
 		else if (kind === "elite") dropCoins(at, 8, 0);
 		else if (kind === "mini") dropCoins(at, 20, 3);
-		else if (kind === "wb") dropCoins(at, 10, r < .5 ? 3 : 0);
+		else if (kind === "wb") dropCoins(at, 30, 5);
 		else if (kind === "rig") dropCoins(at, 30, 15);
 		else if (kind === "boss") dropCoins(at, 60, 20);
 	}
@@ -67953,7 +67944,7 @@ function createLoot(GAME) {
 		updatePickups
 	};
 }
-// src/world/chubziks.ts
+// ../car-proto-next/src/world/chubziks.ts
 function createChubziks(GAME) {
 	const CHUB_FR = 4, CHUB_SIZE = 1.3;
 	function drawChub(c, f, scared) {
@@ -68863,10 +68854,15 @@ function createChubziks(GAME) {
 	const aliveNEl = document.getElementById("aliveN"), unloadBtn = document.getElementById("unload");
 	let aliveT = 0;
 	GS.unloadAltar = null;
+	let introduction = true;
 	function doUnload() {
-		if (GS.unloadAltar && carBub.t < 0) {
-			carBub.t = 0;
-			carBub.altar = GS.unloadAltar;
+		const A = GS.unloadAltar;
+		if (A && carBub.t < 0 && !A.done && !A.approved) {
+			if (introduction) {
+				introduction = false;
+				carBub.t = 0;
+				carBub.altar = A;
+			} else A.approved = true;
 			unloadBtn.style.display = "none";
 		}
 		unloadBtn.blur();
@@ -68917,6 +68913,8 @@ function createChubziks(GAME) {
 			A.done = true;
 			GS.altarsDone++;
 			altHud();
+			GS.gems += 30;
+			GS.abSig = "";
 			A.beam.material.color.setHex(16761418);
 			A.beam.material.opacity = .45;
 			A.fill.material.color.setHex(16761418);
@@ -68929,7 +68927,7 @@ function createChubziks(GAME) {
 				vol: .6
 			});
 			GAME.SFX.play("loot", GAME.tmp);
-			GAME.flashAlert(GS.altarsDone >= 3 ? "ALL ALTARS FED" : "ALTAR AWAKENED " + GS.altarsDone + "/3");
+			GAME.flashAlert("ALTAR " + GS.altarsDone + "/3   +30 ◆");
 			GAME.crewSay("altar", 1, true);
 		}
 	}
@@ -68943,7 +68941,7 @@ function createChubziks(GAME) {
 	function altarWave(A, kind) {
 		A.waveAt = GS.elapsed;
 		A.pulse = 1;
-		if (!GAME.NET.client) altarGuards(A, Math.round(10 * GAME.waveMul()));
+		if (!GAME.NET.client) altarGuards(A, Math.round(8 * GAME.waveMul()));
 		const near = Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z) < 70;
 		GAME.tmp.set(A.x, 3, A.z);
 		if (kind === 1) {
@@ -68974,7 +68972,7 @@ function createChubziks(GAME) {
 			}
 			A.bar.quaternion.copy(GAME.camera.quaternion);
 			A.bar.visible = !A.done || A.pulse > 0;
-			if (A.done || GAME.PH.i < 2) {
+			if (A.done || GAME.PH.i < 1) {
 				A.zone.visible = false;
 				continue;
 			}
@@ -69051,7 +69049,7 @@ function createChubziks(GAME) {
 			if (A.n + A.pending >= ALTAR_NEED || dA > ALTAR_ZONE) continue;
 			const c = cart.riders.pop();
 			cartNEl.textContent = cart.riders.length;
-			A.cd = .4;
+			A.cd = .2;
 			A.pending++;
 			c.altar = A;
 			GAME.tmp.set(A.x, 3.3, A.z);
@@ -69110,7 +69108,8 @@ function createChubziks(GAME) {
 				});
 			}
 			if (t > 2.5 && carBub.altar) {
-				carBub.altar.approved = true;
+				const A = carBub.altar;
+				A.approved = GAME.car.alive && !A.done && Math.hypot(GAME.car.pos.x - A.x, GAME.car.pos.z - A.z) < ALTAR_ZONE;
 				carBub.altar = null;
 			}
 			if (t > 3.6 || !GAME.car.alive) {
@@ -69169,7 +69168,7 @@ function createChubziks(GAME) {
 		updateAltars
 	};
 }
-// src/world/finale.ts
+// ../car-proto-next/src/world/finale.ts
 function createFinale(GAME) {
 	const angel = {
 		on: false,
@@ -69477,7 +69476,7 @@ function createFinale(GAME) {
 	let resInit = false;
 	function seedResidents() {
 		if (!GAME.rocks.length || GAME.NET.client) return;
-		for (const R of GAME.rocks.slice().sort(() => Math.random() - .5).slice(0, 9)) [
+		for (const R of GAME.rocks.slice().sort(() => Math.random() - .5).slice(0, GS.altarsDone ? 7 : 5)) [
 			[
 				"gremlin",
 				"gremlin",
@@ -69507,7 +69506,7 @@ function createFinale(GAME) {
 			resInit = true;
 			seedResidents();
 		}
-		if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 2) {
+		if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 1 && GS.worldUp) {
 			GS.chubInit = true;
 			for (const R of GAME.rocks) for (let i = 0; i < 6; i++) GAME.spawnChub(R, i < 4);
 		}
@@ -69534,7 +69533,16 @@ function createFinale(GAME) {
 			}
 			let loose = 0;
 			for (const c of GAME.chubs) if (c.state !== "cart") loose++;
-			if (GAME.PH.i >= 2 && GAME.rocks.length && loose < GAME.rocks.length * 8) GAME.spawnChub(GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)], true);
+			if (GAME.PH.i >= 1 && GAME.rocks.length && loose < GAME.rocks.length * 8) {
+				const urgent = GAME.altars.filter((A) => !A.done && A.n + A.pending === GAME.ALTAR_NEED - 1);
+				let nest = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
+				if (urgent.length) {
+					const A = urgent[GS.chubTick % urgent.length];
+					const near = GAME.nearestRock(A.x, A.z);
+					if (near && !GAME.chubs.some((c) => !c.dead && c.state !== "cart" && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
+				}
+				GAME.spawnChub(nest, true);
+			}
 			let res = 0;
 			for (const m of GAME.swarm) if (!m.dead && m.home) res++;
 			if (GS.chubTick % 2 === 0 && !angel.on && res < 40 && GAME.rocks.length) {
@@ -69795,7 +69803,7 @@ function createFinale(GAME) {
 		autoTargetPos
 	};
 }
-// src/rides/dig.ts
+// ../car-proto-next/src/rides/dig.ts
 function createDig(GAME) {
 	const DIG_TIME = 3, digTime = () => DIG_TIME * (GAME.abLv.burrow >= 1 ? 1.6 : 1);
 	const digBar = new THREE.Group();
@@ -69876,7 +69884,7 @@ function createDig(GAME) {
 		updateDig
 	};
 }
-// src/rides/shield.ts
+// ../car-proto-next/src/rides/shield.ts
 function createShield(GAME) {
 	function shield() {
 		if (GAME.grab.state !== "hold" || !GAME.grab.held || !GAME.car.alive) return null;
@@ -69939,7 +69947,7 @@ function createShield(GAME) {
 		updateShieldBar
 	};
 }
-// src/enemies/boss.ts
+// ../car-proto-next/src/enemies/boss.ts
 function createBoss(GAME) {
 	const bossBarEl = document.getElementById("bossbar"), bossFillEl = document.getElementById("bossfill");
 	const boss = {
@@ -71062,7 +71070,7 @@ function createBoss(GAME) {
 		updateBoss
 	};
 }
-// src/fx/effects.ts
+// ../car-proto-next/src/fx/effects.ts
 function createEffects(GAME) {
 	const softTex = (() => {
 		const c = document.createElement("canvas");
@@ -71202,7 +71210,7 @@ function createEffects(GAME) {
 		updateFx
 	};
 }
-// src/game/collision.ts
+// ../car-proto-next/src/game/collision.ts
 function createCollision(GAME) {
 	const RAM_SPEED = 7;
 	function resolveCarVsRock(o) {
@@ -71305,7 +71313,7 @@ function createCollision(GAME) {
 		resolveCarVsBox
 	};
 }
-// src/world/pillars.ts
+// ../car-proto-next/src/world/pillars.ts
 function createPillars(GAME) {
 	const PILLAR_RAM = 6;
 	const chunks = [];
@@ -71433,7 +71441,7 @@ function createPillars(GAME) {
 		updateChunks
 	};
 }
-// src/world/arena.ts
+// ../car-proto-next/src/world/arena.ts
 function createArena(GAME) {
 	const wallMat = new THREE.MeshStandardMaterial({
 		color: 12894392,
@@ -71958,7 +71966,7 @@ function createArena(GAME) {
 		crewKill
 	};
 }
-// src/weapons/bullets.ts
+// ../car-proto-next/src/weapons/bullets.ts
 function createBullets(GAME) {
 	const bullets = [];
 	const bulletGeo = new THREE.CylinderGeometry(.075, .075, 2, 6);
@@ -71999,7 +72007,7 @@ function createBullets(GAME) {
 		spawnParticles
 	};
 }
-// src/weapons/aim.ts
+// ../car-proto-next/src/weapons/aim.ts
 function createAim(GAME) {
 	const mouseNdc = new THREE.Vector2(0, .3);
 	const raycaster = new THREE.Raycaster();
@@ -72133,7 +72141,7 @@ function createAim(GAME) {
 		fire
 	};
 }
-// src/rides/car.ts
+// ../car-proto-next/src/rides/car.ts
 function createCarModel(GAME) {
 	const carGroup = new THREE.Group();
 	const body = new THREE.Group();
@@ -72544,7 +72552,7 @@ function createCarModel(GAME) {
 		wheels
 	};
 }
-// src/rides/rides.ts
+// ../car-proto-next/src/rides/rides.ts
 function createRides(GAME) {
 	const buggyParts = GAME.body.children.filter((c) => c !== GAME.turret && c !== GAME.drill && c !== GAME.arm && c !== GAME.mast && c !== GAME.bullbar);
 	const buggyTurret = GAME.turret.children.filter((c) => c !== GAME.muzzle);
@@ -73427,7 +73435,7 @@ function createRides(GAME) {
 		car
 	};
 }
-// src/input/touch.ts
+// ../car-proto-next/src/input/touch.ts
 function createTouch(GAME) {
 	const STICK_R = 56;
 	const ISO_SQUASH = Math.sin(Math.atan(1 / Math.SQRT2));
@@ -73732,7 +73740,7 @@ function createTouch(GAME) {
 		respawn
 	};
 }
-// src/input/keys.ts
+// ../car-proto-next/src/input/keys.ts
 function createKeys(GAME) {
 	const keys = {};
 	GS.mouseFire = false;
@@ -73788,7 +73796,7 @@ function createKeys(GAME) {
 	});
 	return { keys };
 }
-// src/world/setup.ts
+// ../car-proto-next/src/world/setup.ts
 function createWorldSetup(GAME) {
 	GAME.seedRandom(GAME.SEED);
 	for (let i = 0; i < 18; i++) {
@@ -73807,7 +73815,7 @@ function createWorldSetup(GAME) {
 		respawnQueue: []
 	};
 }
-// src/render/renderer.ts
+// ../car-proto-next/src/render/renderer.ts
 function createRenderer(GAME) {
 	const renderer = new THREE.WebGLRenderer({
 		antialias: true,
@@ -73844,7 +73852,7 @@ function createRenderer(GAME) {
 		scene
 	};
 }
-// src/render/camera.ts
+// ../car-proto-next/src/render/camera.ts
 function createCamera(GAME) {
 	GS.viewSize = GAME.COARSE ? 15 : 18;
 	const ISO_OFFSET = new THREE.Vector3(30, 30, 30);
@@ -73865,7 +73873,7 @@ function createCamera(GAME) {
 		camFocus: new THREE.Vector3()
 	};
 }
-// src/render/lights.ts
+// ../car-proto-next/src/render/lights.ts
 function createLights(GAME) {
 	const SUN_OFFSET = new THREE.Vector3(-36, 25, 15);
 	const sky = new THREE.HemisphereLight(10924262, 3352106, .17 * GAME.LIGHT);
@@ -74007,7 +74015,7 @@ function floodlights(game) {
 		update
 	};
 }
-// src/render/atmosphere.ts
+// ../car-proto-next/src/render/atmosphere.ts
 var fragment$1 = `
 varying vec2 vUv;
 uniform sampler2D tDiffuse,tDepth;
@@ -74158,7 +74166,7 @@ function atmosphere(game) {
 		update
 	};
 }
-// src/render/rain.ts
+// ../car-proto-next/src/render/rain.ts
 function wetRoad(game, ground) {
 	const { camera, renderer, scene, car, carGroup, camFocus } = game;
 	const original = ground.material, floor = original.clone();
@@ -74377,7 +74385,7 @@ function makeRain() {
 	o.renderOrder = 5;
 	return o;
 }
-// src/render/videoSettings.ts
+// ../car-proto-next/src/render/videoSettings.ts
 var lighting = [
 	"Storm",
 	"Sunset",
@@ -74406,7 +74414,7 @@ function readVideo(raw, defaults) {
 	} catch {}
 	return values;
 }
-// ../car-proto-next2/dev/settings.js
+// dev/settings.js
 var setStorm;
 function videoMenu(_mobile, apply) {
 	setStorm = apply;
@@ -74592,7 +74600,7 @@ function createPanel(mobile, apply) {
 	open(false);
 	refresh(false);
 }
-// src/render/graphics.ts
+// ../car-proto-next/src/render/graphics.ts
 var profiles$1 = {
 	Storm: {
 		sky: 10208255,
@@ -74775,7 +74783,7 @@ function createGraphics$1(game, ground, sky, rim, finishes) {
 		air.update(settings);
 	};
 }
-// dev/lab4/kit.js
+// ../car-proto-next/dev/lab4/kit.js
 var tau = 2 * Math.PI;
 var clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function rng(seed) {
@@ -74830,7 +74838,7 @@ function beam(p, c, a, b, r, r2 = r) {
 	m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
 	return m;
 }
-// ../car-proto-next2/dev/models.js
+// dev/models.js
 function bake(root) {
 	const pos = [], norm = [], rgb = [], v = new THREE.Vector3(), n = new THREE.Matrix3();
 	root.updateMatrixWorld(true);
@@ -75284,7 +75292,7 @@ function mesa(s, perch = false) {
 	geo.computeVertexNormals();
 	return geo;
 }
-// ../car-proto-next2/dev/sand.js
+// dev/sand.js
 var paint = `
 varying vec3 vDirt;
 uniform vec4 buggy;
@@ -75397,7 +75405,7 @@ function dryGround(game, ground) {
 		update
 	};
 }
-// ../car-proto-next2/dev/visibility.js
+// dev/visibility.js
 function batch(mesh, matrices) {
 	const cells = /* @__PURE__ */ new Map(), slots = new Uint32Array(matrices.length);
 	const geo = mesh.geometry;
@@ -75498,7 +75506,7 @@ function scenery(game, pools, original) {
 		update
 	};
 }
-// ../car-proto-next2/dev/world.js
+// dev/world.js
 function wasteland(game, ground) {
 	const scene = game.scene, r = rng(game.SEED + 1404);
 	const soil = dryGround(game, ground);
@@ -75693,7 +75701,7 @@ function wasteland(game, ground) {
 		update: soil.update
 	};
 }
-// ../car-proto-next2/dev/rally.js
+// dev/rally.js
 function rally(game, { paint, paint2, metal, glass }) {
 	const finishes = [
 		[
@@ -75923,7 +75931,7 @@ function tyreWake(game) {
 		update
 	};
 }
-// ../car-proto-next2/dev/comic.js
+// dev/comic.js
 var fragment = `
   varying vec2 uv0;
   uniform sampler2D tDiffuse,depthMap;
@@ -76156,7 +76164,7 @@ function comic(game, sky, rim, stone, finishes) {
 		update
 	};
 }
-// ../car-proto-next2/dev/display.js
+// dev/display.js
 function display(game) {
 	const renderer = game.renderer, canvas = renderer.domElement, info = renderer.info;
 	let scale = 100, seconds = 0, frames = 0, started = false;
@@ -76203,7 +76211,7 @@ function display(game) {
 		apply
 	};
 }
-// ../car-proto-next2/dev/graphics.js
+// dev/graphics.js
 function createGraphics(game, ground, sky, rim, finishes) {
 	if (!GS.composer) return () => {};
 	const bloom = GS.bloomPass, grade = GS.gradePass.uniforms;
@@ -76260,7 +76268,7 @@ function createGraphics(game, ground, sky, rim, finishes) {
 		}
 	};
 }
-// src/render/post.ts
+// ../car-proto-next/src/render/post.ts
 function createPost(GAME) {
 	GS.gradePass = null;
 	GS.fxaaPass = null;
@@ -76397,7 +76405,7 @@ function createPost(GAME) {
 	}
 	return {};
 }
-// src/world/ground.ts
+// ../car-proto-next/src/world/ground.ts
 function createGround(GAME) {
 	const GROUND_SIZE = GAME.GROUND_TILE * 38;
 	const ground = new THREE.Mesh(scaleUV(new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE), 38), wetGround(new THREE.MeshStandardMaterial({
@@ -76414,7 +76422,7 @@ function createGround(GAME) {
 	GAME.scene.add(ground);
 	return { ground };
 }
-// src/world/obstacles.ts
+// ../car-proto-next/src/world/obstacles.ts
 function createObstacles(GAME) {
 	const obstacles = [];
 	const active = (o) => o.mesh.visible && !o.carried && !o.disabled;
@@ -76423,7 +76431,7 @@ function createObstacles(GAME) {
 		active
 	};
 }
-// src/game/loop.ts
+// ../car-proto-next/src/game/loop.ts
 function createLoop(GAME) {
 	const clock = new THREE.Timer();
 	const tmp = new THREE.Vector3();
@@ -77002,7 +77010,7 @@ function createLoop(GAME) {
 		adaptQuality
 	};
 }
-// src/net/multiplayer.ts
+// ../car-proto-next/src/net/multiplayer.ts
 function createMultiplayer(GAME) {
 	const NET = {
 		room: null,
@@ -77313,7 +77321,7 @@ function createMultiplayer(GAME) {
 			GAME.SW_KEYS.indexOf(m.kind) * 3 + m.v,
 			r1(m.pos.x),
 			r1(m.pos.z),
-			(m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0)
+			(m.flash > 0 ? 1 : 0) | (m.mini ? 2 : 0) | (m.gate ? 4 : 0) | (m.stun > 0 ? 8 : 0) | (m.dig > 0 ? 16 : 0) | (m.wb ? 32 : 0) | (m.rig ? 64 : 0) | (m.guard ? 128 : 0) | (m.wbLoot ? 256 : 0) | (m.hell ? 512 : 0)
 		]);
 		chunks(sw, 60, "sw");
 		const en = [];
@@ -77369,6 +77377,8 @@ function createMultiplayer(GAME) {
 					if (e[4] & 128) m.guard = true;
 					if (e[4] & 4) GS.gateSpawned = true;
 				}
+				m.hell = !!(e[4] & 512);
+				if (m.wb) m.wbLoot = !!(e[4] & 256);
 				m.tx = x;
 				m.tz = z;
 				m.q = q;
@@ -78247,6 +78257,7 @@ function createMultiplayer(GAME) {
 			pp: GAME.pedestals.filter((P) => P.state !== "gone").map((P) => [P.x, P.z]),
 			ak: GAME.gearDone() ? 1 : 0,
 			ks: GAME.kit().every((t) => GAME.abilities[t]) ? 1 : 0,
+			guns: W_GEAR.filter((k) => GAME.weapons[k]).length,
 			gd: W_GEAR.every((k) => GAME.weapons[k]) && GAME.abilities.jump ? 1 : 0,
 			tl: GS.ride === "unicorn" && GAME.abilities.trail ? GAME.abLv.trail + 1 : 0,
 			vw: r1(GAME.camera.right / GAME.camera.zoom),
@@ -78486,6 +78497,7 @@ function createMultiplayer(GAME) {
 			R.tw = Number.isInteger(pr.tw) ? pr.tw : 0;
 			R.pp = Array.isArray(pr.pp) ? pr.pp.slice(0, 4).filter((q) => Array.isArray(q)).map((q) => [num(q[0], -180, 180), num(q[1], -180, 180)]) : [];
 			R.ks = pr.ks === 1;
+			R.guns = num(pr.guns, 0, 3) | 0;
 			R.gd = pr.gd === 1;
 			R.tl = Math.round(num(pr.tl, 0, 3));
 			if (pr !== R.posePr) {
@@ -78639,7 +78651,7 @@ function createMultiplayer(GAME) {
 		}
 		return hints[i];
 	}
-	const NEST_GOAL = 4, FIND_R = 34;
+	const FIND_R = 34;
 	const PH = {
 		i: 0,
 		brk: PHASES[0].brk,
@@ -78658,7 +78670,8 @@ function createMultiplayer(GAME) {
 		if (NET.on && NET.game) {
 			for (const R of NET.remotes.values()) if (R.up) o++;
 		}
-		return PHASES[PH.i].mul * (PHASES[PH.i].key === "save" ? 1 + .3 * GS.altarsDone : 1) * (1 + .35 * Math.min(3, o));
+		const phase = PHASES[PH.i];
+		return (phase.key === "save" && GS.altarsDone >= 2 ? phase.last : phase.mul) * (1 + .35 * Math.min(3, o));
 	}
 	const hellTotal = () => {
 		let o = 0;
@@ -78672,15 +78685,11 @@ function createMultiplayer(GAME) {
 		for (const m of GAME.swarm) if (!m.dead && m.hell) n++;
 		return n;
 	};
-	const foundN = () => ({
-		a: GAME.altars.filter((A) => A.found).length,
-		r: GAME.rocks.filter((R) => R.found).length
-	});
 	function phDone() {
-		const k = PHASES[PH.i].key, f = foundN();
-		if (k === "roll") return GAME.gearDone() && (!(NET.on && NET.game) || [...NET.remotes.values()].every((R) => R.ak)) && GS.wbSpawned && GS.rigOwed === 0 && !GAME.swarm.some((m) => m.rig && !m.dead);
-		if (k === "scout") return f.a >= GAME.altars.length && f.r >= Math.min(NEST_GOAL, GAME.rocks.length) && PH.gate;
-		if (k === "save") return GS.altarsDone >= 3;
+		const k = PHASES[PH.i].key;
+		if (k === "roll") return GAME.crewArmed();
+		if (k === "haul") return GS.altarsDone >= 1;
+		if (k === "save") return GS.altarsDone >= GAME.altars.length;
 		if (k === "hell") return PH.hellN >= hellTotal() && hellAlive() === 0;
 		return false;
 	}
@@ -78694,7 +78703,10 @@ function createMultiplayer(GAME) {
 		PH.shown = -1;
 		GAME.waves.pending = false;
 		GAME.waves.gap = 3;
-		if (PHASES[i].key === "boss") GAME.openGate();
+		if (PHASES[i].key === "boss") {
+			PH.gate = true;
+			GAME.openGate();
+		}
 		GAME.SFX.play("wave", null, { rate: .8 });
 	}
 	function phAdvance() {
@@ -78717,9 +78729,6 @@ function createMultiplayer(GAME) {
 			if (!o || o.found) return;
 			o.found = true;
 		}
-		kind === "g" ? GAME.tmp.set(GAME.ROOM_X1 - 10, 0, 0) : kind === "a" ? GAME.tmp.set(o.x, 0, o.z) : GAME.tmp.set(o.mesh.position.x, 0, o.mesh.position.z);
-		const f = foundN();
-		GAME.flashAlert(kind === "a" ? `ALTAR FOUND ${f.a}/${GAME.altars.length}` : kind === "g" ? "BOSS GATE FOUND" : `NEST FOUND ${Math.min(f.r, NEST_GOAL)}/${NEST_GOAL}`);
 		if (!NET.client) netEv({
 			t: "fd",
 			k: kind,
@@ -78776,7 +78785,7 @@ function createMultiplayer(GAME) {
 				phFitW = 0;
 			}
 			if (phFitW !== innerWidth) phFit();
-			const cd = PH.brk > 0 ? "starts in " + Math.ceil(PH.brk) : "GO!";
+			const cd = PH.brk > 0 ? "next wave in " + Math.ceil(PH.brk) : "GO!";
 			if (phCd.textContent !== cd) {
 				phCd.textContent = cd;
 				phCd.classList.toggle("go", PH.brk <= 0);
@@ -78790,35 +78799,20 @@ function createMultiplayer(GAME) {
 			if (done) tkDone.add(txt);
 			return `<div class="tk${done ? " done" : ""}${just ? " just" : ""}"><i></i><span>${txt}</span>${n != null && !done ? `<em>${n}</em>` : ""}</div>`;
 		};
-		const P = PHASES[PH.i], f = foundN(), nests = Math.min(NEST_GOAL, GAME.rocks.length);
+		const P = PHASES[PH.i];
 		let t = "";
-		if (P.key === "roll") {
-			const K = GAME.kit();
-			K.filter((t) => GAME.abilities[t]).length;
-			const gw = W_GEAR.filter((k) => GAME.weapons[k]).length;
-			const fg = GAME.firstGun(), rn = W_GEAR.filter((k) => k !== fg).filter((k) => GAME.weapons[k] > 0).length;
-			t = tk(fg === "nova" ? "Grab the nova" : "Grab the spray gun", GAME.weapons[fg] > 0) + (GAME.pedestals.length >= 3 ? tk("Guns on your pedestals", rn >= 2, rn + "/2") : "");
-			if (NET.on && NET.game && gw >= 3 && GAME.abilities.jump) {
-				const rs = [...NET.remotes.values()].filter((R) => R.up), n = rs.filter((R) => R.gd).length + 1;
-				t += tk("Everybody got their guns?", n >= rs.length + 1, n + "/" + (rs.length + 1));
-			}
-			if (GAME.crewArmed()) {
-				const KB = K.filter((t) => t !== "jump"), hb = KB.filter((t) => GAME.abilities[t]).length;
-				t += tk("Hunt the wandering bosses", hb >= KB.length, hb + "/" + KB.length + " skills");
-				const lr = GAME.swarm.filter((m) => m.rig && !m.dead).length;
-				t += tk("Bomb the log machines (3 bombs each)", lr === 0, lr ? lr + " left" : "");
-			}
-			if (NET.on && NET.game) {
-				const rs = [...NET.remotes.values()], n = rs.filter((R) => R.ak).length + (GAME.gearDone() ? 1 : 0);
-				t += tk("Whole crew geared up", n >= rs.length + 1, n + "/" + (rs.length + 1));
-			}
-		} else if (P.key === "scout") t = tk("Find the altars", f.a >= GAME.altars.length, f.a + "/" + GAME.altars.length) + tk("Find chubzik nests", f.r >= nests, Math.min(f.r, nests) + "/" + nests) + tk("Find the boss gate", PH.gate);
-		else if (P.key === "save") t = tk("Fill the altars", GS.altarsDone >= 3, GS.altarsDone + "/3");
-		else if (P.key === "hell") {
+		if (P.key === "roll") t = tk(GAME.firstGun() === "nova" ? "Grab the nova" : "Grab the fan gun", !!GAME.weapons[GAME.firstGun()]);
+		else if (P.key === "haul" || P.key === "save") {
+			const carrying = GAME.cart.riders.length;
+			t = tk("Altars fed", GS.altarsDone >= 3, GS.altarsDone + "/3");
+			t += tk(carrying ? "Deliver to a pink altar" : "Pick up chubziks", false, carrying ? carrying + " aboard" : "");
+			const available = GAME.pedestals.find((p) => p.state !== "gone");
+			if (available) t += tk("Optional · " + GAME.AB_INFO[GAME.pedIcon(available.k)].title, false);
+		} else if (P.key === "hell") {
 			const tot = hellTotal(), dead = Math.max(0, PH.hellN - hellAlive());
-			t = tk("Kill the mini-bosses", PH.hellN >= tot && dead >= tot, dead + "/" + tot);
+			t = tk("Kill marked mini-bosses", PH.hellN >= tot && dead >= tot, dead + "/" + tot);
 		} else t = tk("Kill the Pyramidon", GAME.boss.state === "dead");
-		return `<div class="ph">${PH.brk > 0 ? "NEXT: " : ""}${P.name}</div><div class="sub${PH.brk > 0 ? "" : " desc"}">${PH.brk > 0 ? "break · " + Math.ceil(PH.brk) + "s" : P.desc}</div>` + t;
+		return `<div class="ph">${P.name}</div><div class="sub${PH.brk > 0 ? "" : " desc"}">${PH.brk > 0 ? "Next wave in " + Math.ceil(PH.brk) + "s" : P.desc}</div>` + t;
 	}
 	const mmEl = document.getElementById("minimap"), mmX = mmEl.getContext("2d"), tasksEl = document.getElementById("tasks");
 	let mmT = 0, tasksHtml = "";
@@ -78921,11 +78915,11 @@ function createMultiplayer(GAME) {
 		}
 		for (const R of GAME.rocks) {
 			if (!R.mesh.visible || !R.found) continue;
-			const n = PH.i >= 2 ? nestCount(R) : 0, [px, py] = dot(R.mesh.position.x, R.mesh.position.z, 3.2, "#9a7a62");
+			const n = PH.i >= 1 ? nestCount(R) : 0, [px, py] = dot(R.mesh.position.x, R.mesh.position.z, 3.2, "#9a7a62");
 			if (n) label(px, py - 8 * dpr, String(n), "#7fc0ff", 10);
 		}
 		for (const A of GAME.altars) {
-			if (!A.found) continue;
+			if (!GS.worldUp) continue;
 			const [px, py] = dot(A.x, A.z, 5, A.done ? "#9cf59a" : "#ff7ad8", true);
 			if (!A.done && A.n) {
 				x.beginPath();
@@ -78940,6 +78934,12 @@ function createMultiplayer(GAME) {
 			label(px, py - 9 * dpr, "⚙", "#ffd23a", 11);
 		}
 		for (const m of GAME.swarm) if (m.wb && !m.dead) dot(m.pos.x, m.pos.z, m.wbLoot ? 4.2 : 2.6, m.wbLoot ? "#ffd23a" : "#ff5a5a");
+		if (PH.i === 3) {
+			for (const m of GAME.swarm) if (m.hell && !m.dead) {
+				const [x, y] = dot(m.pos.x, m.pos.z, 5, "#ff5635");
+				label(x, y, "!", "#1a1014", 12);
+			}
+		}
 		for (const B of GAME.bombs) if (!B.leap) {
 			const [px, py] = dot(B.x, B.z, 4, "#ff6a3a");
 			label(px, py - 9 * dpr, "●", "#1a1a1a", 10);
@@ -78974,33 +78974,45 @@ function createMultiplayer(GAME) {
 			hintT = .3;
 			hintList = [];
 			if (!GAME.startEl.isConnected && GAME.car.alive && !GAME.angel.on && !GAME.inRoom(GAME.car.pos.x, GAME.car.pos.z)) {
-				const rk = [];
-				for (const R of GAME.rocks) {
-					const d = Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z);
-					if (d > 50) continue;
-					let n = 0;
-					for (const c of GAME.chubs) if (!c.dead && c.state !== "cart" && Math.hypot(c.pos.x - R.mesh.position.x, c.pos.z - R.mesh.position.z) < R.r + 9) n++;
-					if (n) rk.push({
-						x: R.mesh.position.x,
-						z: R.mesh.position.z,
-						d,
-						range: 50,
-						col: "#7fc0ff",
-						text: "☻" + n,
-						cap: "save chubziks"
+				if (PH.i === 1 || PH.i === 2) {
+					const dist = (x, z) => Math.hypot(x - GAME.car.pos.x, z - GAME.car.pos.z);
+					const passengers = GAME.cart.riders.length;
+					const A = GAME.altars.filter((A) => !A.done).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z))[0];
+					if (A && (passengers || dist(A.x, A.z) < 60)) hintList.push({
+						x: A.x,
+						z: A.z,
+						d: dist(A.x, A.z),
+						range: 999,
+						col: "#ff7ad8",
+						text: A.n + "/" + GAME.ALTAR_NEED,
+						cap: "altar"
 					});
-					else if (!R.found && PH.i <= 1) rk.push({
-						x: R.mesh.position.x,
-						z: R.mesh.position.z,
-						d,
-						range: 50,
-						col: "#7fc0ff",
-						text: "?",
-						cap: "chubzik nest"
+					if (!passengers || A && passengers < GAME.ALTAR_NEED - A.n) {
+						const point = GAME.rocks.filter((R) => R.mesh.visible && nestCount(R) > 0).map((R) => R.mesh.position).sort((a, b) => dist(a.x, a.z) - dist(b.x, b.z))[0] || GAME.chubs.find((c) => !c.dead && c.state !== "cart" && c.state !== "sacrifice")?.pos;
+						if (point) hintList.push({
+							x: point.x,
+							z: point.z,
+							d: dist(point.x, point.z),
+							range: 999,
+							col: "#7fc0ff",
+							text: "☻",
+							cap: "chubziks"
+						});
+					}
+				}
+				if (PH.i === 3) {
+					for (const m of GAME.swarm) if (m.hell && !m.dead) hintList.push({
+						x: m.pos.x,
+						z: m.pos.z,
+						d: Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z),
+						range: 999,
+						col: "#ff673a",
+						text: "!",
+						cap: "mini-boss",
+						live: m,
+						grp: "hell"
 					});
 				}
-				rk.sort((a, b) => a.d - b.d);
-				hintList.push(...rk.slice(0, 2));
 				for (const P of GAME.pedestals) if (P.state !== "gone") hintList.push({
 					x: P.x,
 					z: P.z,
@@ -79037,7 +79049,7 @@ function createMultiplayer(GAME) {
 						range: 999,
 						col: "#ff6a3a",
 						text: "●",
-						cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? "bomb incoming" : "bomb"
+						cap: nb.drop && nb.drop.t < GAME.HAND.arrive ? "bomb incoming" : "optional · bomb"
 					});
 				} else {
 					let nr = null, nd = 1e9;
@@ -79067,18 +79079,6 @@ function createMultiplayer(GAME) {
 					text: "★",
 					cap: GAME.AB_INFO[p.type].title
 				});
-				if (GS.worldUp) GAME.altars.forEach((A) => {
-					const d = Math.hypot(A.x - GAME.car.pos.x, A.z - GAME.car.pos.z);
-					if (!A.done && d < 60) hintList.push({
-						x: A.x,
-						z: A.z,
-						d,
-						range: 60,
-						col: "#ff7ad8",
-						text: PH.i < 2 ? "?" : A.n + "/" + GAME.ALTAR_NEED,
-						cap: PH.i < 2 ? "altar" : "sacrifice!"
-					});
-				});
 				if (GAME.boss.ph === 2 && GAME.boss.state !== "dead" && GAME.boss.state !== "idle") hintList.push({
 					x: GAME.BOSS_POS.x,
 					z: GAME.BOSS_POS.z,
@@ -79089,7 +79089,7 @@ function createMultiplayer(GAME) {
 					cap: "kill boss"
 				});
 				else {
-					const d = Math.hypot(GAME.ROOM_X1 - GAME.car.pos.x, GAME.car.pos.z), far = GS.gateOpen ? 150 : 70;
+					const d = Math.hypot(GAME.ROOM_X1 - GAME.car.pos.x, GAME.car.pos.z), far = GS.gateOpen ? 999 : 0;
 					if (d < far && GAME.boss.state !== "dead") hintList.push({
 						x: GAME.ROOM_X1,
 						z: 0,
@@ -79505,7 +79505,7 @@ function createMultiplayer(GAME) {
 		updateHints
 	};
 }
-// src/legacy.js
+// ../car-proto-next/src/legacy.js
 (() => {
 	const GAME = {};
 	expose(GAME, {
@@ -80029,7 +80029,7 @@ function createMultiplayer(GAME) {
 		if (PH.brk > 0) return 1;
 		const l = {
 			roll: 1,
-			scout: 2,
+			haul: 2,
 			save: 2,
 			hell: 3,
 			boss: 3

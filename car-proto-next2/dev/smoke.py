@@ -20,7 +20,7 @@ if not (out/'assets').exists():
     (out/'assets').symlink_to(base/'assets',target_is_directory=True)
 # Use the separate output directory instead of rebuilding Next 1 on entry.
 h._build.DEFAULT_OUT=str(out)
-h._build.build=lambda *_a,**_k:dict(out=str(out),build=157)
+h._build.build=lambda *_a,**_k:dict(out=str(out),build=158)
 h.CHROME=os.environ.get('CHROME',h.CHROME)
 h.ARGS[0]='--use-angle=swiftshader'
 h.ARGS.append('--disable-dev-shm-usage')
@@ -74,7 +74,7 @@ def check_render():
             (out/(name+'.jpg')).write_bytes(buf)
             print('render',name,im.size,flush=True)
             return buf
-        assert ev(p,"return document.body.dataset.look==='classic' && d.BUILD===157")
+        assert ev(p,"return document.body.dataset.look==='classic' && d.BUILD===158")
         ev(p,"""d.PH.brk=0;d.clearSwarm();d.fireCooldown=1e9;
           window.pillar=d.obstacles.find(o=>o.pillar&&o.mesh.getObjectByName('Stop 04')&&Math.abs(o.mesh.position.x)<160&&Math.abs(o.mesh.position.z)<160);
           d.car.pos.copy(pillar.mesh.position); d.car.pos.y=0;d.car.pos.x+=5;d.car.pos.z+=6;

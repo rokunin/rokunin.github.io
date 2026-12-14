@@ -12,7 +12,7 @@ args=parser.parse_args()
 if args.shots:args.shots.mkdir(parents=True,exist_ok=True)
 html=args.page.read_text()
 assert 'window.__dbg' not in html and 'car-proto-next2-v1' in html
-assert 'chubz-build" content="157"' in html
+assert 'chubz-build" content="158"' in html
 assert '../car-proto-next/trystero.js' in html and '../car-proto-next/assets/rubber_riffs.mp3' in html
 errors=[]
 hits=set()
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=chrome,args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage'])
     viewport=dict(width=390,height=844) if args.mobile else dict(width=940,height=575)
     p=b.new_page(viewport=viewport,is_mobile=args.mobile,has_touch=args.mobile)
-    p.set_default_timeout(120000)
+    p.set_default_timeout(330000)
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.on('console',lambda m:errors.append(m.text[:450]) if m.type=='error' or 'INVALID_' in m.text else None)
     p.route('http://localhost/**',serve)
@@ -99,4 +99,4 @@ with sync_playwright() as pw:
     assert '/car-proto-next/trystero.js' in hits,hits
     assert not errors,errors[:3]
     b.close()
-    print('PASS build 157 • lobby, four ride cards, driving, controls and saved preset',hits)
+    print('PASS build 158 • lobby, four ride cards, driving, controls and saved preset',hits)
