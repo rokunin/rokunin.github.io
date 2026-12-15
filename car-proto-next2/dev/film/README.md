@@ -1,6 +1,6 @@
 # Bomb Voyage! · archived standalone storyboard
 
-For the live game use [the scenario](../../?scene=altar&v=161). It runs through ../stage.js and reuses the print assets in this folder. The commands below rebuild only the original camera study into dev/film/preview/. They do not update the live game or its shortcut.
+For the live game use [the scenario](../../?scene=altar&v=162). It runs through ../stage.js and reuses the print assets in this folder. The commands below rebuild only the original camera study into dev/film/preview/. They do not update the live game or its shortcut.
 
 ## Rebuild
 

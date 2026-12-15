@@ -1,5 +1,5 @@
 """Run the in-game rehearsal on desktop and a portrait phone.
-CHROME=... python3 dev/stage.py /tmp/check161
+CHROME=... python3 dev/stage.py /tmp/check162
 """
 from pathlib import Path
 import sys
@@ -16,9 +16,13 @@ for size,fps,seed in [((1280,720),60,7),((390,844),30,19)]:
         assert ev(p,"const t=d.elapsed;__step();return d.elapsed===t;")
         p.keyboard.press('Space')
         result=ev(p,"""
-          const A=d.altars[2], face=A.g.getObjectByName('Road God'), poses=new Set();
+          const A=d.altars[2], face=A.g.getObjectByName('Little Angel'), poses=new Set();
           let cargo=0,riders=0,tow=false,jump=false,arc=false,prompt=false;
-          const offset=d.ISO_OFFSET.clone();
+          const offset=d.ISO_OFFSET.clone(),opened=new Set();
+          const die=d.scene.getObjectByName('Rubber stamp'), ink=d.scene.getObjectByName('Seal print');
+          let contact=false,openEye;
+          if(!face || face.geometry.parameters.width*face.parent.scale.x!==4)throw Error('wrong cube '+[face?.geometry.parameters.width,face?.parent.scale.x]);
+          if(d.altars.filter(a=>a.g.getObjectByName('Road God')).length!==4)throw Error('preview scope');
           for(let i=0;i<31*a;i++){
             __step();
             const r=d.swarm.find(o=>o.rig)?.rig;
@@ -29,12 +33,31 @@ for size,fps,seed in [((1280,720),60,7),((390,844),30,19)]:
             prompt ||= document.querySelector('#unload').style.display==='block';
             riders=Math.max(riders,d.cart.riders.length);
             poses.add(face.userData.pose);
+            if(i<5*a && ink.visible)throw Error('early print');
+            if(ink.visible && !contact){
+              const plate=die.getWorldPosition(offset.clone()), mark=ink.getWorldPosition(offset.clone());
+              contact=die.visible && !die.rotation.x && !die.rotation.z && plate.distanceTo(mark)<.1;
+              if(!contact)throw Error('misaligned stamp');
+            }
+            if(i>8*a && (!ink.visible || die.visible))throw Error('stamp failed to lift');
+            const eyes=face.children.filter(n=>n.isSprite);
+            if(eyes.length!==5)throw Error('wrong eye count');
+            if(A.n===3 && !openEye)openEye=eyes[0].material;
+            const count=eyes.filter(n=>n.material===openEye).length;
+            if(count!==A.n)throw Error('eye progress');
+            opened.add(count);
             if(i%a===0 && (d.camera.position.distanceTo(d.camFocus.clone().add(offset))>1.5 ||
                !d.ISO_OFFSET.equals(offset) || d.camera.zoom!==1))throw Error('camera left the game rig');
           }
+          if(!contact || opened.size!==3)throw Error('missed event');
           return [cargo,d.swarm.find(o=>o.rig)?.rig.cargo,riders,tow,jump,arc,prompt,
                   [...poses].sort(),A.n,A.done,d.altarsDone,d.cart.riders.length,d.elapsed<30];
         """,fps)
         assert result==[6,4,2,True,True,True,True,[0,1,2,3],5,True,1,0,True],result
+        assert ev(p,"""
+          d.angelStart();
+          return d.angel.eyes.length===34 && d.angel.wings.length===2 &&
+            d.angel.g.children.some(n=>n.geometry?.parameters.width===8 && n.material.color.getHex()===0x3f8cff);
+        """)
         assert not g.errs,g.errs
-        print('PASS',size,fps,'fps, stage raid, jump, two rescues, four expressions, follow camera')
+        print('PASS',size,fps,'fps, stage raid, jump, two rescues, four expressions, follow camera, seal alignment, eyes and finale')

@@ -152,3 +152,41 @@ export const marks={
     type(c,'W A S T E L A N D',765,590,1044,128,ink);
   },3400)
 };
+
+// A worn two-ink rubber seal. The ink sits directly on the road, including
+// the gaps in the letters, wheels and hatch marks.
+export function imprint(){
+  return art(1024,1024,c=>{
+    c.translate(512,512);
+    const bone='#fff0bb',pigment='#541c29';
+    function ring(r,w,col){
+      c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
+    }
+    ring(476,33,pigment);ring(476,19,bone);ring(440,8,bone);
+    const label='BOMB VOYAGE!';
+    for(let i=0;i<label.length;i++){
+      if(label[i]===' ')continue;
+      const a=(i-(label.length-1)/2)*.212;
+      at(c,Math.sin(a)*355,-Math.cos(a)*355,a,1,c=>{
+        type(c,label[i],0,0,label[i]==='!'?27:62,119,bone,pigment);
+      });
+    }
+    for(const s of [-1,1]){
+      star(c,385*s,-54,36,bone,5);
+      for(let j=0;j<3;j++)line(c,bone,16,s*239,185+j*33,s*(340-22*j),185+j*33);
+    }
+    at(c,-182,56,-.39,1.35,buggy);
+    c.strokeStyle=bone;c.lineWidth=19;c.setLineDash([19,37]);
+    c.beginPath();c.moveTo(-235,-100);c.quadraticCurveTo(-20,-339,199,-74);c.stroke();c.setLineDash([]);
+    at(c,-30,-155,.18,1.85,payload);
+    poly(c,bone,[143,-55,227,-27,220,-120]);
+    star(c,233,50,91,pigment,9);star(c,233,50,69,bone,9);
+    line(c,pigment,49,116,124,340,124);line(c,bone,28,116,124,340,124);
+    for(const x of [136,184,282,329])poly(c,bone,[x-9,115,x,76,x+9,115]);
+    c.fillStyle=pigment;c.beginPath();c.roundRect(-213,158,426,149,32);c.fill();
+    c.strokeStyle=bone;c.lineWidth=15;c.stroke();
+    type(c,'SPACE',0,230,340,100,bone);
+    star(c,0,368,38,bone,5);
+    for(const s of [-1,1])line(c,bone,14,66*s,363,157*s,345);
+  },9900);
+}

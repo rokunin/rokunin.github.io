@@ -1,7 +1,7 @@
 // A solo rehearsal on the live map. The driver knows the route, never the camera.
-import {T,box,cyl,mesh,group,beam,clamp} from '../../car-proto-next/dev/lab4/kit.js';
+import {T,cyl,mesh,group,beam,clamp} from '../../car-proto-next/dev/lab4/kit.js';
 import {GS} from '../../car-proto-next/src/game/state.ts';
-import {tutorial,cloth,marks} from './film/print.js';
+import {imprint,cloth,marks} from './film/print.js';
 export {installShrines} from './shrine.js';
 
 // Stencils bake their text once. Wait for the game's embedded typefaces.
@@ -45,31 +45,59 @@ function banner(scene,x,z,y,w,h,kind){
   }
 }
 function press(G,pos){
-  const stamp=group(G.scene,pos.x,0,pos.z);
-  stamp.rotation.y=yaw;
-  const glove=G.makeHand2D(1.38);stamp.add(glove);
-  glove.position.y=4.47;
-  box(stamp,dark,19,.49,14.4,0,.26,0);
-  box(stamp,0x12636c,18.95,.76,14.3,0,.87,0);
-  box(stamp,0xff682f,19,.22,14.4,0,.74,0);
-  cyl(stamp,dark,1.3,1.35,0,1.84,0,16,3.2);
-  cyl(stamp,0xe64221,.65,2.4,0,3.28,0,16,1.24);
-  cyl(stamp,dark,1.6,.64,0,4.62,0,16,1.24);
-  for(const s of [-1,1])for(const a of [-1,1])cyl(stamp,0xffd290,.31,.2,s*8.6,1.28,a*6.37);
-  const mark=paint(G.scene,pos,tutorial(),20,17.32);
-  mark.visible=stamp.visible=false;
+  // One circular die, in world metres. Its ground trace and ink use the
+  // same axes, radius and origin. Only the handle and glove compress.
+  const die=group(G.scene,pos.x,0,pos.z);
+  const plate=group(die,0,0,0),radius=8.65;
+  const glove=G.makeHand2D(1.19);
+  const handle=group(plate,0,1.68,0);
+  handle.add(glove);
+  const step=(r,y,h,col,bottom=r)=>cyl(plate,col,r,h,0,y+h/2,0,40,bottom);
+  step(radius,0,.47,dark);
+  step(radius+.11,.47,.23,0xbf3927);
+  step(radius+.20,.7,.78,0xb85b23);
+  step(radius-.17,1.48,.29,0xffbb52,radius+.2);
+  step(radius-.18,1.77,.08,0xffcc66);
+  for(const r of [radius-.55,radius-1.0]){
+    const edge=mesh(plate,new T.TorusGeometry(r,.08,5,40),0x91401a,0,1.87,0);
+    edge.rotation.x=Math.PI/2;
+  }
+  // Turned lacquered wood, narrow waist and an oversized round grip.
+  const profile=[[0,0],[4,0],[4,.45],[3.77,.75],[2.5,1.17],[1.37,2],[1,3.8],
+    [1.08,4.48],[1.9,5.25],[2.37,6.1],[2.48,6.85],[2.24,7.65],[1.6,8.24],[.8,8.55],[0,8.61]];
+  mesh(handle,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),28),
+    new T.MeshStandardMaterial({color:0xe32d1d,roughness:.31,metalness:.1}));
+  for(const [r,y,h,color] of [[4.13,.37,.31,dark],[3.96,.68,.22,0xffaf39],[1.36,4.45,.41,0x632128],[1.42,4.57,.16,0xffbd3e]]){
+    cyl(handle,color,r,h,0,y,0,28);
+  }
+  glove.position.set(-.37,5.65,0);
+  die.rotation.y=yaw+.25;
+  const mark=paint(G.scene,pos,imprint(),2*radius,2*radius);
+  mark.rotation.y=die.rotation.y;
+  mark.name='Seal print';plate.name='Rubber stamp';
+  mark.material.color.setScalar(.83);
+  mark.visible=plate.visible=false;
+  const hit=5.87;
   return t=>{
-    stamp.visible=t>4.9&&t<6.88;
-    if(stamp.visible){
-      stamp.position.y=33*(1-clamp((t-4.9)/.97)**2)+33*clamp((t-6.02)/.86)**2;
-      G.handPose(glove,0,Math.sin(t*12),.04*Math.sin(t*6));
+    const f=t-hit;
+    plate.visible=f>-1.46&&f<1.17;
+    if(plate.visible){
+      // Show the stamp side-on, square the plate to the tiles, hit, then lift.
+      const enter=clamp((f+1.46)/.62),down=clamp((f+.43)/.43),up=clamp((f-.17)/.94);
+      const squash=f<0?0:Math.sin(Math.PI*clamp(f/.20));
+      plate.position.y=9.8+24*(1-enter)**2-9.8*down**3+35*up*up;
+      plate.rotation.x=-.48*(1-down)+.24*up;
+      plate.rotation.z=.16*(1-down);
+      handle.scale.y=1-.19*squash;
+      G.handPose(glove,.5,0,-.14+.09*down,'half');
     }
-    if(!mark.visible&&t>=5.87){
-      mark.visible=true;GS.shake=.8;
+    if(!mark.visible&&f>=0){
+      mark.visible=true;GS.shake=.78;
       G.SFX.play('tent_slam',pos);
-      for(const s of [-1,1])for(const k of [-1,1]){
-        const v=pos.clone();v.x+=q*(8*s+6*k);v.z+=q*(6*k-8*s);
-        G.burst(v,0xe49859,12,2.5,6,.45);
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5,v=pos.clone();
+        v.x+=radius*Math.cos(a);v.z+=radius*Math.sin(a);
+        G.burst(v,0xdfaa69,4,1.65,5,.34);
       }
     }
   };
@@ -118,7 +146,7 @@ function controls(G,stage){
 export function startStage(G){
   if(!GS.rehearsal){
     const a=document.createElement('a');
-    a.textContent='▶  BOMB VOYAGE!';a.href='?scene=altar&v=161';
+    a.textContent='▶  BOMB VOYAGE!';a.href='?scene=altar&v=162';
     a.style.cssText='font:20px Londrina,system-ui;color:#ffc857;text-decoration:none;letter-spacing:1px';
     document.querySelector('#lobbyStep').append(a);
     return;
@@ -146,11 +174,12 @@ export function startStage(G){
   const ledge=at(-110,-10);
   nest.mesh.visible=true;nest.mesh.position.set(ledge.x,nest.h/2,ledge.z);
   for(let i=0;i<6;i++)G.spawnChub(nest,true).calm=-6;
-  const flags=[local(at(-145),narrow?0:4,narrow?20:-10),local(A,narrow?0:-14,narrow?-19.5:-10)].map((p,k)=>{
+  const flags=[local(at(-145),narrow?0:4,narrow?20:-10),local(A,narrow?0:-14,narrow?-21.25:-10)].map((p,k)=>{
     return banner(G.scene,p.x,p.z,5.35,15,6.3,k);
   });
   const dir=marks.direction();
   for(const u of [-133,-79,-60,-41,-26]){
+    if(narrow && u===-133)continue;  // keep the seal clear on a vertical approach
     const arrow=paint(G.scene,at(u,2),dir,7,5);
     arrow.rotation.y+=turn;
   }
@@ -158,7 +187,8 @@ export function startStage(G){
   const reticle=new T.Sprite(new T.SpriteMaterial({map:marks.target(),depthTest:false,depthWrite:false}));
   reticle.visible=false;reticle.renderOrder=10;G.scene.add(reticle);
   const stop=narrow?-122:-123;
-  const slam=press(G,local(at(stop),narrow?0:-3,14));
+  const stampOffset=narrow?0:Math.max(-8.5,17-16*innerWidth/innerHeight);
+  const slam=press(G,local(at(stop),stampOffset,14));
   G.scene.getObjectByName('aim-reticle').visible=false;
   controls(G,stage);
   let t=0,rig,bomb,thrown=false,offered=false,prev=car.pos.clone();

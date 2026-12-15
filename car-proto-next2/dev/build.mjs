@@ -64,12 +64,19 @@ const variant = {
       return anchor(s,phases,'if(!GS.stage){'+phases+'}');
     }
     if(id===resolve(src,'world/chubziks.ts')){
-      let s=anchor(read(id),'offer.x, 7.6','offer.x, 11.6');
+      let s=anchor(read(id),'offer.x, 7.6','offer.x, GS.rehearsal ? 13 : 11.6');
       s=anchor(s,'timerA.x, 9.2','timerA.x, 14.2');
       return anchor(s,'if (!GAME.NET.client) altarGuards','if (!GS.stage && !GAME.NET.client) altarGuards');
     }
     if(id===resolve(src,'world/finale.ts')){
-      return anchor(read(id),'resInit = true; seedResidents();','resInit = true; if(!GS.stage)seedResidents();');
+      // Share the finale's meshes and sprites without running angelStart or its rewards.
+      let s=anchor(read(id),'resInit = true; seedResidents();','resInit = true; if(!GS.stage)seedResidents();');
+      const start=s.indexOf('    const cube = new THREE.Mesh(new THREE.BoxGeometry(S, S, S)');
+      const end=s.indexOf('    const ray = new THREE.Mesh',start);
+      if(start<0||end<=start)throw Error('Missing cube angel artwork');
+      const art=anchor(s.slice(start,end),'i < 34;','i < eyeCount;');
+      return s.slice(0,start)+'    angelArt(GAME,angel,g,S,34);\n'+s.slice(end)+
+        '\nexport function angelArt(GAME,angel,g,S,eyeCount){\n'+art+'    return {cube,face,halo};\n}\n';
     }
     if(id===resolve(base,'node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js')){
       // post.ts already restores the r128 blur and RGB sum. In r128 each of the
@@ -158,7 +165,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="161">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="162">');
       html=anchor(html,"0/5 · 0/5 · 0/5","0/5 · 0/5 · 0/5 · 0/5 · 0/5");
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');

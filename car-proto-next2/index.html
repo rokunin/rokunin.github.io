@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="161">
+<meta name="chubz-build" content="162">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -55117,51 +55117,6 @@ function art(w, h, draw, damage = 0) {
 	if (damage) scuff(c, damage, rng(12345));
 	return srgbTex(cv);
 }
-function tutorial() {
-	return art(1536, 768, (c) => {
-		at(c, 768, 376, -.025, 1, (c) => {
-			swash(c, -737, -316, 1474, 630, "#113039");
-			bars(c, -656, -256, 4, 42, 24, 80, paper);
-			bars(c, 533, -256, 4, 42, 24, 80, paper);
-			type(c, "BOMB VOYAGE!", 0, -221, 960, 158, "#ff7843");
-			line(c, paper, 5, -654, -112, 654, -112);
-			for (const [x, n] of [
-				[-447, 1],
-				[0, 2],
-				[450, 3]
-			]) {
-				circle(c, x - 167, -42, 37, paper);
-				type(c, String(n), x - 167, -42, 31, 51, ink$1);
-			}
-			at(c, -474, 124, 0, 1.08, buggy);
-			at(c, -322, 117, 0, 1.06, payload);
-			at(c, -211, 80, 0, 1, arrows);
-			at(c, 237, 80, 0, 1, arrows);
-			at(c, -18, 57, -.32, 1, buggy);
-			at(c, 94, -14, 0, .78, payload);
-			c.fillStyle = aqua;
-			c.beginPath();
-			c.roundRect(-141, 142, 282, 95, 16);
-			c.fill();
-			type(c, "SPACE", 0, 188, 228, 67, ink$1);
-			star(c, 465, 52, 119, red$1);
-			star(c, 465, 52, 83, gold);
-			line(c, paper, 24, 465, 113, 465, 211);
-			for (const a of [-1, 1]) at(c, 465 + a * 99, 159, -a * .26, 1, (c) => {
-				line(c, paper, 28, -79, 0, 79, 0);
-				for (let x = -56; x <= 58; x += 39) poly(c, paper, [
-					x - 9,
-					-10,
-					x,
-					-46,
-					x + 9,
-					-10
-				]);
-			});
-			line(c, paper, 6, -653, 260, 652, 260);
-		});
-	}, 5200);
-}
 function cloth(kind) {
 	return art(1536, 640, (c) => {
 		swash(c, 10, 28, 1516, 574, ink$1);
@@ -55283,6 +55238,841 @@ var marks = {
 		type(c, "W A S T E L A N D", 765, 590, 1044, 128, ink$1);
 	}, 3400)
 };
+function imprint() {
+	return art(1024, 1024, (c) => {
+		c.translate(512, 512);
+		const bone = "#fff0bb", pigment = "#541c29";
+		function ring(r, w, col) {
+			c.strokeStyle = col;
+			c.lineWidth = w;
+			c.beginPath();
+			c.arc(0, 0, r, 0, tau);
+			c.stroke();
+		}
+		ring(476, 33, pigment);
+		ring(476, 19, bone);
+		ring(440, 8, bone);
+		const label = "BOMB VOYAGE!";
+		for (let i = 0; i < 12; i++) {
+			if (label[i] === " ") continue;
+			const a = (i - 11 / 2) * .212;
+			at(c, Math.sin(a) * 355, -Math.cos(a) * 355, a, 1, (c) => {
+				type(c, label[i], 0, 0, label[i] === "!" ? 27 : 62, 119, bone, pigment);
+			});
+		}
+		for (const s of [-1, 1]) {
+			star(c, 385 * s, -54, 36, bone, 5);
+			for (let j = 0; j < 3; j++) line(c, bone, 16, s * 239, 185 + j * 33, s * (340 - 22 * j), 185 + j * 33);
+		}
+		at(c, -182, 56, -.39, 1.35, buggy);
+		c.strokeStyle = bone;
+		c.lineWidth = 19;
+		c.setLineDash([19, 37]);
+		c.beginPath();
+		c.moveTo(-235, -100);
+		c.quadraticCurveTo(-20, -339, 199, -74);
+		c.stroke();
+		c.setLineDash([]);
+		at(c, -30, -155, .18, 1.85, payload);
+		poly(c, bone, [
+			143,
+			-55,
+			227,
+			-27,
+			220,
+			-120
+		]);
+		star(c, 233, 50, 91, pigment, 9);
+		star(c, 233, 50, 69, bone, 9);
+		line(c, pigment, 49, 116, 124, 340, 124);
+		line(c, bone, 28, 116, 124, 340, 124);
+		for (const x of [
+			136,
+			184,
+			282,
+			329
+		]) poly(c, bone, [
+			x - 9,
+			115,
+			x,
+			76,
+			x + 9,
+			115
+		]);
+		c.fillStyle = pigment;
+		c.beginPath();
+		c.roundRect(-213, 158, 426, 149, 32);
+		c.fill();
+		c.strokeStyle = bone;
+		c.lineWidth = 15;
+		c.stroke();
+		type(c, "SPACE", 0, 230, 340, 100, bone);
+		star(c, 0, 368, 38, bone, 5);
+		for (const s of [-1, 1]) line(c, bone, 14, 66 * s, 363, 157 * s, 345);
+	}, 9900);
+}
+// ../../car-proto-next/src/world/finale.ts
+function createFinale(GAME) {
+	const angel = {
+		on: false,
+		t: 0,
+		phase: "wait",
+		g: null,
+		eyes: [],
+		wings: [],
+		list: [],
+		saved: 0,
+		total: 0,
+		pos: new THREE.Vector3(),
+		shown: false
+	};
+	const ascEl = document.getElementById("asc"), resEl = document.getElementById("results");
+	function angelStart() {
+		if (angel.on) return;
+		angel.on = true;
+		angel.t = 0;
+		angel.phase = "wait";
+		if (GAME.NET.on && GAME.NET.game) angel.pos.set(GAME.ROOM_X1 + 14, 0, 0);
+		else {
+			const d = Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z) || 1, k = Math.min(1, 13 / d);
+			angel.pos.set(GAME.car.pos.x + (GAME.BOSS_POS.x - GAME.car.pos.x) * k, 0, GAME.car.pos.z + (GAME.BOSS_POS.z - GAME.car.pos.z) * k);
+		}
+		const S = 8, g = angel.g = new THREE.Group();
+		g.position.set(angel.pos.x, 80, angel.pos.z);
+		GAME.scene.add(g);
+		angelArt(GAME, angel, g, S, 34);
+		const ray = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 90, 16, 1, true), new THREE.MeshBasicMaterial({
+			color: 16771488,
+			transparent: true,
+			opacity: .06,
+			blending: THREE.AdditiveBlending,
+			depthWrite: false,
+			side: THREE.DoubleSide
+		}));
+		ray.position.y = 30;
+		g.add(ray);
+		for (const m of GAME.swarm) {
+			m.dead = true;
+			GAME.scene.remove(m.sprite, m.shadow);
+			if (Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 40) GAME.spawnParticles(GAME.tmp.set(m.pos.x, 1, m.pos.z), m.art.color, 6, 6);
+		}
+		GAME.waves.t = 1e9;
+		GS.chubSpawnT = 1e9;
+		GAME.SFX.play("choir", null);
+	}
+	function updateAngel(dt) {
+		if (!angel.on) return;
+		const t = angel.t += dt, g = angel.g;
+		const k = THREE.MathUtils.clamp((t - 1.5) / 4, 0, 1), e = 1 - Math.pow(1 - k, 3);
+		g.position.y = 80 + -65 * e + Math.sin(GS.elapsed * 1.3) * .5;
+		angel.halo.rotation.z += dt * .8;
+		for (const w of angel.wings) {
+			const f = Math.sin(GS.elapsed * 2.4);
+			w.s.material.rotation = w.sd * (.15 + f * .28);
+			w.s.scale.set(9, 11 * (1 + f * .08), 1);
+		}
+		for (const E of angel.eyes) {
+			E.t -= dt;
+			E.s.material = angel.eyeMats[E.t < .14 ? 1 : 0];
+			if (E.t < 0) E.t = GAME.rand(1.5, 5);
+		}
+		if (angel.phase === "wait" && t > 5.2) {
+			angel.phase = "gather";
+			GAME.cart.riders.length = 0;
+			GAME.cartNEl.textContent = 0;
+			const all = GAME.chubs.filter((c) => !c.dead && !c.captor && c.state !== "sacrifice");
+			if (GAME.NET.on && GAME.NET.game) for (const R of GAME.NET.remotes.values()) {
+				for (const sp of (R.riders || []).filter((q) => q.visible)) all.push({
+					sprite: sp,
+					shadow: new THREE.Object3D(),
+					pos: sp.position.clone(),
+					from: new THREE.Vector3(),
+					t: 0,
+					T: 1,
+					state: "ascend",
+					ghost: true
+				});
+				R.riders = [];
+			}
+			all.sort((a, b) => Math.hypot(a.pos.x - angel.pos.x, a.pos.z - angel.pos.z) - Math.hypot(b.pos.x - angel.pos.x, b.pos.z - angel.pos.z));
+			all.forEach((c, i) => {
+				c.state = "ascend";
+				c.shadow.visible = false;
+				if (c.ghost) {
+					c.from.copy(c.pos);
+					c.t = -i * .09;
+					c.T = 1.5;
+					return;
+				}
+				c.sprite.visible = true;
+				c.from.copy(c.pos);
+				c.t = -i * .09;
+				c.T = 1.5;
+			});
+			angel.list = all;
+			angel.total = all.length;
+			angel.saved = 0;
+			ascEl.style.display = "block";
+			ascEl.textContent = "0";
+			GAME.flashAlert(all.length ? "COME HOME, LITTLE ONES" : "NO ONE LEFT TO SAVE");
+		}
+		if (angel.phase === "gather") {
+			for (let i = angel.list.length - 1; i >= 0; i--) {
+				const c = angel.list[i];
+				c.t += dt;
+				if (c.t < 0) continue;
+				const u = Math.min(1, c.t / c.T), s = u * u * (3 - 2 * u);
+				c.pos.set(c.from.x + (angel.pos.x - c.from.x) * s, c.from.y + (g.position.y - c.from.y) * s + Math.sin(Math.PI * u) * 6, c.from.z + (angel.pos.z - c.from.z) * s);
+				c.sprite.position.copy(c.pos);
+				c.sprite.material = GAME.chubMats[0][Math.floor(GS.elapsed * 8 + i) % GAME.CHUB_FR];
+				const sc = GAME.CHUB_SIZE * (1 + .6 * Math.sin(Math.PI * u)) * (u > .85 ? (1 - u) / .15 : 1);
+				c.sprite.scale.set(sc, sc, 1);
+				if (u >= 1) {
+					c.dead = true;
+					GAME.scene.remove(c.sprite);
+					if (c.shadow) GAME.scene.remove(c.shadow);
+					angel.list.splice(i, 1);
+					angel.saved++;
+					ascEl.textContent = angel.saved;
+					GAME.SFX.play("chub", null, {
+						rate: .9 + Math.min(1.1, angel.saved * .02),
+						vol: .6
+					});
+					GAME.flash(GAME.tmp.copy(c.pos), 10146047, 2.5, .2, 2, false);
+				}
+			}
+			if (!angel.list.length) {
+				angel.phase = "done";
+				angel.doneT = t;
+			}
+		}
+		if (angel.phase === "done" && !angel.shown && t > angel.doneT + 1.4) {
+			angel.shown = true;
+			ascEl.style.display = "none";
+			const fed = GAME.altars.reduce((a, A) => a + A.n, 0), mm = Math.floor(GS.elapsed / 60), ss = String(Math.floor(GS.elapsed % 60)).padStart(2, "0");
+			const captive = GAME.chubs.filter((c) => !c.dead && c.captor).length;
+			const verdict = angel.saved === 0 ? "The angel came for nothing." : angel.saved >= GS.chubEaten + fed + captive ? "More saved than lost. The angel beams." : angel.saved >= fed ? "A fair trade, by wasteland standards." : "The altars ate better than the angel.";
+			resEl.innerHTML = `<h2>THE CHUBZIKS ASCEND</h2><div class="big">${angel.saved}</div><div class="sub">saved</div>
+        <table><tr><td>Fed to the altars</td><td>${fed}</td></tr><tr><td>Eaten by monsters</td><td>${GS.chubEaten}</td></tr>
+        <tr><td>Still captive</td><td>${captive}</td></tr>
+        <tr><td>Monsters destroyed</td><td>${GS.enemyKills}</td></tr><tr><td>Crates smashed</td><td>${GS.kills}</td></tr><tr><td>Pillars and rocks flattened</td><td>${GS.pillarsSmashed}</td></tr>
+        <tr><td>Time</td><td>${mm}:${ss}</td></tr></table><p>${verdict}</p><button id="again">PLAY AGAIN</button>`;
+			resEl.style.display = "block";
+			document.getElementById("again").addEventListener("click", GAME.hardReload);
+		}
+	}
+	let resInit = false;
+	function seedResidents() {
+		if (!GAME.rocks.length || GAME.NET.client) return;
+		for (const R of GAME.rocks.slice().sort(() => Math.random() - .5).slice(0, GS.altarsDone ? 7 : 5)) [
+			[
+				"gremlin",
+				"gremlin",
+				"stilt",
+				"spitter"
+			],
+			[
+				"maw",
+				"maw",
+				"jelly",
+				"oculon"
+			],
+			[
+				"gremlin",
+				"spike",
+				"lamprey",
+				"spitter"
+			]
+		][Math.floor(Math.random() * 3)].forEach((k, i) => {
+			const a = i * 1.6 + Math.random(), m = GAME.spawnCritter(k, R.mesh.position.x + Math.cos(a) * (R.r + 6), R.mesh.position.z + Math.sin(a) * (R.r + 6));
+			m.home = R;
+			if (!m.K.fly) GAME.digOut(m);
+		});
+	}
+	function updateChubs(dt) {
+		if (!resInit && !GAME.NET.client && GS.worldUp) {
+			resInit = true;
+			if (!GS.stage) seedResidents();
+		}
+		if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 1 && GS.worldUp) {
+			GS.chubInit = true;
+			for (const R of GAME.rocks) for (let i = 0; i < 6; i++) GAME.spawnChub(R, i < 4);
+		}
+		GS.chubSpawnT -= dt;
+		if (GS.chubSpawnT <= 0 && !GAME.NET.client) {
+			GS.chubSpawnT = 3;
+			GS.chubTick++;
+			if (GS.worldUp && GAME.rocks.length < 8 && GS.chubTick % 4 === 0) {
+				const far = (o) => {
+					if (Math.hypot(o.mesh.position.x - GAME.car.pos.x, o.mesh.position.z - GAME.car.pos.z) < 35) return false;
+					for (const R of GAME.NET.remotes.values()) if (Math.hypot(o.mesh.position.x - R.pos.x, o.mesh.position.z - R.pos.z) < 35) return false;
+					return true;
+				};
+				const gone = GAME.obstacles.filter((o) => o.rock && !o.dormant && !o.mesh.visible && far(o));
+				if (gone.length) {
+					const o = gone[Math.floor(Math.random() * gone.length)];
+					GAME.rockGrow(o);
+					GAME.netEv({
+						t: "rock",
+						i: GAME.obstacles.indexOf(o)
+					});
+					for (let i = 0; i < 4; i++) GAME.spawnChub(o, true);
+				}
+			}
+			let loose = 0;
+			for (const c of GAME.chubs) if (c.state !== "cart") loose++;
+			if (GAME.PH.i >= 1 && GAME.rocks.length && loose < GAME.rocks.length * 8) {
+				const urgent = GAME.altars.filter((A) => !A.done && A.n + A.pending === GAME.ALTAR_NEED - 1);
+				let nest = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
+				if (urgent.length) {
+					const A = urgent[GS.chubTick % urgent.length];
+					const near = GAME.nearestRock(A.x, A.z);
+					if (near && !GAME.chubs.some((c) => !c.dead && !c.captor && c.state !== "cart" && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
+				}
+				GAME.spawnChub(nest, true);
+			}
+			let res = 0;
+			for (const m of GAME.swarm) if (!m.dead && m.home) res++;
+			if (GS.chubTick % 2 === 0 && !angel.on && res < 40 && GAME.rocks.length) {
+				const R = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
+				if (Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z) > 45) {
+					const a = Math.random() * 6.283;
+					GAME.spawnCritter(Math.random() < .3 ? "spitter" : "gremlin", R.mesh.position.x + Math.cos(a) * (R.r + 7), R.mesh.position.z + Math.sin(a) * (R.r + 7)).home = R;
+				}
+			}
+		}
+		const okMe = GAME.carOK();
+		for (let i = GAME.chubs.length - 1; i >= 0; i--) {
+			const c = GAME.chubs[i];
+			if (c.dead) {
+				GAME.chubs.splice(i, 1);
+				continue;
+			}
+			if (c.captor) {
+				const m = GAME.swById.get(c.captor);
+				c.shadow.visible = false;
+				c.sprite.visible = !!m && !m.dead && !angel.on;
+				if (!c.sprite.visible) continue;
+				if (c.net) c.pos.lerp(c.tp, 1 - Math.exp(-14 * dt));
+				else {
+					const offset = (c.slot - (m.rig.cargo - 1) / 2) * GAME.CHUB_SIZE * .72;
+					const y = 14.1 + .28 * Math.sin(c.phase * 2);
+					c.pos.lerp(GAME.tmp.set(m.pos.x + offset, y, m.pos.z - offset), 1 - Math.exp(-8 * dt));
+				}
+				c.phase += dt * 4;
+				c.sprite.material = GAME.chubMats[1][Math.floor(c.phase) % GAME.CHUB_FR];
+				c.sprite.position.copy(c.pos);
+				c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
+				continue;
+			}
+			if (c.net && !angel.on) {
+				const k = 1 - Math.exp(-9 * dt), ox = c.pos.x, oz = c.pos.z;
+				if (c.pos.distanceTo(c.tp) > 12) c.pos.copy(c.tp);
+				else c.pos.lerp(c.tp, k);
+				const mx = c.pos.x - ox, mz = c.pos.z - oz, sp = Math.hypot(mx, mz) / Math.max(dt, .001);
+				if (Math.abs(mx - mz) > .3 * dt) c.face = mx - mz > 0 ? -1 : 1;
+				c.phase += dt * (sp > .5 ? 3 + Math.min(9, sp) * .9 : 2.2);
+				c.sprite.material = GAME.chubMats[c.fl & 1 ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
+				c.sprite.position.set(c.pos.x, c.pos.y + (sp > .5 ? Math.abs(Math.sin(c.phase * Math.PI * .5)) * .22 : 0), c.pos.z);
+				c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
+				c.shadow.position.set(c.pos.x, (c.fl & 2 ? c.tp.y : 0) + .04, c.pos.z);
+				continue;
+			}
+			if (GAME.NET.client && !c.net && !angel.on && c.state !== "cart" && c.state !== "ascend" && c.state !== "sacrifice" && !(c.state === "arc" && c.next === "sacrifice")) {
+				const q = c.state === "arc" ? c.to : c.pos;
+				GAME.netEv({
+					t: "drop",
+					fx: GAME.r1(c.pos.x),
+					fz: GAME.r1(c.pos.z),
+					x: GAME.r1(q.x),
+					z: GAME.r1(q.z)
+				}, GAME.NET.hostPeer);
+				c.dead = true;
+				GAME.scene.remove(c.sprite, c.shadow);
+				GAME.chubs.splice(i, 1);
+				continue;
+			}
+			if (c.state === "ascend") continue;
+			if (c.state === "cart") {
+				c.phase += dt * 3;
+				c.sprite.material = GAME.chubMats[Math.abs(GAME.cart.phi) > .25 ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
+				c.sprite.position.copy(c.pos);
+				c.sprite.scale.set(GAME.CHUB_SIZE * .85, GAME.CHUB_SIZE * .85, 1);
+				continue;
+			}
+			let dcx = GAME.car.pos.x - c.pos.x, dcz = GAME.car.pos.z - c.pos.z, dCar = Math.hypot(dcx, dcz), ok = okMe, other = null;
+			for (const R of GAME.NET.remotes.values()) {
+				if (!R.up || R.pos.y > 1) continue;
+				const rx = R.pos.x - c.pos.x, rz = R.pos.z - c.pos.z, rd = Math.hypot(rx, rz);
+				if (rd < dCar || !ok) {
+					dcx = rx;
+					dcz = rz;
+					dCar = rd;
+					ok = true;
+					other = R;
+				}
+			}
+			let catchR = GAME.car.radius + .75;
+			if (c.state !== "perch") {
+				if (okMe && GAME.cart.shown && GAME.car.depth < .3) {
+					const kx = GAME.cart.pos.x - c.pos.x, kz = GAME.cart.pos.z - c.pos.z, kd = Math.hypot(kx, kz) - .9;
+					if (kd < dCar - GAME.car.radius * .5 || !ok) {
+						dcx = kx;
+						dcz = kz;
+						dCar = kd + GAME.car.radius;
+						ok = true;
+						other = null;
+					}
+				}
+				for (const R of GAME.NET.remotes.values()) if (R.up && R.cart && R.cart.visible) {
+					const kx = R.cpos.x - c.pos.x, kz = R.cpos.z - c.pos.z, kd = Math.hypot(kx, kz) - .9;
+					if (kd < dCar - GAME.car.radius * .5 || !ok) {
+						dcx = kx;
+						dcz = kz;
+						dCar = kd + GAME.car.radius;
+						ok = true;
+						other = R;
+					}
+				}
+			}
+			if ((c.think -= dt) <= 0) {
+				c.think = .3;
+				c.threat = GAME.monsterDist(c.pos.x, c.pos.z);
+			}
+			let speed = 0, gx = 0, gz = 0, scared = false;
+			if (c.state === "arc") {
+				c.t += dt;
+				const k = Math.min(1, c.t / c.T);
+				c.pos.lerpVectors(c.from, c.to, k);
+				c.pos.y += Math.sin(Math.PI * k) * c.arcH;
+				scared = c.next !== "perch" && c.next !== "roam";
+				if (k >= 1) {
+					c.pos.copy(c.to);
+					c.state = c.next;
+					c.calm = 0;
+					c.goal.copy(c.pos);
+					if (c.state === "sacrifice") {
+						GAME.altarFeed(c);
+						continue;
+					}
+					if (c.state === "perch" && !c.rock.mesh.visible) {
+						c.pos.y = 0;
+						c.state = "dazed";
+						c.dazeT = .8;
+					}
+				}
+			} else if (c.state === "perch") {
+				if (GS.ride === "spider" && !other && GAME.car.alive && dCar < GAME.car.radius + .7 && Math.abs(GAME.car.y - c.pos.y) < 1.3) {
+					c.pos.y = 0;
+					GAME.cartAdd(c);
+					continue;
+				}
+				{
+					let got = null;
+					for (const R of GAME.NET.remotes.values()) if (R.up && R.ride === "spider" && Math.hypot(R.pos.x - c.pos.x, R.pos.z - c.pos.z) < GAME.car.radius + .7 && Math.abs(R.pos.y - c.pos.y) < 1.3) got = R;
+					if (got) {
+						GAME.netEv({ t: "chub" }, got.peer);
+						c.dead = true;
+						GAME.scene.remove(c.sprite, c.shadow);
+						continue;
+					}
+				}
+				c.calm = c.threat > 12 ? c.calm + dt : 0;
+				scared = c.threat < 9;
+				const comeDown = ok && dCar < 11 && c.threat > 8;
+				if (c.calm > 2.5 || comeDown) {
+					const R = c.rock, a = comeDown ? Math.atan2(dcz, dcx) : Math.random() * 6.283;
+					GAME.tmp.set(R.mesh.position.x + Math.cos(a) * (R.r + 1.6), 0, R.mesh.position.z + Math.sin(a) * (R.r + 1.6));
+					GAME.chubArc(c, GAME.tmp, .45, comeDown ? "tocar" : "roam", 1.2);
+				}
+			} else if (c.state === "dazed") {
+				scared = true;
+				if ((c.dazeT -= dt) <= 0) {
+					c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
+					c.state = ok && dCar < 14 ? "tocar" : c.rock ? "flee" : "roam";
+				}
+			} else if (c.state === "roam") {
+				if (ok && dCar < 13) c.state = "tocar";
+				else if (c.threat < 8 && GAME.rocks.length) {
+					c.state = "flee";
+					c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
+				} else {
+					if ((c.t -= dt) <= 0 || Math.hypot(c.goal.x - c.pos.x, c.goal.z - c.pos.z) < .5) {
+						c.t = 2 + Math.random() * 3;
+						const R = c.home, a = Math.random() * 6.283, d = R.r + 2 + Math.random() * 7;
+						c.goal.set(R.mesh.position.x + Math.cos(a) * d, 0, R.mesh.position.z + Math.sin(a) * d);
+					}
+					gx = c.goal.x - c.pos.x;
+					gz = c.goal.z - c.pos.z;
+					speed = 2.6;
+				}
+			} else if (c.state === "flee") {
+				scared = true;
+				if (!c.rock || !c.rock.mesh.visible) c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
+				const R = c.rock;
+				if (!R) c.state = "roam";
+				else if ((gx = R.mesh.position.x - c.pos.x, gz = R.mesh.position.z - c.pos.z, speed = 8, Math.hypot(gx, gz)) < R.r * 1.25 + .6) {
+					GAME.chubArc(c, GAME.perchSlot(R), .42, "perch", 1.6);
+					speed = 0;
+				} else if (ok && dCar < 7 && c.threat > 4) c.state = "tocar";
+			} else if (c.state === "tocar") {
+				if (!ok || dCar > 17) c.state = "roam";
+				else {
+					gx = dcx;
+					gz = dcz;
+					speed = 8.5;
+					scared = c.threat < 9;
+				}
+			}
+			if (speed) {
+				const g = Math.hypot(gx, gz) || 1;
+				c.vel.set(gx / g * speed, 0, gz / g * speed);
+				c.pos.addScaledVector(c.vel, dt);
+				for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(c.pos, .4, o);
+				const sx = c.vel.x - c.vel.z;
+				if (Math.abs(sx) > .3) c.face = sx > 0 ? -1 : 1;
+				c.phase += dt * (3 + speed * .9);
+			} else c.phase += dt * 2.2;
+			if (GAME.chubVulnerable(c) && ok && dCar < catchR + 2.4 && dCar > .01) {
+				const pull = Math.min(dCar, (3 + 6 * (1 - (dCar - catchR) / 2.4)) * dt);
+				c.pos.x += dcx / Math.hypot(dcx, dcz) * pull;
+				c.pos.z += dcz / Math.hypot(dcx, dcz) * pull;
+				dCar -= pull;
+			}
+			if (GAME.chubVulnerable(c) && ok && dCar < catchR) {
+				if (!other) GAME.cartAdd(c);
+				else {
+					GAME.netEv({ t: "chub" }, other.peer);
+					c.dead = true;
+					GAME.scene.remove(c.sprite, c.shadow);
+					GAME.flash(GAME.tmp.copy(c.pos).setY(.8), 10146047, 2, .2, 2, false);
+					GAME.SFX.play("chub", c.pos, {
+						rate: 1.2,
+						vol: .6
+					});
+				}
+				continue;
+			}
+			if (angel.on && c.state === "ascend") continue;
+			c.sprite.material = GAME.chubMats[scared ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
+			const hop = speed ? Math.abs(Math.sin(c.phase * Math.PI * .5)) * .22 : 0;
+			c.sprite.position.set(c.pos.x, c.pos.y + hop, c.pos.z);
+			c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
+			c.shadow.position.set(c.pos.x, (c.state === "perch" ? c.rock.h : 0) + .04, c.pos.z);
+		}
+		GAME.updateCart(dt);
+	}
+	function resetChubs() {
+		GAME.cartFling(GAME.cart.riders.length, 0);
+		GAME.cartReset();
+		seedResidents();
+	}
+	GS.chubInit = false;
+	GS.autoTarget = null;
+	const autoV = new THREE.Vector3();
+	function onScreen(x, z) {
+		autoV.set(x, 1, z).project(GAME.camera);
+		return Math.abs(autoV.x) < 1.05 && Math.abs(autoV.y) < 1.05;
+	}
+	function pickAutoTarget() {
+		const ok = (e) => e && !e.dead && !e.rig && !e.carried && e.awake && Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) < 30 && onScreen(e.pos.x, e.pos.z);
+		if (GS.autoTarget && GS.autoTarget !== GAME.boss && ok(GS.autoTarget)) return GS.autoTarget;
+		let best = null, bd = 26;
+		for (const e of GAME.enemies) if (ok(e)) {
+			const d = Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z);
+			if (d < bd) {
+				bd = d;
+				best = e;
+			}
+		}
+		for (const e of GAME.swarm) if (ok(e)) {
+			const d = Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) - (e.K.ranged ? 4 : 0);
+			if (d < bd) {
+				bd = d;
+				best = e;
+			}
+		}
+		if (!best && GAME.boss.state === "fight" && Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z) < 32) best = GAME.boss;
+		return best;
+	}
+	function autoTargetPos(t) {
+		return t === GAME.boss ? GAME.BOSS_POS : t.pos;
+	}
+	return {
+		angel,
+		angelStart,
+		updateAngel,
+		updateChubs,
+		resetChubs,
+		pickAutoTarget,
+		autoTargetPos
+	};
+}
+function angelArt(GAME, angel, g, S, eyeCount) {
+	const cube = new THREE.Mesh(new THREE.BoxGeometry(S, S, S), new THREE.MeshStandardMaterial({
+		color: 4164863,
+		emissive: 666234,
+		roughness: .35,
+		metalness: .2,
+		flatShading: true
+	}));
+	cube.rotation.y = Math.PI / 4;
+	cube.castShadow = true;
+	g.add(cube);
+	const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, .34, 6, 28), GAME.glow(new THREE.MeshBasicMaterial({ color: 16769146 }), 3.2));
+	halo.rotation.x = Math.PI / 2;
+	halo.position.y = S / 2 + 2.4;
+	g.add(halo);
+	angel.halo = halo;
+	const fc = GAME.mkCanvas(512), c = fc.getContext("2d");
+	c.lineCap = "round";
+	c.strokeStyle = "#0c1c4a";
+	c.lineWidth = 16;
+	for (const sd of [-1, 1]) {
+		c.beginPath();
+		c.moveTo(256 + sd * 150, 210);
+		c.quadraticCurveTo(256 + sd * 100, 150, 256 + sd * 50, 210);
+		c.stroke();
+		c.fillStyle = "rgba(255,130,180,.75)";
+		c.beginPath();
+		c.ellipse(256 + sd * 170, 290, 44, 26, 0, 0, 6.283);
+		c.fill();
+	}
+	c.beginPath();
+	c.moveTo(150, 300);
+	c.quadraticCurveTo(256, 430, 362, 300);
+	c.stroke();
+	const face = new THREE.Mesh(new THREE.PlaneGeometry(S * .9, S * .9), new THREE.MeshBasicMaterial({
+		map: GAME.srgbTex(fc),
+		transparent: true,
+		depthWrite: false
+	}));
+	face.material.color.setScalar(.5);
+	face.position.set(0, 0, S / 2 + .03);
+	cube.add(face);
+	const mkEye = (open) => {
+		const e = GAME.mkCanvas(96), x = e.getContext("2d");
+		x.lineWidth = 7;
+		x.strokeStyle = "#0c1c4a";
+		if (open) {
+			x.beginPath();
+			x.arc(48, 48, 38, 0, 6.283);
+			x.fillStyle = "#fffaf0";
+			x.fill();
+			x.stroke();
+			x.fillStyle = "#ffb040";
+			x.beginPath();
+			x.arc(48, 50, 22, 0, 6.283);
+			x.fill();
+			x.fillStyle = "#0c1c4a";
+			x.beginPath();
+			x.arc(48, 50, 11, 0, 6.283);
+			x.fill();
+			x.fillStyle = "#fff";
+			x.beginPath();
+			x.arc(40, 40, 6, 0, 6.283);
+			x.fill();
+		} else {
+			x.lineCap = "round";
+			x.beginPath();
+			x.moveTo(12, 44);
+			x.quadraticCurveTo(48, 78, 84, 44);
+			x.stroke();
+		}
+		const m = new THREE.SpriteMaterial({
+			map: GAME.srgbTex(e),
+			transparent: true,
+			alphaTest: .3
+		});
+		m.color.setScalar(.6);
+		return m;
+	};
+	const eyeOpen = mkEye(true), eyeShut = mkEye(false);
+	for (let i = 0; i < eyeCount; i++) {
+		const f = i % 5, u = GAME.rand(-.42, .42) * S, v = GAME.rand(-.42, .42) * S, h = S / 2 + .15;
+		const p = f === 0 ? [
+			u,
+			h,
+			v
+		] : f === 1 ? [
+			h,
+			u,
+			v
+		] : f === 2 ? [
+			u,
+			v,
+			h
+		] : f === 3 ? [
+			-h,
+			u,
+			v
+		] : [
+			u,
+			v,
+			-h
+		];
+		if (f === 2 && Math.abs(u) < S * .36 && v > -S * .25 && v < S * .18) {
+			i--;
+			continue;
+		}
+		const s = new THREE.Sprite(eyeOpen), sc = GAME.rand(.7, 1.5);
+		s.position.set(p[0], p[1], p[2]);
+		s.scale.set(sc, sc, 1);
+		cube.add(s);
+		angel.eyes.push({
+			s,
+			t: GAME.rand(.5, 4),
+			sc
+		});
+	}
+	angel.eyeMats = [eyeOpen, eyeShut];
+	const wc = GAME.mkCanvas(256, 320), w = wc.getContext("2d");
+	w.lineJoin = "round";
+	w.strokeStyle = "#3a6ad0";
+	w.lineWidth = 7;
+	w.fillStyle = "#fbfdff";
+	for (let i = 6; i >= 0; i--) {
+		const a = -1.15 + i * .36, L = 230 - i * 14;
+		w.save();
+		w.translate(18, 120);
+		w.rotate(a);
+		w.beginPath();
+		w.moveTo(0, -16);
+		w.quadraticCurveTo(L * .6, -44, L, 0);
+		w.quadraticCurveTo(L * .6, 34, 0, 18);
+		w.closePath();
+		w.fill();
+		w.stroke();
+		w.restore();
+	}
+	const wm = new THREE.SpriteMaterial({
+		map: GAME.srgbTex(wc),
+		transparent: true,
+		alphaTest: .2
+	});
+	wm.color.setScalar(.62);
+	const wmL = wm.clone();
+	wmL.map = wm.map.clone();
+	wmL.map.repeat.x = -1;
+	wmL.map.offset.x = 1;
+	wmL.map.needsUpdate = true;
+	for (const sd of [-1, 1]) {
+		const s = new THREE.Sprite(sd > 0 ? wm : wmL);
+		s.center.set(sd > 0 ? 0 : 1, .4);
+		s.position.set(sd * .707 * S * .72, .5, -sd * .707 * S * .72);
+		s.scale.set(9, 11, 1);
+		g.add(s);
+		angel.wings.push({
+			s,
+			sd
+		});
+	}
+	return {
+		cube,
+		face,
+		halo
+	};
+}
+// little-angel.js
+function expression(G, pose) {
+	const cv = G.mkCanvas(256), c = cv.getContext("2d");
+	c.fillStyle = c.strokeStyle = "#111933";
+	c.lineWidth = 11;
+	c.lineCap = "round";
+	for (const s of [-1, 1]) {
+		const x = 128 + s * 61;
+		c.beginPath();
+		if (pose === 2) {
+			c.moveTo(x + s * 15, 74);
+			c.lineTo(x - s * 10, 88);
+			c.lineTo(x + s * 15, 102);
+		} else c.ellipse(x, 88, 11, pose === 1 ? 22 : 14, 0, 0, Math.PI * 2);
+		if (pose === 2) c.stroke();
+		else c.fill();
+	}
+	c.beginPath();
+	if (pose === 1) {
+		c.ellipse(128, 168, 60, 54, 0, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = "#ff7776";
+		c.beginPath();
+		c.ellipse(128, 198, 33, 14, 0, 0, Math.PI * 2);
+		c.fill();
+	} else if (pose === 2) {
+		c.moveTo(98, 163);
+		c.quadraticCurveTo(113, 181, 128, 163);
+		c.quadraticCurveTo(143, 181, 158, 163);
+		c.stroke();
+	} else {
+		c.moveTo(97, 152);
+		c.quadraticCurveTo(128, 182, 159, 152);
+		c.stroke();
+	}
+	return G.srgbTex(cv);
+}
+function littleAngel(G, A) {
+	for (const obj of A.g.children) obj.visible = false;
+	const pad = group(A.g, 0, 0, 0);
+	cyl(pad, 2564921, 3.35, .47, 0, .24, 0, 12, 3.65);
+	cyl(pad, 16413024, 3.25, .12, 0, .51, 0, 12);
+	cyl(pad, 3745600, 3.15, .17, 0, .65, 0, 12);
+	const g = group(A.g, 0, 4.7, 0), angel = {
+		eyes: [],
+		wings: []
+	};
+	const { cube, face, halo } = angelArt(G, angel, g, 8, 0);
+	cube.name = "Little Angel";
+	cube.material.color.setHex(16732507);
+	cube.material.emissive.setHex(5900309);
+	const mouths = [
+		0,
+		1,
+		2
+	].map((p) => expression(G, p)).concat(face.material.map);
+	halo.position.y = 10.4;
+	halo.scale.setScalar(.68);
+	halo.material.color.setRGB(1, .67, .16);
+	for (const { s, sd } of angel.wings) {
+		s.position.set(sd * 3.1, -.4, -sd * 3.1);
+		s.scale.set(4.2, 5.2, 1);
+	}
+	const eyes = [
+		[-2.55, -1.7],
+		[0, -1.7],
+		[2.55, -1.7],
+		[-1.4, 1.8],
+		[1.4, 1.8]
+	].map(([x, z]) => {
+		const s = new THREE.Sprite(angel.eyeMats[1]);
+		s.position.set(x, 4.88, z);
+		s.scale.set(2.35, 2.35, 1);
+		cube.add(s);
+		return s;
+	});
+	g.scale.setScalar(.5);
+	let fed = null, chew = 0;
+	return (dt) => {
+		A.bar.visible = false;
+		const t = GS.elapsed;
+		if (fed !== null && A.n > fed) chew = A.done ? .48 : .17;
+		fed = A.n;
+		const close = Math.hypot(G.car.pos.x - A.x, G.car.pos.z - A.z) < 17;
+		const pose = chew > 0 ? 2 : A.done ? 3 : A.pending || close && G.cart.riders.length ? 1 : 0;
+		cube.userData.pose = pose;
+		face.material.map = mouths[pose];
+		const bite = Math.sin(chew * 19) * .09;
+		g.scale.set(.5 + bite * .5, .5 - bite, .5 + bite * .5);
+		cube.rotation.y = Math.PI / 4 - .22 + .085 * Math.sin(t * 1.65);
+		g.position.y = 4.85 + .16 * Math.sin(t * 2.4) + bite * 2;
+		for (const { s, sd } of angel.wings) s.material.rotation = sd * (.14 + .24 * Math.sin(t * 5));
+		eyes.forEach((s, i) => {
+			s.material = angel.eyeMats[i < A.n ? 0 : 1];
+			const k = 2.35 + (i === fed - 1 ? chew * 1.7 : 0);
+			s.scale.set(k, k, 1);
+		});
+		chew = Math.max(0, chew - dt);
+	};
+}
 // models.js
 function bake(root) {
 	const pos = [], norm = [], rgb = [], v = new THREE.Vector3(), n = new THREE.Matrix3();
@@ -55834,6 +56624,7 @@ function installShrines(G) {
 		alphaTest: .1
 	});
 	const idols = G.altars.map((A) => {
+		if (GS.rehearsal && A === G.altars[2] && new URLSearchParams(location.search).get("idol") !== "hotrod") return littleAngel(G, A);
 		for (const obj of A.g.children) obj.visible = obj === A.beam;
 		const p = group(A.g, 0, 0, 0);
 		p.rotation.y = Math.PI / 4;
@@ -55963,35 +56754,98 @@ function banner(scene, x, z, y, w, h, kind) {
 	};
 }
 function press(G, pos) {
-	const stamp = group(G.scene, pos.x, 0, pos.z);
-	stamp.rotation.y = yaw;
-	const glove = G.makeHand2D(1.38);
-	stamp.add(glove);
-	glove.position.y = 4.47;
-	box(stamp, dark, 19, .49, 14.4, 0, .26, 0);
-	box(stamp, 1205100, 18.95, .76, 14.3, 0, .87, 0);
-	box(stamp, 16738351, 19, .22, 14.4, 0, .74, 0);
-	cyl(stamp, dark, 1.3, 1.35, 0, 1.84, 0, 16, 3.2);
-	cyl(stamp, 15090209, .65, 2.4, 0, 3.28, 0, 16, 1.24);
-	cyl(stamp, dark, 1.6, .64, 0, 4.62, 0, 16, 1.24);
-	for (const s of [-1, 1]) for (const a of [-1, 1]) cyl(stamp, 16765584, .31, .2, s * 8.6, 1.28, a * 6.37);
-	const mark = paint$1(G.scene, pos, tutorial(), 20, 17.32);
-	mark.visible = stamp.visible = false;
+	const die = group(G.scene, pos.x, 0, pos.z);
+	const plate = group(die, 0, 0, 0), radius = 8.65;
+	const glove = G.makeHand2D(1.19);
+	const handle = group(plate, 0, 1.68, 0);
+	handle.add(glove);
+	const step = (r, y, h, col, bottom = r) => cyl(plate, col, r, h, 0, y + h / 2, 0, 40, bottom);
+	step(radius, 0, .47, dark);
+	step(8.76, .47, .23, 12532007);
+	step(8.85, .7, .78, 12081955);
+	step(8.48, 1.48, .29, 16759634, 8.85);
+	step(8.47, 1.77, .08, 16764006);
+	for (const r of [8.1, 7.65]) {
+		const edge = mesh(plate, new THREE.TorusGeometry(r, .08, 5, 40), 9519130, 0, 1.87, 0);
+		edge.rotation.x = Math.PI / 2;
+	}
+	mesh(handle, new THREE.LatheGeometry([
+		[0, 0],
+		[4, 0],
+		[4, .45],
+		[3.77, .75],
+		[2.5, 1.17],
+		[1.37, 2],
+		[1, 3.8],
+		[1.08, 4.48],
+		[1.9, 5.25],
+		[2.37, 6.1],
+		[2.48, 6.85],
+		[2.24, 7.65],
+		[1.6, 8.24],
+		[.8, 8.55],
+		[0, 8.61]
+	].map(([r, y]) => new THREE.Vector2(r, y)), 28), new THREE.MeshStandardMaterial({
+		color: 14888221,
+		roughness: .31,
+		metalness: .1
+	}));
+	for (const [r, y, h, color] of [
+		[
+			4.13,
+			.37,
+			.31,
+			dark
+		],
+		[
+			3.96,
+			.68,
+			.22,
+			16756537
+		],
+		[
+			1.36,
+			4.45,
+			.41,
+			6496552
+		],
+		[
+			1.42,
+			4.57,
+			.16,
+			16760126
+		]
+	]) cyl(handle, color, r, h, 0, y, 0, 28);
+	glove.position.set(-.37, 5.65, 0);
+	die.rotation.y = yaw + .25;
+	const mark = paint$1(G.scene, pos, imprint(), 2 * radius, 2 * radius);
+	mark.rotation.y = die.rotation.y;
+	mark.name = "Seal print";
+	plate.name = "Rubber stamp";
+	mark.material.color.setScalar(.83);
+	mark.visible = plate.visible = false;
+	const hit = 5.87;
 	return (t) => {
-		stamp.visible = t > 4.9 && t < 6.88;
-		if (stamp.visible) {
-			stamp.position.y = 33 * (1 - clamp((t - 4.9) / .97) ** 2) + 33 * clamp((t - 6.02) / .86) ** 2;
-			G.handPose(glove, 0, Math.sin(t * 12), .04 * Math.sin(t * 6));
+		const f = t - hit;
+		plate.visible = f > -1.46 && f < 1.17;
+		if (plate.visible) {
+			const enter = clamp((f + 1.46) / .62), down = clamp((f + .43) / .43), up = clamp((f - .17) / .94);
+			const squash = f < 0 ? 0 : Math.sin(Math.PI * clamp(f / .2));
+			plate.position.y = 9.8 + 24 * (1 - enter) ** 2 - 9.8 * down ** 3 + 35 * up * up;
+			plate.rotation.x = -.48 * (1 - down) + .24 * up;
+			plate.rotation.z = .16 * (1 - down);
+			handle.scale.y = 1 - .19 * squash;
+			G.handPose(glove, .5, 0, -.14 + .09 * down, "half");
 		}
-		if (!mark.visible && t >= 5.87) {
+		if (!mark.visible && f >= 0) {
 			mark.visible = true;
-			GS.shake = .8;
+			GS.shake = .78;
 			G.SFX.play("tent_slam", pos);
-			for (const s of [-1, 1]) for (const k of [-1, 1]) {
-				const v = pos.clone();
-				v.x += q * (8 * s + 6 * k);
-				v.z += q * (6 * k - 8 * s);
-				G.burst(v, 14981209, 12, 2.5, 6, .45);
+			for (let i = 0; i < 10; i++) {
+				const a = i * Math.PI / 5, v = pos.clone();
+				v.x += radius * Math.cos(a);
+				v.z += radius * Math.sin(a);
+				G.burst(v, 14658153, 4, 1.65, 5, .34);
 			}
 		}
 	};
@@ -56058,7 +56912,7 @@ function startStage(G) {
 	if (!GS.rehearsal) {
 		const a = document.createElement("a");
 		a.textContent = "▶  BOMB VOYAGE!";
-		a.href = "?scene=altar&v=161";
+		a.href = "?scene=altar&v=162";
 		a.style.cssText = "font:20px Londrina,system-ui;color:#ffc857;text-decoration:none;letter-spacing:1px";
 		document.querySelector("#lobbyStep").append(a);
 		return;
@@ -56096,7 +56950,7 @@ function startStage(G) {
 	nest.mesh.visible = true;
 	nest.mesh.position.set(ledge.x, nest.h / 2, ledge.z);
 	for (let i = 0; i < 6; i++) G.spawnChub(nest, true).calm = -6;
-	const flags = [local(at(-145), narrow ? 0 : 4, narrow ? 20 : -10), local(A, narrow ? 0 : -14, narrow ? -19.5 : -10)].map((p, k) => {
+	const flags = [local(at(-145), narrow ? 0 : 4, narrow ? 20 : -10), local(A, narrow ? 0 : -14, narrow ? -21.25 : -10)].map((p, k) => {
 		return banner(G.scene, p.x, p.z, 5.35, 15, 6.3, k);
 	});
 	const dir = marks.direction();
@@ -56107,6 +56961,7 @@ function startStage(G) {
 		-41,
 		-26
 	]) {
+		if (narrow && u === -133) continue;
 		const arrow = paint$1(G.scene, at(u, 2), dir, 7, 5);
 		arrow.rotation.y += turn;
 	}
@@ -56120,7 +56975,8 @@ function startStage(G) {
 	reticle.renderOrder = 10;
 	G.scene.add(reticle);
 	const stop = narrow ? -122 : -123;
-	const slam = press(G, local(at(stop), narrow ? 0 : -3, 14));
+	const stampOffset = narrow ? 0 : Math.max(-8.5, 17 - 16 * innerWidth / innerHeight);
+	const slam = press(G, local(at(stop), stampOffset, 14));
 	G.scene.getObjectByName("aim-reticle").visible = false;
 	controls(G, stage);
 	let t = 0, rig, bomb, thrown = false, offered = false, prev = car.pos.clone();
@@ -70515,7 +71371,7 @@ function createChubziks(GAME) {
 		} else altTEl.style.display = "none";
 		GS.unloadAltar = offer;
 		if (offer) {
-			unloadV.set(offer.x, 11.6, offer.z).project(GAME.camera);
+			unloadV.set(offer.x, GS.rehearsal ? 13 : 11.6, offer.z).project(GAME.camera);
 			unloadBtn.style.display = "block";
 			unloadBtn.style.left = (unloadV.x * .5 + .5) * innerWidth + "px";
 			unloadBtn.style.top = Math.max(70, (-unloadV.y * .5 + .5) * innerHeight) + "px";
@@ -70614,660 +71470,6 @@ function createChubziks(GAME) {
 		altarApply,
 		altarWave,
 		updateAltars
-	};
-}
-// ../../car-proto-next/src/world/finale.ts
-function createFinale(GAME) {
-	const angel = {
-		on: false,
-		t: 0,
-		phase: "wait",
-		g: null,
-		eyes: [],
-		wings: [],
-		list: [],
-		saved: 0,
-		total: 0,
-		pos: new THREE.Vector3(),
-		shown: false
-	};
-	const ascEl = document.getElementById("asc"), resEl = document.getElementById("results");
-	function angelStart() {
-		if (angel.on) return;
-		angel.on = true;
-		angel.t = 0;
-		angel.phase = "wait";
-		if (GAME.NET.on && GAME.NET.game) angel.pos.set(GAME.ROOM_X1 + 14, 0, 0);
-		else {
-			const d = Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z) || 1, k = Math.min(1, 13 / d);
-			angel.pos.set(GAME.car.pos.x + (GAME.BOSS_POS.x - GAME.car.pos.x) * k, 0, GAME.car.pos.z + (GAME.BOSS_POS.z - GAME.car.pos.z) * k);
-		}
-		const S = 8, g = angel.g = new THREE.Group();
-		g.position.set(angel.pos.x, 80, angel.pos.z);
-		GAME.scene.add(g);
-		const cube = new THREE.Mesh(new THREE.BoxGeometry(S, S, S), new THREE.MeshStandardMaterial({
-			color: 4164863,
-			emissive: 666234,
-			roughness: .35,
-			metalness: .2,
-			flatShading: true
-		}));
-		cube.rotation.y = Math.PI / 4;
-		cube.castShadow = true;
-		g.add(cube);
-		const halo = new THREE.Mesh(new THREE.TorusGeometry(4.4, .34, 6, 28), GAME.glow(new THREE.MeshBasicMaterial({ color: 16769146 }), 3.2));
-		halo.rotation.x = Math.PI / 2;
-		halo.position.y = 6.4;
-		g.add(halo);
-		angel.halo = halo;
-		const fc = GAME.mkCanvas(512), c = fc.getContext("2d");
-		c.lineCap = "round";
-		c.strokeStyle = "#0c1c4a";
-		c.lineWidth = 16;
-		for (const sd of [-1, 1]) {
-			c.beginPath();
-			c.moveTo(256 + sd * 150, 210);
-			c.quadraticCurveTo(256 + sd * 100, 150, 256 + sd * 50, 210);
-			c.stroke();
-			c.fillStyle = "rgba(255,130,180,.75)";
-			c.beginPath();
-			c.ellipse(256 + sd * 170, 290, 44, 26, 0, 0, 6.283);
-			c.fill();
-		}
-		c.beginPath();
-		c.moveTo(150, 300);
-		c.quadraticCurveTo(256, 430, 362, 300);
-		c.stroke();
-		const face = new THREE.Mesh(new THREE.PlaneGeometry(S * .9, S * .9), new THREE.MeshBasicMaterial({
-			map: GAME.srgbTex(fc),
-			transparent: true,
-			depthWrite: false
-		}));
-		face.material.color.setScalar(.5);
-		face.position.set(0, 0, 4.03);
-		cube.add(face);
-		const mkEye = (open) => {
-			const e = GAME.mkCanvas(96), x = e.getContext("2d");
-			x.lineWidth = 7;
-			x.strokeStyle = "#0c1c4a";
-			if (open) {
-				x.beginPath();
-				x.arc(48, 48, 38, 0, 6.283);
-				x.fillStyle = "#fffaf0";
-				x.fill();
-				x.stroke();
-				x.fillStyle = "#ffb040";
-				x.beginPath();
-				x.arc(48, 50, 22, 0, 6.283);
-				x.fill();
-				x.fillStyle = "#0c1c4a";
-				x.beginPath();
-				x.arc(48, 50, 11, 0, 6.283);
-				x.fill();
-				x.fillStyle = "#fff";
-				x.beginPath();
-				x.arc(40, 40, 6, 0, 6.283);
-				x.fill();
-			} else {
-				x.lineCap = "round";
-				x.beginPath();
-				x.moveTo(12, 44);
-				x.quadraticCurveTo(48, 78, 84, 44);
-				x.stroke();
-			}
-			const m = new THREE.SpriteMaterial({
-				map: GAME.srgbTex(e),
-				transparent: true,
-				alphaTest: .3
-			});
-			m.color.setScalar(.6);
-			return m;
-		};
-		const eyeOpen = mkEye(true), eyeShut = mkEye(false);
-		for (let i = 0; i < 34; i++) {
-			const f = i % 5, u = GAME.rand(-.42, .42) * S, v = GAME.rand(-.42, .42) * S, h = 4.15;
-			const p = f === 0 ? [
-				u,
-				h,
-				v
-			] : f === 1 ? [
-				h,
-				u,
-				v
-			] : f === 2 ? [
-				u,
-				v,
-				h
-			] : f === 3 ? [
-				-4.15,
-				u,
-				v
-			] : [
-				u,
-				v,
-				-4.15
-			];
-			if (f === 2 && Math.abs(u) < S * .36 && v > -2 && v < S * .18) {
-				i--;
-				continue;
-			}
-			const s = new THREE.Sprite(eyeOpen), sc = GAME.rand(.7, 1.5);
-			s.position.set(p[0], p[1], p[2]);
-			s.scale.set(sc, sc, 1);
-			cube.add(s);
-			angel.eyes.push({
-				s,
-				t: GAME.rand(.5, 4),
-				sc
-			});
-		}
-		angel.eyeMats = [eyeOpen, eyeShut];
-		const wc = GAME.mkCanvas(256, 320), w = wc.getContext("2d");
-		w.lineJoin = "round";
-		w.strokeStyle = "#3a6ad0";
-		w.lineWidth = 7;
-		w.fillStyle = "#fbfdff";
-		for (let i = 6; i >= 0; i--) {
-			const a = -1.15 + i * .36, L = 230 - i * 14;
-			w.save();
-			w.translate(18, 120);
-			w.rotate(a);
-			w.beginPath();
-			w.moveTo(0, -16);
-			w.quadraticCurveTo(L * .6, -44, L, 0);
-			w.quadraticCurveTo(L * .6, 34, 0, 18);
-			w.closePath();
-			w.fill();
-			w.stroke();
-			w.restore();
-		}
-		const wm = new THREE.SpriteMaterial({
-			map: GAME.srgbTex(wc),
-			transparent: true,
-			alphaTest: .2
-		});
-		wm.color.setScalar(.62);
-		const wmL = wm.clone();
-		wmL.map = wm.map.clone();
-		wmL.map.repeat.x = -1;
-		wmL.map.offset.x = 1;
-		wmL.map.needsUpdate = true;
-		for (const sd of [-1, 1]) {
-			const s = new THREE.Sprite(sd > 0 ? wm : wmL);
-			s.center.set(sd > 0 ? 0 : 1, .4);
-			s.position.set(sd * .707 * S * .72, .5, -sd * .707 * S * .72);
-			s.scale.set(9, 11, 1);
-			g.add(s);
-			angel.wings.push({
-				s,
-				sd
-			});
-		}
-		const ray = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 90, 16, 1, true), new THREE.MeshBasicMaterial({
-			color: 16771488,
-			transparent: true,
-			opacity: .06,
-			blending: THREE.AdditiveBlending,
-			depthWrite: false,
-			side: THREE.DoubleSide
-		}));
-		ray.position.y = 30;
-		g.add(ray);
-		for (const m of GAME.swarm) {
-			m.dead = true;
-			GAME.scene.remove(m.sprite, m.shadow);
-			if (Math.hypot(m.pos.x - GAME.car.pos.x, m.pos.z - GAME.car.pos.z) < 40) GAME.spawnParticles(GAME.tmp.set(m.pos.x, 1, m.pos.z), m.art.color, 6, 6);
-		}
-		GAME.waves.t = 1e9;
-		GS.chubSpawnT = 1e9;
-		GAME.SFX.play("choir", null);
-	}
-	function updateAngel(dt) {
-		if (!angel.on) return;
-		const t = angel.t += dt, g = angel.g;
-		const k = THREE.MathUtils.clamp((t - 1.5) / 4, 0, 1), e = 1 - Math.pow(1 - k, 3);
-		g.position.y = 80 + -65 * e + Math.sin(GS.elapsed * 1.3) * .5;
-		angel.halo.rotation.z += dt * .8;
-		for (const w of angel.wings) {
-			const f = Math.sin(GS.elapsed * 2.4);
-			w.s.material.rotation = w.sd * (.15 + f * .28);
-			w.s.scale.set(9, 11 * (1 + f * .08), 1);
-		}
-		for (const E of angel.eyes) {
-			E.t -= dt;
-			E.s.material = angel.eyeMats[E.t < .14 ? 1 : 0];
-			if (E.t < 0) E.t = GAME.rand(1.5, 5);
-		}
-		if (angel.phase === "wait" && t > 5.2) {
-			angel.phase = "gather";
-			GAME.cart.riders.length = 0;
-			GAME.cartNEl.textContent = 0;
-			const all = GAME.chubs.filter((c) => !c.dead && !c.captor && c.state !== "sacrifice");
-			if (GAME.NET.on && GAME.NET.game) for (const R of GAME.NET.remotes.values()) {
-				for (const sp of (R.riders || []).filter((q) => q.visible)) all.push({
-					sprite: sp,
-					shadow: new THREE.Object3D(),
-					pos: sp.position.clone(),
-					from: new THREE.Vector3(),
-					t: 0,
-					T: 1,
-					state: "ascend",
-					ghost: true
-				});
-				R.riders = [];
-			}
-			all.sort((a, b) => Math.hypot(a.pos.x - angel.pos.x, a.pos.z - angel.pos.z) - Math.hypot(b.pos.x - angel.pos.x, b.pos.z - angel.pos.z));
-			all.forEach((c, i) => {
-				c.state = "ascend";
-				c.shadow.visible = false;
-				if (c.ghost) {
-					c.from.copy(c.pos);
-					c.t = -i * .09;
-					c.T = 1.5;
-					return;
-				}
-				c.sprite.visible = true;
-				c.from.copy(c.pos);
-				c.t = -i * .09;
-				c.T = 1.5;
-			});
-			angel.list = all;
-			angel.total = all.length;
-			angel.saved = 0;
-			ascEl.style.display = "block";
-			ascEl.textContent = "0";
-			GAME.flashAlert(all.length ? "COME HOME, LITTLE ONES" : "NO ONE LEFT TO SAVE");
-		}
-		if (angel.phase === "gather") {
-			for (let i = angel.list.length - 1; i >= 0; i--) {
-				const c = angel.list[i];
-				c.t += dt;
-				if (c.t < 0) continue;
-				const u = Math.min(1, c.t / c.T), s = u * u * (3 - 2 * u);
-				c.pos.set(c.from.x + (angel.pos.x - c.from.x) * s, c.from.y + (g.position.y - c.from.y) * s + Math.sin(Math.PI * u) * 6, c.from.z + (angel.pos.z - c.from.z) * s);
-				c.sprite.position.copy(c.pos);
-				c.sprite.material = GAME.chubMats[0][Math.floor(GS.elapsed * 8 + i) % GAME.CHUB_FR];
-				const sc = GAME.CHUB_SIZE * (1 + .6 * Math.sin(Math.PI * u)) * (u > .85 ? (1 - u) / .15 : 1);
-				c.sprite.scale.set(sc, sc, 1);
-				if (u >= 1) {
-					c.dead = true;
-					GAME.scene.remove(c.sprite);
-					if (c.shadow) GAME.scene.remove(c.shadow);
-					angel.list.splice(i, 1);
-					angel.saved++;
-					ascEl.textContent = angel.saved;
-					GAME.SFX.play("chub", null, {
-						rate: .9 + Math.min(1.1, angel.saved * .02),
-						vol: .6
-					});
-					GAME.flash(GAME.tmp.copy(c.pos), 10146047, 2.5, .2, 2, false);
-				}
-			}
-			if (!angel.list.length) {
-				angel.phase = "done";
-				angel.doneT = t;
-			}
-		}
-		if (angel.phase === "done" && !angel.shown && t > angel.doneT + 1.4) {
-			angel.shown = true;
-			ascEl.style.display = "none";
-			const fed = GAME.altars.reduce((a, A) => a + A.n, 0), mm = Math.floor(GS.elapsed / 60), ss = String(Math.floor(GS.elapsed % 60)).padStart(2, "0");
-			const captive = GAME.chubs.filter((c) => !c.dead && c.captor).length;
-			const verdict = angel.saved === 0 ? "The angel came for nothing." : angel.saved >= GS.chubEaten + fed + captive ? "More saved than lost. The angel beams." : angel.saved >= fed ? "A fair trade, by wasteland standards." : "The altars ate better than the angel.";
-			resEl.innerHTML = `<h2>THE CHUBZIKS ASCEND</h2><div class="big">${angel.saved}</div><div class="sub">saved</div>
-        <table><tr><td>Fed to the altars</td><td>${fed}</td></tr><tr><td>Eaten by monsters</td><td>${GS.chubEaten}</td></tr>
-        <tr><td>Still captive</td><td>${captive}</td></tr>
-        <tr><td>Monsters destroyed</td><td>${GS.enemyKills}</td></tr><tr><td>Crates smashed</td><td>${GS.kills}</td></tr><tr><td>Pillars and rocks flattened</td><td>${GS.pillarsSmashed}</td></tr>
-        <tr><td>Time</td><td>${mm}:${ss}</td></tr></table><p>${verdict}</p><button id="again">PLAY AGAIN</button>`;
-			resEl.style.display = "block";
-			document.getElementById("again").addEventListener("click", GAME.hardReload);
-		}
-	}
-	let resInit = false;
-	function seedResidents() {
-		if (!GAME.rocks.length || GAME.NET.client) return;
-		for (const R of GAME.rocks.slice().sort(() => Math.random() - .5).slice(0, GS.altarsDone ? 7 : 5)) [
-			[
-				"gremlin",
-				"gremlin",
-				"stilt",
-				"spitter"
-			],
-			[
-				"maw",
-				"maw",
-				"jelly",
-				"oculon"
-			],
-			[
-				"gremlin",
-				"spike",
-				"lamprey",
-				"spitter"
-			]
-		][Math.floor(Math.random() * 3)].forEach((k, i) => {
-			const a = i * 1.6 + Math.random(), m = GAME.spawnCritter(k, R.mesh.position.x + Math.cos(a) * (R.r + 6), R.mesh.position.z + Math.sin(a) * (R.r + 6));
-			m.home = R;
-			if (!m.K.fly) GAME.digOut(m);
-		});
-	}
-	function updateChubs(dt) {
-		if (!resInit && !GAME.NET.client && GS.worldUp) {
-			resInit = true;
-			if (!GS.stage) seedResidents();
-		}
-		if (!GS.chubInit && !GAME.NET.client && GAME.PH.i >= 1 && GS.worldUp) {
-			GS.chubInit = true;
-			for (const R of GAME.rocks) for (let i = 0; i < 6; i++) GAME.spawnChub(R, i < 4);
-		}
-		GS.chubSpawnT -= dt;
-		if (GS.chubSpawnT <= 0 && !GAME.NET.client) {
-			GS.chubSpawnT = 3;
-			GS.chubTick++;
-			if (GS.worldUp && GAME.rocks.length < 8 && GS.chubTick % 4 === 0) {
-				const far = (o) => {
-					if (Math.hypot(o.mesh.position.x - GAME.car.pos.x, o.mesh.position.z - GAME.car.pos.z) < 35) return false;
-					for (const R of GAME.NET.remotes.values()) if (Math.hypot(o.mesh.position.x - R.pos.x, o.mesh.position.z - R.pos.z) < 35) return false;
-					return true;
-				};
-				const gone = GAME.obstacles.filter((o) => o.rock && !o.dormant && !o.mesh.visible && far(o));
-				if (gone.length) {
-					const o = gone[Math.floor(Math.random() * gone.length)];
-					GAME.rockGrow(o);
-					GAME.netEv({
-						t: "rock",
-						i: GAME.obstacles.indexOf(o)
-					});
-					for (let i = 0; i < 4; i++) GAME.spawnChub(o, true);
-				}
-			}
-			let loose = 0;
-			for (const c of GAME.chubs) if (c.state !== "cart") loose++;
-			if (GAME.PH.i >= 1 && GAME.rocks.length && loose < GAME.rocks.length * 8) {
-				const urgent = GAME.altars.filter((A) => !A.done && A.n + A.pending === GAME.ALTAR_NEED - 1);
-				let nest = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
-				if (urgent.length) {
-					const A = urgent[GS.chubTick % urgent.length];
-					const near = GAME.nearestRock(A.x, A.z);
-					if (near && !GAME.chubs.some((c) => !c.dead && !c.captor && c.state !== "cart" && c.pos.distanceTo(near.mesh.position) < 12)) nest = near;
-				}
-				GAME.spawnChub(nest, true);
-			}
-			let res = 0;
-			for (const m of GAME.swarm) if (!m.dead && m.home) res++;
-			if (GS.chubTick % 2 === 0 && !angel.on && res < 40 && GAME.rocks.length) {
-				const R = GAME.rocks[Math.floor(Math.random() * GAME.rocks.length)];
-				if (Math.hypot(R.mesh.position.x - GAME.car.pos.x, R.mesh.position.z - GAME.car.pos.z) > 45) {
-					const a = Math.random() * 6.283;
-					GAME.spawnCritter(Math.random() < .3 ? "spitter" : "gremlin", R.mesh.position.x + Math.cos(a) * (R.r + 7), R.mesh.position.z + Math.sin(a) * (R.r + 7)).home = R;
-				}
-			}
-		}
-		const okMe = GAME.carOK();
-		for (let i = GAME.chubs.length - 1; i >= 0; i--) {
-			const c = GAME.chubs[i];
-			if (c.dead) {
-				GAME.chubs.splice(i, 1);
-				continue;
-			}
-			if (c.captor) {
-				const m = GAME.swById.get(c.captor);
-				c.shadow.visible = false;
-				c.sprite.visible = !!m && !m.dead && !angel.on;
-				if (!c.sprite.visible) continue;
-				if (c.net) c.pos.lerp(c.tp, 1 - Math.exp(-14 * dt));
-				else {
-					const offset = (c.slot - (m.rig.cargo - 1) / 2) * GAME.CHUB_SIZE * .72;
-					const y = 14.1 + .28 * Math.sin(c.phase * 2);
-					c.pos.lerp(GAME.tmp.set(m.pos.x + offset, y, m.pos.z - offset), 1 - Math.exp(-8 * dt));
-				}
-				c.phase += dt * 4;
-				c.sprite.material = GAME.chubMats[1][Math.floor(c.phase) % GAME.CHUB_FR];
-				c.sprite.position.copy(c.pos);
-				c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
-				continue;
-			}
-			if (c.net && !angel.on) {
-				const k = 1 - Math.exp(-9 * dt), ox = c.pos.x, oz = c.pos.z;
-				if (c.pos.distanceTo(c.tp) > 12) c.pos.copy(c.tp);
-				else c.pos.lerp(c.tp, k);
-				const mx = c.pos.x - ox, mz = c.pos.z - oz, sp = Math.hypot(mx, mz) / Math.max(dt, .001);
-				if (Math.abs(mx - mz) > .3 * dt) c.face = mx - mz > 0 ? -1 : 1;
-				c.phase += dt * (sp > .5 ? 3 + Math.min(9, sp) * .9 : 2.2);
-				c.sprite.material = GAME.chubMats[c.fl & 1 ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
-				c.sprite.position.set(c.pos.x, c.pos.y + (sp > .5 ? Math.abs(Math.sin(c.phase * Math.PI * .5)) * .22 : 0), c.pos.z);
-				c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
-				c.shadow.position.set(c.pos.x, (c.fl & 2 ? c.tp.y : 0) + .04, c.pos.z);
-				continue;
-			}
-			if (GAME.NET.client && !c.net && !angel.on && c.state !== "cart" && c.state !== "ascend" && c.state !== "sacrifice" && !(c.state === "arc" && c.next === "sacrifice")) {
-				const q = c.state === "arc" ? c.to : c.pos;
-				GAME.netEv({
-					t: "drop",
-					fx: GAME.r1(c.pos.x),
-					fz: GAME.r1(c.pos.z),
-					x: GAME.r1(q.x),
-					z: GAME.r1(q.z)
-				}, GAME.NET.hostPeer);
-				c.dead = true;
-				GAME.scene.remove(c.sprite, c.shadow);
-				GAME.chubs.splice(i, 1);
-				continue;
-			}
-			if (c.state === "ascend") continue;
-			if (c.state === "cart") {
-				c.phase += dt * 3;
-				c.sprite.material = GAME.chubMats[Math.abs(GAME.cart.phi) > .25 ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
-				c.sprite.position.copy(c.pos);
-				c.sprite.scale.set(GAME.CHUB_SIZE * .85, GAME.CHUB_SIZE * .85, 1);
-				continue;
-			}
-			let dcx = GAME.car.pos.x - c.pos.x, dcz = GAME.car.pos.z - c.pos.z, dCar = Math.hypot(dcx, dcz), ok = okMe, other = null;
-			for (const R of GAME.NET.remotes.values()) {
-				if (!R.up || R.pos.y > 1) continue;
-				const rx = R.pos.x - c.pos.x, rz = R.pos.z - c.pos.z, rd = Math.hypot(rx, rz);
-				if (rd < dCar || !ok) {
-					dcx = rx;
-					dcz = rz;
-					dCar = rd;
-					ok = true;
-					other = R;
-				}
-			}
-			let catchR = GAME.car.radius + .75;
-			if (c.state !== "perch") {
-				if (okMe && GAME.cart.shown && GAME.car.depth < .3) {
-					const kx = GAME.cart.pos.x - c.pos.x, kz = GAME.cart.pos.z - c.pos.z, kd = Math.hypot(kx, kz) - .9;
-					if (kd < dCar - GAME.car.radius * .5 || !ok) {
-						dcx = kx;
-						dcz = kz;
-						dCar = kd + GAME.car.radius;
-						ok = true;
-						other = null;
-					}
-				}
-				for (const R of GAME.NET.remotes.values()) if (R.up && R.cart && R.cart.visible) {
-					const kx = R.cpos.x - c.pos.x, kz = R.cpos.z - c.pos.z, kd = Math.hypot(kx, kz) - .9;
-					if (kd < dCar - GAME.car.radius * .5 || !ok) {
-						dcx = kx;
-						dcz = kz;
-						dCar = kd + GAME.car.radius;
-						ok = true;
-						other = R;
-					}
-				}
-			}
-			if ((c.think -= dt) <= 0) {
-				c.think = .3;
-				c.threat = GAME.monsterDist(c.pos.x, c.pos.z);
-			}
-			let speed = 0, gx = 0, gz = 0, scared = false;
-			if (c.state === "arc") {
-				c.t += dt;
-				const k = Math.min(1, c.t / c.T);
-				c.pos.lerpVectors(c.from, c.to, k);
-				c.pos.y += Math.sin(Math.PI * k) * c.arcH;
-				scared = c.next !== "perch" && c.next !== "roam";
-				if (k >= 1) {
-					c.pos.copy(c.to);
-					c.state = c.next;
-					c.calm = 0;
-					c.goal.copy(c.pos);
-					if (c.state === "sacrifice") {
-						GAME.altarFeed(c);
-						continue;
-					}
-					if (c.state === "perch" && !c.rock.mesh.visible) {
-						c.pos.y = 0;
-						c.state = "dazed";
-						c.dazeT = .8;
-					}
-				}
-			} else if (c.state === "perch") {
-				if (GS.ride === "spider" && !other && GAME.car.alive && dCar < GAME.car.radius + .7 && Math.abs(GAME.car.y - c.pos.y) < 1.3) {
-					c.pos.y = 0;
-					GAME.cartAdd(c);
-					continue;
-				}
-				{
-					let got = null;
-					for (const R of GAME.NET.remotes.values()) if (R.up && R.ride === "spider" && Math.hypot(R.pos.x - c.pos.x, R.pos.z - c.pos.z) < GAME.car.radius + .7 && Math.abs(R.pos.y - c.pos.y) < 1.3) got = R;
-					if (got) {
-						GAME.netEv({ t: "chub" }, got.peer);
-						c.dead = true;
-						GAME.scene.remove(c.sprite, c.shadow);
-						continue;
-					}
-				}
-				c.calm = c.threat > 12 ? c.calm + dt : 0;
-				scared = c.threat < 9;
-				const comeDown = ok && dCar < 11 && c.threat > 8;
-				if (c.calm > 2.5 || comeDown) {
-					const R = c.rock, a = comeDown ? Math.atan2(dcz, dcx) : Math.random() * 6.283;
-					GAME.tmp.set(R.mesh.position.x + Math.cos(a) * (R.r + 1.6), 0, R.mesh.position.z + Math.sin(a) * (R.r + 1.6));
-					GAME.chubArc(c, GAME.tmp, .45, comeDown ? "tocar" : "roam", 1.2);
-				}
-			} else if (c.state === "dazed") {
-				scared = true;
-				if ((c.dazeT -= dt) <= 0) {
-					c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
-					c.state = ok && dCar < 14 ? "tocar" : c.rock ? "flee" : "roam";
-				}
-			} else if (c.state === "roam") {
-				if (ok && dCar < 13) c.state = "tocar";
-				else if (c.threat < 8 && GAME.rocks.length) {
-					c.state = "flee";
-					c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
-				} else {
-					if ((c.t -= dt) <= 0 || Math.hypot(c.goal.x - c.pos.x, c.goal.z - c.pos.z) < .5) {
-						c.t = 2 + Math.random() * 3;
-						const R = c.home, a = Math.random() * 6.283, d = R.r + 2 + Math.random() * 7;
-						c.goal.set(R.mesh.position.x + Math.cos(a) * d, 0, R.mesh.position.z + Math.sin(a) * d);
-					}
-					gx = c.goal.x - c.pos.x;
-					gz = c.goal.z - c.pos.z;
-					speed = 2.6;
-				}
-			} else if (c.state === "flee") {
-				scared = true;
-				if (!c.rock || !c.rock.mesh.visible) c.rock = GAME.nearestRock(c.pos.x, c.pos.z);
-				const R = c.rock;
-				if (!R) c.state = "roam";
-				else if ((gx = R.mesh.position.x - c.pos.x, gz = R.mesh.position.z - c.pos.z, speed = 8, Math.hypot(gx, gz)) < R.r * 1.25 + .6) {
-					GAME.chubArc(c, GAME.perchSlot(R), .42, "perch", 1.6);
-					speed = 0;
-				} else if (ok && dCar < 7 && c.threat > 4) c.state = "tocar";
-			} else if (c.state === "tocar") {
-				if (!ok || dCar > 17) c.state = "roam";
-				else {
-					gx = dcx;
-					gz = dcz;
-					speed = 8.5;
-					scared = c.threat < 9;
-				}
-			}
-			if (speed) {
-				const g = Math.hypot(gx, gz) || 1;
-				c.vel.set(gx / g * speed, 0, gz / g * speed);
-				c.pos.addScaledVector(c.vel, dt);
-				for (const o of GAME.obstacles) if (GAME.active(o)) GAME.pushOutOfBox(c.pos, .4, o);
-				const sx = c.vel.x - c.vel.z;
-				if (Math.abs(sx) > .3) c.face = sx > 0 ? -1 : 1;
-				c.phase += dt * (3 + speed * .9);
-			} else c.phase += dt * 2.2;
-			if (GAME.chubVulnerable(c) && ok && dCar < catchR + 2.4 && dCar > .01) {
-				const pull = Math.min(dCar, (3 + 6 * (1 - (dCar - catchR) / 2.4)) * dt);
-				c.pos.x += dcx / Math.hypot(dcx, dcz) * pull;
-				c.pos.z += dcz / Math.hypot(dcx, dcz) * pull;
-				dCar -= pull;
-			}
-			if (GAME.chubVulnerable(c) && ok && dCar < catchR) {
-				if (!other) GAME.cartAdd(c);
-				else {
-					GAME.netEv({ t: "chub" }, other.peer);
-					c.dead = true;
-					GAME.scene.remove(c.sprite, c.shadow);
-					GAME.flash(GAME.tmp.copy(c.pos).setY(.8), 10146047, 2, .2, 2, false);
-					GAME.SFX.play("chub", c.pos, {
-						rate: 1.2,
-						vol: .6
-					});
-				}
-				continue;
-			}
-			if (angel.on && c.state === "ascend") continue;
-			c.sprite.material = GAME.chubMats[scared ? 1 : 0][Math.floor(c.phase) % GAME.CHUB_FR];
-			const hop = speed ? Math.abs(Math.sin(c.phase * Math.PI * .5)) * .22 : 0;
-			c.sprite.position.set(c.pos.x, c.pos.y + hop, c.pos.z);
-			c.sprite.scale.set(GAME.CHUB_SIZE * c.face, GAME.CHUB_SIZE, 1);
-			c.shadow.position.set(c.pos.x, (c.state === "perch" ? c.rock.h : 0) + .04, c.pos.z);
-		}
-		GAME.updateCart(dt);
-	}
-	function resetChubs() {
-		GAME.cartFling(GAME.cart.riders.length, 0);
-		GAME.cartReset();
-		seedResidents();
-	}
-	GS.chubInit = false;
-	GS.autoTarget = null;
-	const autoV = new THREE.Vector3();
-	function onScreen(x, z) {
-		autoV.set(x, 1, z).project(GAME.camera);
-		return Math.abs(autoV.x) < 1.05 && Math.abs(autoV.y) < 1.05;
-	}
-	function pickAutoTarget() {
-		const ok = (e) => e && !e.dead && !e.rig && !e.carried && e.awake && Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) < 30 && onScreen(e.pos.x, e.pos.z);
-		if (GS.autoTarget && GS.autoTarget !== GAME.boss && ok(GS.autoTarget)) return GS.autoTarget;
-		let best = null, bd = 26;
-		for (const e of GAME.enemies) if (ok(e)) {
-			const d = Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z);
-			if (d < bd) {
-				bd = d;
-				best = e;
-			}
-		}
-		for (const e of GAME.swarm) if (ok(e)) {
-			const d = Math.hypot(e.pos.x - GAME.car.pos.x, e.pos.z - GAME.car.pos.z) - (e.K.ranged ? 4 : 0);
-			if (d < bd) {
-				bd = d;
-				best = e;
-			}
-		}
-		if (!best && GAME.boss.state === "fight" && Math.hypot(GAME.BOSS_POS.x - GAME.car.pos.x, GAME.BOSS_POS.z - GAME.car.pos.z) < 32) best = GAME.boss;
-		return best;
-	}
-	function autoTargetPos(t) {
-		return t === GAME.boss ? GAME.BOSS_POS : t.pos;
-	}
-	return {
-		angel,
-		angelStart,
-		updateAngel,
-		updateChubs,
-		resetChubs,
-		pickAutoTarget,
-		autoTargetPos
 	};
 }
 // ../../car-proto-next/src/rides/dig.ts

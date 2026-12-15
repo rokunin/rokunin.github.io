@@ -1,6 +1,7 @@
 import {T,box,cyl,mesh,group,beam,tau} from '../../car-proto-next/dev/lab4/kit.js';
 import {GS} from '../../car-proto-next/src/game/state.ts';
 import {marks} from './film/print.js';
+import {littleAngel} from './little-angel.js';
 import {model} from './models.js';
 import atlas from './road-god.webp?inline';
 
@@ -61,6 +62,9 @@ export function installShrines(G){
   const circle=new T.PlaneGeometry(21,21);
   const chalk=new T.MeshBasicMaterial({map:marks.circle(),color:0xdadada,transparent:true,opacity:.62,depthWrite:false,alphaTest:.1});
   const idols=G.altars.map(A=>{
+    if(GS.rehearsal && A===G.altars[2] && new URLSearchParams(location.search).get('idol')!=='hotrod'){
+      return littleAngel(G,A);
+    }
     // Keep the original game and network references to the runes and crystal.
     for(const obj of A.g.children)obj.visible=obj===A.beam;
     const p=group(A.g,0,0,0);p.rotation.y=Math.PI/4;
