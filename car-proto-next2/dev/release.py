@@ -12,7 +12,7 @@ args=parser.parse_args()
 if args.shots:args.shots.mkdir(parents=True,exist_ok=True)
 html=args.page.read_text()
 assert 'window.__dbg' not in html and 'car-proto-next2-v1' in html
-assert 'chubz-build" content="160"' in html
+assert 'chubz-build" content="161"' in html
 assert '../car-proto-next/trystero.js' in html and '../car-proto-next/assets/rubber_riffs.mp3' in html
 errors=[]
 hits=set()
@@ -99,4 +99,4 @@ with sync_playwright() as pw:
     assert '/car-proto-next/trystero.js' in hits,hits
     assert not errors,errors[:3]
     b.close()
-    print('PASS build 160 • lobby, four ride cards, driving, controls and saved preset',hits)
+    print('PASS build 161 • lobby, four ride cards, driving, controls and saved preset',hits)

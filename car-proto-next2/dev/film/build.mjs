@@ -43,7 +43,7 @@ const assets={
     return s.replace('/*fonts*/',()=>fonts).replace('</head>',()=>'<!-- Three.js\n'+read(resolve(base,'node_modules/three/LICENSE'))+'-->\n</head>');
   }}
 };
-const out=resolve(dir,'../../film');
+const out=resolve(dir,'preview');
 await req('vite').build({configFile:false,root:dir,base:'./',publicDir:false,plugins:[assets,req('vite-plugin-singlefile').viteSingleFile({removeViteModuleLoader:true})],build:{target:'esnext',outDir:out,emptyOutDir:false,reportCompressedSize:false}});
 const page=resolve(out,'index.html');
 write(page,read(page).replace(/^ +(?=\t)/gm,'').replace(/[ \t]+$/gm,''));

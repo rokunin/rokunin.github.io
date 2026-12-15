@@ -6,7 +6,7 @@ from subprocess import run
 from sys import argv
 from tempfile import TemporaryDirectory
 
-CUT = Path(__file__).resolve().parents[2] / "film"
+CUT = Path(__file__).resolve().parent / "preview"
 FPS, SECONDS = 24, 29
 
 

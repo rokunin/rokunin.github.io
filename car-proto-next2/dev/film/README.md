@@ -1,8 +1,6 @@
-# CHUBZ • Bomb Voyage!
+# Bomb Voyage! · archived standalone storyboard
 
-A 29-second animated scene for Next 2. Open [the film](../../film/) over HTTP. Playback starts muted and loops. Click the scene or press Space to pause. Use M for sound, F for fullscreen, Home to restart, and the left and right arrows to seek two seconds.
-
-The camera moves through a staged section of the Wasteland. The cast and materials come from build 160 and Lab 04. The first hit frees two of the six captives. The chosen altar already has three lit runes. Controls drawn in the world are part of the animation.
+For the live game use [the scenario](../../?scene=altar&v=161). It runs through ../stage.js and reuses the print assets in this folder. The commands below rebuild only the original camera study into dev/film/preview/. They do not update the live game or its shortcut.
 
 ## Rebuild
 

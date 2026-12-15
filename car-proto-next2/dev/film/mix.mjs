@@ -73,6 +73,6 @@ for(let i=0;i<n;i++){
   const f=clamp(i/(hz*.05))*clamp((n-i)/(hz*.32));
   for(let c=0;c<2;c++)a[i*2+c]=.89*f*Math.tanh(1.38*a[i*2+c])
 }
-mkdirSync(path('../../film/'),{recursive:true});
+mkdirSync(path('preview/'),{recursive:true});
 if(process.argv[2])writeFileSync(process.argv[2],a);
-execFileSync('ffmpeg',['-loglevel','error','-y','-f','f32le','-ar',String(hz),'-ac','2','-i','pipe:0','-c:a','libmp3lame','-b:a','160k',path('../../film/mix.mp3')],{input:a});
+execFileSync('ffmpeg',['-loglevel','error','-y','-f','f32le','-ar',String(hz),'-ac','2','-i','pipe:0','-c:a','libmp3lame','-b:a','160k',path('preview/mix.mp3')],{input:a});

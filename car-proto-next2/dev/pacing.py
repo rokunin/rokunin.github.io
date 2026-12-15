@@ -1,5 +1,5 @@
 """Objective and economy regressions on the same test build used by drive.py.
-    CHROME=... python3 dev/pacing.py /tmp/check160 [--coop]
+    CHROME=... python3 dev/pacing.py /tmp/check161 [--coop]
 """
 from drive import harness, manual, h, ev
 from pathlib import Path
@@ -14,7 +14,7 @@ const step=n=>{for(let i=0;i<n;i++)__step()};
 const count=pred=>d.swarm.filter(m=>!m.dead&&pred(m)).length;
 const rig=m=>m.rig, wb=m=>m.wb;
 __hx.fixed=1/30;
-check(d.BUILD===160,'build');
+check(d.BUILD===161,'build');
 check(d.ROOM_X1===270 && d.BOSS_POS.x===302,'arena and lair');
 check(d.altars.every(A=>Math.abs(Math.hypot(A.x,A.z)-168)<.001),'altar layout');
 const floor=d.ground.geometry;

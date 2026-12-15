@@ -1,6 +1,14 @@
-# CHUBZ Wasteland · Next 2 · build 160
+# CHUBZ Wasteland · Next 2 · build 161
 
 Рабочая площадка [car-proto-next2](https://rokunin.github.io/car-proto-next2/) собирается из `car-proto-next` (build 153, коммит `bc6343ec`) и модулей в этом каталоге. База и лаборатории остаются самостоятельными. На сервере рядом с игрой нужны `../car-proto-next/trystero.js` и `../car-proto-next/assets/rubber_riffs.mp3`.
+
+## Bomb Voyage! · 161
+
+[Сценарий в игре](https://rokunin.github.io/car-proto-next2/?scene=altar&v=161) запускается по ссылке или из лобби. Пробел ставит сцену на паузу, R повторяет заезд, Esc возвращает в лобби. Старый адрес `film/` ведёт сюда.
+
+- `stage.js` задаёт путь багги и события на карте Next 2. Сценарий отключает подключение к лобби, обычные волны и лишний HUD. Полоса проезда освобождается, одно гнездо ставится на пути, в третьем алтаре уже три огня. Удар бревна не сбивает машину с маршрута. Захват чубзов, подбор, бросок, освобождение и кормление выполняет игра. Для узких экранов меняется направление подъезда. Камера штатная.
+- `shrine.js` оформляет все пять алтарей во всех режимах. `road-god.webp` содержит четыре выражения в сетке 2 × 2. Поза и пять фар зависят от состояния действующего алтаря. Маска становится полупрозрачной, когда закрывает багги.
+- `film/print.js` рисует текстуры. Транспаранты и штамп пока только в сценарии. Старый эксперимент с монтажом хранится в `dev/film` и собирается отдельно в `preview/`.
 
 ## Сборка из корня репозитория
 
@@ -14,12 +22,13 @@ python3 car-proto-next2/dev/release.py --mobile
 python3 car-proto-next2/dev/smoke.py
 python3 car-proto-next2/dev/smoke.py --visibility
 python3 car-proto-next2/dev/smoke.py --suite
-node car-proto-next2/dev/build.mjs --test /tmp/chubz160
-python3 car-proto-next2/dev/pacing.py /tmp/chubz160
-python3 car-proto-next2/dev/pacing.py /tmp/chubz160 --coop
-python3 car-proto-next2/dev/raids.py /tmp/chubz160
-python3 car-proto-next2/dev/raids.py /tmp/chubz160 --coop
-python3 car-proto-next2/dev/drive.py /tmp/chubz160 465
+node car-proto-next2/dev/build.mjs --test /tmp/chubz161
+python3 car-proto-next2/dev/stage.py /tmp/chubz161
+python3 car-proto-next2/dev/pacing.py /tmp/chubz161
+python3 car-proto-next2/dev/pacing.py /tmp/chubz161 --coop
+python3 car-proto-next2/dev/raids.py /tmp/chubz161
+python3 car-proto-next2/dev/raids.py /tmp/chubz161 --coop
+python3 car-proto-next2/dev/drive.py /tmp/chubz161 465
 ```
 
 Собирать и коммитить `car-proto-next2/index.html` вместе с исходниками. Vite применяет изменения к общей базе при сборке. При переносе на следующую версию базы проверить привязки в `build.mjs` и номер сборки. Скрипт останавливается, если ожидаемая строка исчезла либо повторилась.

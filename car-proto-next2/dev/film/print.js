@@ -59,8 +59,8 @@ function buggy(c){
   for(let i=0;i<3;i++)line(c,gold,7,-126,-26+i*19,-162+i*13,-26+i*19)
 }
 function payload(c){
-  circle(c,0,0,38,gold);circle(c,-11,-10,11,ink);
-  line(c,gold,12,0,-29,0,-51,18,-61);star(c,24,-65,13,red,6)
+  circle(c,0,0,38,aqua);circle(c,-11,-10,11,ink);
+  line(c,aqua,12,0,-29,0,-51,18,-61);star(c,24,-65,13,red,6)
 }
 function arrows(c){
   for(let i=0;i<2;i++)poly(c,red,[i*43-46,-47,i*43-16,-47,i*43+20,0,i*43-16,47,i*43-46,47,i*43-9,0])
@@ -75,15 +75,15 @@ export function art(w,h,draw,damage=0){
 export function tutorial(){
   return art(1536,768,c=>{
     at(c,768,376,-.025,1,c=>{
-      swash(c,-737,-316,1474,630,ink);
+      swash(c,-737,-316,1474,630,'#113039');
       bars(c,-656,-256,4,42,24,80,paper);bars(c,533,-256,4,42,24,80,paper);
-      type(c,'BOMB VOYAGE!',0,-221,960,158,red);
+      type(c,'BOMB VOYAGE!',0,-221,960,158,'#ff7843');
       line(c,paper,5,-654,-112,654,-112);
       for(const [x,n] of [[-447,1],[0,2],[450,3]]){circle(c,x-167,-42,37,paper);type(c,String(n),x-167,-42,31,51,ink)}
       at(c,-474,124,0,1.08,buggy);at(c,-322,117,0,1.06,payload);
       at(c,-211,80,0,1,arrows);at(c,237,80,0,1,arrows);
       at(c,-18,57,-.32,1,buggy);at(c,94,-14,0,.78,payload);
-      c.fillStyle=gold;c.beginPath();c.roundRect(-141,142,282,95,16);c.fill();
+      c.fillStyle=aqua;c.beginPath();c.roundRect(-141,142,282,95,16);c.fill();
       type(c,'SPACE',0,188,228,67,ink);
       star(c,465,52,119,red);star(c,465,52,83,gold);
       line(c,paper,24,465,113,465,211);

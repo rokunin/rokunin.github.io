@@ -26,6 +26,7 @@ const variant = {
   name:'chubz-next2',
   enforce:'pre',
   resolveId(id,from){
+    if(from===resolve(src,'legacy.js') && id==='./next2-stage.js')return resolve(here,'stage.js');
     if(from===resolve(src,'legacy.js') && id==='./render/graphics.ts')return resolve(here,'graphics.js');
     if(from===resolve(src,'render/graphics.ts') && id==='./videoMenu.ts')return resolve(here,'settings.js');
   },
@@ -42,15 +43,33 @@ const variant = {
     if(id===resolve(src,'legacy.js')){
       // Install before the lobby snapshots so the cards use the selected style.
       const line='const updateGraphics = createGraphics(GAME, ground, sky, rim, { paint, paint2, metal, glass });';
-      const code=anchor(read(id),line,'');
+      let code=anchor(read(id),line,'');
+      code="import {installShrines,startStage} from './next2-stage.js';\n"+code;
+      code=anchor(code,'  camFocus.copy(car.pos);','  startStage(GAME);\n  camFocus.copy(car.pos);');
       const marker='// ---------- multiplayer over';
-      return anchor(code,marker,line+'\n  '+marker);
+      return anchor(code,marker,line+'\n  GS.tickShrines=installShrines(GAME);\n  '+marker);
     }
     if(id===resolve(src,'game/loop.ts')){
       // Replace the one-way scale ratchet for this build only.
       const code=read(id),a=code.indexOf('  // drop render resolution'),b=code.indexOf('  return { clock, tmp,');
       if(a<0||b<=a||!code.slice(a,b).includes('function adaptQuality(raw)'))throw Error('Quality controller changed');
-      return code.slice(0,a)+'  function adaptQuality(raw){ GS.nextScreen?.frame(raw); }\n'+code.slice(b);
+      let s=code.slice(0,a)+'  function adaptQuality(raw){ GS.nextScreen?.frame(raw); }\n'+code.slice(b);
+      s=anchor(s,'GS.elapsed += dt;', 'if(GS.stage?.paused)return; GS.elapsed += dt;');
+      s=anchor(s,'GAME.carGroup.position.set(', 'GS.stage?.drive(dt); GAME.carGroup.position.set(');
+      s=anchor(s,'GAME.updateAltars(dt);','GAME.updateAltars(dt); GS.tickShrines(dt);');
+      for(const call of ['GAME.updatePedestals(dt);','GAME.updateEnemies(dt);','GAME.updateAim(dt);']){
+        s=anchor(s,call,'if(!GS.stage)'+call);
+      }
+      const phases='GAME.updatePhases(dt); GAME.updateHints(dt); GAME.updateMinimap(dt);';
+      return anchor(s,phases,'if(!GS.stage){'+phases+'}');
+    }
+    if(id===resolve(src,'world/chubziks.ts')){
+      let s=anchor(read(id),'offer.x, 7.6','offer.x, 11.6');
+      s=anchor(s,'timerA.x, 9.2','timerA.x, 14.2');
+      return anchor(s,'if (!GAME.NET.client) altarGuards','if (!GS.stage && !GAME.NET.client) altarGuards');
+    }
+    if(id===resolve(src,'world/finale.ts')){
+      return anchor(read(id),'resInit = true; seedResidents();','resInit = true; if(!GS.stage)seedResidents();');
     }
     if(id===resolve(base,'node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js')){
       // post.ts already restores the r128 blur and RGB sum. In r128 each of the
@@ -64,7 +83,9 @@ const variant = {
     }
     if(id===resolve(src,'game/shop.ts')){
       // The original cool white crosses the 1.15 HDR luma threshold at 1.25x.
-      return anchor(read(id),'const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 0xffe9b0 })',
+      let s=anchor(read(id),'deliverBombs(rigs,dt);','if(!GS.stage)deliverBombs(rigs,dt);');
+      s=anchor(s,'else bombRefill(B.by, m);','else if(!GS.stage)bombRefill(B.by, m);');
+      return anchor(s,'const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 0xffe9b0 })',
         'const uswMat = GAME.glow(new THREE.MeshBasicMaterial({ color: 0xf6fbff })');
     }
     if(id===resolve(src,'weapons/bullets.ts')){
@@ -86,9 +107,11 @@ const variant = {
       const feed='if (GAME.altars[0]) shot(c4, GAME.altars[0].x, 2.6, GAME.altars[0].z, 5.5);';
       let code=anchor(read(id),feed,`if (GAME.altars[0]) {
         const a=GAME.altars[0], saved=a.g.visible;
-        try { a.g.visible=true; shot(c4,a.x,2.1,a.z,5.5); }
+        try { a.g.visible=true; GS.tickShrines(0); shot(c4,a.x,4.2,a.z,7.3); }
         finally { a.g.visible=saved; }
       }`);
+      code=anchor(code,'const r = window.claude ?', 'if(GS.rehearsal)return; const r = window.claude ?');
+      code=anchor(code,'const box = document.getElementById(\'how\');', "if(GS.rehearsal)return; const box = document.getElementById('how');");
       // Thumbnails use their own orthographic cameras, independent of the driver.
       for(const saved of ['keep','keepCam']){
         const call='rp.camera = cam; GS.composer.render(); rp.camera = '+saved+';';
@@ -135,7 +158,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="160">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="161">');
       html=anchor(html,"0/5 · 0/5 · 0/5","0/5 · 0/5 · 0/5 · 0/5 · 0/5");
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');
