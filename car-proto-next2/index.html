@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="chubz-build" content="162">
+<meta name="chubz-build" content="163">
 <!-- const BUILD = 153 : the text pages of build 136 and older look for to see an update -->
 <!-- Cinderwatch • https://github.com/kevintngo/cinderwatch • MIT License
 Copyright (c) 2026 kevintngo
@@ -55311,6 +55311,70 @@ function imprint() {
 		for (const s of [-1, 1]) line(c, bone, 14, 66 * s, 363, 157 * s, 345);
 	}, 9900);
 }
+// eye-print.js
+var eyeInk = `
+varying vec3 vEyeUV;
+uniform float lid[5];
+uniform vec2 gaze;
+float coverage(float d, float aa) {
+  return 1.0 - smoothstep(-aa, aa, d);
+}
+vec3 paintEyes(vec3 base) {
+  vec2 uv = vEyeUV.xy;
+  vec2 pixel = fwidth(uv);
+  if (vEyeUV.z < .99) return base;
+  float front = step(.5,uv.y);
+  float column = floor(uv.x*3.0 - .5*front);
+  if (column < 0.0 || column >= 3.0-front) return base;
+  vec2 center = vec2((column+.5+.5*front)/3.0, .255+.49*front);
+  vec2 size = vec2(.143,.198);
+  vec2 p = (uv-center)/size;
+  float aa = clamp(.45*max(pixel.x/size.x,pixel.y/size.y),.015,.26);
+  float aperture = lid[int(column+3.0*front)];
+  vec3 ink = vec3(.009,.009,.038);
+  // Upper and lower lids close over the iris, keeping the pupil round.
+  float curve = .21*(1.0-p.x*p.x);
+  float slit = abs(p.y-curve) - .104;
+  float outline = mix(slit,length(p)-.97,aperture);
+  float edge = max(outline,abs(p.x)-.96);
+  float inside = mix(slit+.14,length(p)-.79,aperture);
+  vec2 iris = p - gaze;
+  vec3 white = vec3(.94,.88,.72);
+  vec3 amber = mix(vec3(.71,.16,.008),vec3(1.,.53,.018),smoothstep(-.4,.4,iris.y));
+  vec3 color = mix(white,amber,coverage(length(iris)-.563,aa));
+  color = mix(color,ink,coverage(length(iris)-.365,aa));
+  color = mix(color,vec3(1.),coverage(length(iris+vec2(.17,.21))-.138,aa));
+  color = mix(ink,color,coverage(inside,aa)*smoothstep(.15,.55,aperture));
+  return mix(base,color,coverage(edge,aa));
+}
+`;
+function printEyes(cube) {
+	const lid = /* @__PURE__ */ new Float32Array(5), gaze = new THREE.Vector2();
+	const mat = cube.material;
+	mat.userData.lid = lid;
+	mat.onBeforeCompile = (shader) => {
+		shader.uniforms.lid = { value: lid };
+		shader.uniforms.gaze = { value: gaze };
+		shader.vertexShader = "varying vec3 vEyeUV;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vEyeUV=vec3(uv.x,1.0-uv.y,normal.y);");
+		shader.fragmentShader = eyeInk + shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight=paintEyes(outgoingLight);\n#include <opaque_fragment>");
+	};
+	mat.customProgramCacheKey = () => "little-angel-eyes-v1";
+	const opened = (/* @__PURE__ */ new Float32Array(5)).fill(-10);
+	let prev = null;
+	return (t, n, dx, dz) => {
+		const a = cube.rotation.y, c = Math.cos(a), s = Math.sin(a);
+		const reach = .19 / Math.max(3, Math.hypot(dx, dz));
+		gaze.set((c * dx - s * dz) * reach, (s * dx + c * dz) * reach);
+		for (let i = 0; i < 5; i++) {
+			if (prev !== null && prev <= i && i < n) opened[i] = t;
+			const rise = THREE.MathUtils.smoothstep(t - opened[i], 0, .145);
+			const blink = (t + i * 1.29) % 6.45;
+			const shut = 1 - THREE.MathUtils.smoothstep(Math.abs(blink - .085), .016, .085);
+			lid[i] = i < n ? rise * (n < 5 && t - opened[i] > .7 ? 1 - shut : 1) : 0;
+		}
+		prev = n;
+	};
+}
 // ../../car-proto-next/src/world/finale.ts
 function createFinale(GAME) {
 	const angel = {
@@ -55850,82 +55914,84 @@ function angelArt(GAME, angel, g, S, eyeCount) {
 	face.material.color.setScalar(.5);
 	face.position.set(0, 0, S / 2 + .03);
 	cube.add(face);
-	const mkEye = (open) => {
-		const e = GAME.mkCanvas(96), x = e.getContext("2d");
-		x.lineWidth = 7;
-		x.strokeStyle = "#0c1c4a";
-		if (open) {
-			x.beginPath();
-			x.arc(48, 48, 38, 0, 6.283);
-			x.fillStyle = "#fffaf0";
-			x.fill();
-			x.stroke();
-			x.fillStyle = "#ffb040";
-			x.beginPath();
-			x.arc(48, 50, 22, 0, 6.283);
-			x.fill();
-			x.fillStyle = "#0c1c4a";
-			x.beginPath();
-			x.arc(48, 50, 11, 0, 6.283);
-			x.fill();
-			x.fillStyle = "#fff";
-			x.beginPath();
-			x.arc(40, 40, 6, 0, 6.283);
-			x.fill();
-		} else {
-			x.lineCap = "round";
-			x.beginPath();
-			x.moveTo(12, 44);
-			x.quadraticCurveTo(48, 78, 84, 44);
-			x.stroke();
+	if (eyeCount) {
+		const mkEye = (open) => {
+			const e = GAME.mkCanvas(96), x = e.getContext("2d");
+			x.lineWidth = 7;
+			x.strokeStyle = "#0c1c4a";
+			if (open) {
+				x.beginPath();
+				x.arc(48, 48, 38, 0, 6.283);
+				x.fillStyle = "#fffaf0";
+				x.fill();
+				x.stroke();
+				x.fillStyle = "#ffb040";
+				x.beginPath();
+				x.arc(48, 50, 22, 0, 6.283);
+				x.fill();
+				x.fillStyle = "#0c1c4a";
+				x.beginPath();
+				x.arc(48, 50, 11, 0, 6.283);
+				x.fill();
+				x.fillStyle = "#fff";
+				x.beginPath();
+				x.arc(40, 40, 6, 0, 6.283);
+				x.fill();
+			} else {
+				x.lineCap = "round";
+				x.beginPath();
+				x.moveTo(12, 44);
+				x.quadraticCurveTo(48, 78, 84, 44);
+				x.stroke();
+			}
+			const m = new THREE.SpriteMaterial({
+				map: GAME.srgbTex(e),
+				transparent: true,
+				alphaTest: .3
+			});
+			m.color.setScalar(.6);
+			return m;
+		};
+		const eyeOpen = mkEye(true), eyeShut = mkEye(false);
+		for (let i = 0; i < eyeCount; i++) {
+			const f = i % 5, u = GAME.rand(-.42, .42) * S, v = GAME.rand(-.42, .42) * S, h = S / 2 + .15;
+			const p = f === 0 ? [
+				u,
+				h,
+				v
+			] : f === 1 ? [
+				h,
+				u,
+				v
+			] : f === 2 ? [
+				u,
+				v,
+				h
+			] : f === 3 ? [
+				-h,
+				u,
+				v
+			] : [
+				u,
+				v,
+				-h
+			];
+			if (f === 2 && Math.abs(u) < S * .36 && v > -S * .25 && v < S * .18) {
+				i--;
+				continue;
+			}
+			const s = new THREE.Sprite(eyeOpen), sc = GAME.rand(.7, 1.5);
+			s.position.set(p[0], p[1], p[2]);
+			s.scale.set(sc, sc, 1);
+			cube.add(s);
+			angel.eyes.push({
+				s,
+				t: GAME.rand(.5, 4),
+				sc
+			});
 		}
-		const m = new THREE.SpriteMaterial({
-			map: GAME.srgbTex(e),
-			transparent: true,
-			alphaTest: .3
-		});
-		m.color.setScalar(.6);
-		return m;
-	};
-	const eyeOpen = mkEye(true), eyeShut = mkEye(false);
-	for (let i = 0; i < eyeCount; i++) {
-		const f = i % 5, u = GAME.rand(-.42, .42) * S, v = GAME.rand(-.42, .42) * S, h = S / 2 + .15;
-		const p = f === 0 ? [
-			u,
-			h,
-			v
-		] : f === 1 ? [
-			h,
-			u,
-			v
-		] : f === 2 ? [
-			u,
-			v,
-			h
-		] : f === 3 ? [
-			-h,
-			u,
-			v
-		] : [
-			u,
-			v,
-			-h
-		];
-		if (f === 2 && Math.abs(u) < S * .36 && v > -S * .25 && v < S * .18) {
-			i--;
-			continue;
-		}
-		const s = new THREE.Sprite(eyeOpen), sc = GAME.rand(.7, 1.5);
-		s.position.set(p[0], p[1], p[2]);
-		s.scale.set(sc, sc, 1);
-		cube.add(s);
-		angel.eyes.push({
-			s,
-			t: GAME.rand(.5, 4),
-			sc
-		});
+		angel.eyeMats = [eyeOpen, eyeShut];
 	}
-	angel.eyeMats = [eyeOpen, eyeShut];
 	const wc = GAME.mkCanvas(256, 320), w = wc.getContext("2d");
 	w.lineJoin = "round";
 	w.strokeStyle = "#3a6ad0";
@@ -56036,19 +56102,7 @@ function littleAngel(G, A) {
 		s.position.set(sd * 3.1, -.4, -sd * 3.1);
 		s.scale.set(4.2, 5.2, 1);
 	}
-	const eyes = [
-		[-2.55, -1.7],
-		[0, -1.7],
-		[2.55, -1.7],
-		[-1.4, 1.8],
-		[1.4, 1.8]
-	].map(([x, z]) => {
-		const s = new THREE.Sprite(angel.eyeMats[1]);
-		s.position.set(x, 4.88, z);
-		s.scale.set(2.35, 2.35, 1);
-		cube.add(s);
-		return s;
-	});
+	const updateEyes = printEyes(cube);
 	g.scale.setScalar(.5);
 	let fed = null, chew = 0;
 	return (dt) => {
@@ -56065,11 +56119,7 @@ function littleAngel(G, A) {
 		cube.rotation.y = Math.PI / 4 - .22 + .085 * Math.sin(t * 1.65);
 		g.position.y = 4.85 + .16 * Math.sin(t * 2.4) + bite * 2;
 		for (const { s, sd } of angel.wings) s.material.rotation = sd * (.14 + .24 * Math.sin(t * 5));
-		eyes.forEach((s, i) => {
-			s.material = angel.eyeMats[i < A.n ? 0 : 1];
-			const k = 2.35 + (i === fed - 1 ? chew * 1.7 : 0);
-			s.scale.set(k, k, 1);
-		});
+		updateEyes(t, A.n, G.car.pos.x - A.x, G.car.pos.z - A.z);
 		chew = Math.max(0, chew - dt);
 	};
 }
@@ -56912,7 +56962,7 @@ function startStage(G) {
 	if (!GS.rehearsal) {
 		const a = document.createElement("a");
 		a.textContent = "▶  BOMB VOYAGE!";
-		a.href = "?scene=altar&v=162";
+		a.href = "?scene=altar&v=163";
 		a.style.cssText = "font:20px Londrina,system-ui;color:#ffc857;text-decoration:none;letter-spacing:1px";
 		document.querySelector("#lobbyStep").append(a);
 		return;

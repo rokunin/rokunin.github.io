@@ -74,7 +74,9 @@ const variant = {
       const start=s.indexOf('    const cube = new THREE.Mesh(new THREE.BoxGeometry(S, S, S)');
       const end=s.indexOf('    const ray = new THREE.Mesh',start);
       if(start<0||end<=start)throw Error('Missing cube angel artwork');
-      const art=anchor(s.slice(start,end),'i < 34;','i < eyeCount;');
+      let art=anchor(s.slice(start,end),'i < 34;','i < eyeCount;');
+      art=anchor(art,'const mkEye = open =>','if(eyeCount){ const mkEye = open =>');
+      art=anchor(art,'angel.eyeMats = [eyeOpen, eyeShut];','angel.eyeMats = [eyeOpen, eyeShut]; }');
       return s.slice(0,start)+'    angelArt(GAME,angel,g,S,34);\n'+s.slice(end)+
         '\nexport function angelArt(GAME,angel,g,S,eyeCount){\n'+art+'    return {cube,face,halo};\n}\n';
     }
@@ -165,7 +167,7 @@ const variant = {
   },
   transformIndexHtml:{
     order:'pre', handler(html){
-      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="162">');
+      html=anchor(html,'<meta name="chubz-build" content="153">','<meta name="chubz-build" content="163">');
       html=anchor(html,"0/5 · 0/5 · 0/5","0/5 · 0/5 · 0/5 · 0/5 · 0/5");
       html=anchor(html,'<title>Car Proto — isometric</title>','<title>CHUBZ • Wasteland — Next 2</title>');
       html=anchor(html,'<h1>CAR PROTO</h1>', '<h1>CHUBZ <span>WASTELAND</span></h1>');

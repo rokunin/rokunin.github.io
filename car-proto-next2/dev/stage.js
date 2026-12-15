@@ -146,7 +146,7 @@ function controls(G,stage){
 export function startStage(G){
   if(!GS.rehearsal){
     const a=document.createElement('a');
-    a.textContent='▶  BOMB VOYAGE!';a.href='?scene=altar&v=162';
+    a.textContent='▶  BOMB VOYAGE!';a.href='?scene=altar&v=163';
     a.style.cssText='font:20px Londrina,system-ui;color:#ffc857;text-decoration:none;letter-spacing:1px';
     document.querySelector('#lobbyStep').append(a);
     return;

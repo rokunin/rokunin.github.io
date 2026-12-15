@@ -1,8 +1,9 @@
-import {T,cyl,group} from '../../car-proto-next/dev/lab4/kit.js';
+import {cyl,group} from '../../car-proto-next/dev/lab4/kit.js';
+import {printEyes} from './eye-print.js';
 import {GS} from '../../car-proto-next/src/game/state.ts';
 import {angelArt} from '../../car-proto-next/src/world/finale.ts';
 
-// The little angel borrows its smile, wings, halo and eyes from the blue one.
+// The little angel borrows its smile, wings and halo from the blue one.
 function expression(G,pose){
   const cv=G.mkCanvas(256),c=cv.getContext('2d');
   c.fillStyle=c.strokeStyle='#111933';c.lineWidth=11;c.lineCap='round';
@@ -43,11 +44,7 @@ export function littleAngel(G,A){
     s.position.set(sd*3.1,-.4,-sd*3.1);
     s.scale.set(4.2,5.2,1);
   }
-  // Five eyelids replace the five dashboard lights. No randomly scattered eyes.
-  const eyes=[[-2.55,-1.7],[0,-1.7],[2.55,-1.7],[-1.4,1.8],[1.4,1.8]].map(([x,z])=>{
-    const s=new T.Sprite(angel.eyeMats[1]);
-    s.position.set(x,4.88,z);s.scale.set(2.35,2.35,1);cube.add(s);return s;
-  });
+  const updateEyes=printEyes(cube);
   g.scale.setScalar(.5);
   let fed=null,chew=0;
   return dt=>{
@@ -64,11 +61,7 @@ export function littleAngel(G,A){
     cube.rotation.y=Math.PI/4-.22+.085*Math.sin(t*1.65);
     g.position.y=4.85+.16*Math.sin(t*2.4)+bite*2;
     for(const {s,sd} of angel.wings)s.material.rotation=sd*(.14+.24*Math.sin(t*5));
-    eyes.forEach((s,i)=>{
-      s.material=angel.eyeMats[i<A.n?0:1];
-      const k=2.35+(i===fed-1?chew*1.7:0);
-      s.scale.set(k,k,1);
-    });
+    updateEyes(t,A.n,G.car.pos.x-A.x,G.car.pos.z-A.z);
     chew=Math.max(0,chew-dt);
   };
 }

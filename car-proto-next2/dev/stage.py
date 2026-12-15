@@ -1,5 +1,5 @@
 """Run the in-game rehearsal on desktop and a portrait phone.
-CHROME=... python3 dev/stage.py /tmp/check162
+CHROME=... python3 dev/stage.py /tmp/check163
 """
 from pathlib import Path
 import sys
@@ -20,7 +20,9 @@ for size,fps,seed in [((1280,720),60,7),((390,844),30,19)]:
           let cargo=0,riders=0,tow=false,jump=false,arc=false,prompt=false;
           const offset=d.ISO_OFFSET.clone(),opened=new Set();
           const die=d.scene.getObjectByName('Rubber stamp'), ink=d.scene.getObjectByName('Seal print');
-          let contact=false,openEye;
+          let contact=false,blink=false,opening=false;
+          const lid=face?.material.userData.lid;
+          if(lid?.length!==5 || face.children.some(n=>n.isSprite))throw Error('eye shader');
           if(!face || face.geometry.parameters.width*face.parent.scale.x!==4)throw Error('wrong cube '+[face?.geometry.parameters.width,face?.parent.scale.x]);
           if(d.altars.filter(a=>a.g.getObjectByName('Road God')).length!==4)throw Error('preview scope');
           for(let i=0;i<31*a;i++){
@@ -40,16 +42,15 @@ for size,fps,seed in [((1280,720),60,7),((390,844),30,19)]:
               if(!contact)throw Error('misaligned stamp');
             }
             if(i>8*a && (!ink.visible || die.visible))throw Error('stamp failed to lift');
-            const eyes=face.children.filter(n=>n.isSprite);
-            if(eyes.length!==5)throw Error('wrong eye count');
-            if(A.n===3 && !openEye)openEye=eyes[0].material;
-            const count=eyes.filter(n=>n.material===openEye).length;
-            if(count!==A.n)throw Error('eye progress');
-            opened.add(count);
+            if(lid.some((v,j)=>!(v>=0 && v<=1) || (j>=A.n && v!==0)))throw Error('lid state');
+            if(A.n===3 && lid[0]<.1)blink=true;
+            if(A.n===4 && lid[3]>0 && lid[3]<1)opening=true;
+            if(lid.slice(0,A.n).every(v=>v===1))opened.add(A.n);
             if(i%a===0 && (d.camera.position.distanceTo(d.camFocus.clone().add(offset))>1.5 ||
                !d.ISO_OFFSET.equals(offset) || d.camera.zoom!==1))throw Error('camera left the game rig');
           }
-          if(!contact || opened.size!==3)throw Error('missed event');
+          if(!contact || !blink || !opening || opened.size!==3 || lid.some(v=>v!==1))
+            throw Error('missed event '+[contact,blink,opening,...opened,...lid]);
           return [cargo,d.swarm.find(o=>o.rig)?.rig.cargo,riders,tow,jump,arc,prompt,
                   [...poses].sort(),A.n,A.done,d.altarsDone,d.cart.riders.length,d.elapsed<30];
         """,fps)

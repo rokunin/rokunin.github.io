@@ -1,14 +1,14 @@
-# CHUBZ Wasteland · Next 2 · build 162
+# CHUBZ Wasteland · Next 2 · build 163
 
 Рабочая площадка [car-proto-next2](https://rokunin.github.io/car-proto-next2/) собирается из `car-proto-next` (build 153, коммит `bc6343ec`) и модулей в этом каталоге. База и лаборатории остаются самостоятельными. На сервере рядом с игрой нужны `../car-proto-next/trystero.js` и `../car-proto-next/assets/rubber_riffs.mp3`.
 
-## Bomb Voyage! · 162
+## Bomb Voyage! · 163
 
-[Сценарий в игре](https://rokunin.github.io/car-proto-next2/?scene=altar&v=162) запускается по ссылке или из лобби. Пробел ставит сцену на паузу, R повторяет заезд, Esc возвращает в лобби. Старый адрес `film/` ведёт сюда.
+[Сценарий в игре](https://rokunin.github.io/car-proto-next2/?scene=altar&v=163) запускается по ссылке или из лобби. Пробел ставит сцену на паузу, R повторяет заезд, Esc возвращает в лобби. Старый адрес `film/` ведёт сюда.
 
 - `stage.js` задаёт путь багги и события на карте Next 2. Сценарий отключает подключение к лобби, обычные волны и лишний HUD. Полоса проезда освобождается, одно гнездо ставится на пути, у третьего алтаря уже открыты три глаза. Удар бревна не сбивает машину с маршрута. Захват чубзов, подбор, бросок, освобождение и кормление выполняет игра. Для узких экранов меняется направление подъезда. Камера штатная.
 - `shrine.js` оформляет все пять алтарей в обычных заездах. `road-god.webp` содержит четыре выражения в сетке 2 × 2. Поза и пять фар зависят от состояния действующего алтаря. Маска становится полупрозрачной, когда закрывает багги.
-- `little-angel.js` заменяет только третий алтарь в сценарии. Общая функция `angelArt` собирает большого синего ангела и маленького кораллового. Пять глаз маленького показывают прогресс кормления. [Вариант с прежней маской](https://rokunin.github.io/car-proto-next2/?scene=altar&idol=hotrod&v=162) доступен для сравнения.
+- `little-angel.js` заменяет только третий алтарь в сценарии. Общая функция `angelArt` собирает большого синего ангела и маленького кораллового. Модуль `eye-print.js` рисует пять глаз в шейдере верхней грани маленького куба. Зрачки смотрят на машину, веки открываются по одному за каждого чубза. При заполнении моргание прекращается. [Вариант с прежней маской](https://rokunin.github.io/car-proto-next2/?scene=altar&idol=hotrod&v=163) доступен для сравнения.
 - `film/print.js` рисует текстуры. Радиус и поворот оттиска берутся от круглой печати в `stage.js`. Транспаранты и штамп пока только в сценарии. Старый эксперимент с монтажом хранится в `dev/film` и собирается отдельно в `preview/`.
 
 ## Сборка из корня репозитория
@@ -23,13 +23,13 @@ python3 car-proto-next2/dev/release.py --mobile
 python3 car-proto-next2/dev/smoke.py
 python3 car-proto-next2/dev/smoke.py --visibility
 python3 car-proto-next2/dev/smoke.py --suite
-node car-proto-next2/dev/build.mjs --test /tmp/chubz162
-python3 car-proto-next2/dev/stage.py /tmp/chubz162
-python3 car-proto-next2/dev/pacing.py /tmp/chubz162
-python3 car-proto-next2/dev/pacing.py /tmp/chubz162 --coop
-python3 car-proto-next2/dev/raids.py /tmp/chubz162
-python3 car-proto-next2/dev/raids.py /tmp/chubz162 --coop
-python3 car-proto-next2/dev/drive.py /tmp/chubz162 465
+node car-proto-next2/dev/build.mjs --test /tmp/chubz163
+python3 car-proto-next2/dev/stage.py /tmp/chubz163
+python3 car-proto-next2/dev/pacing.py /tmp/chubz163
+python3 car-proto-next2/dev/pacing.py /tmp/chubz163 --coop
+python3 car-proto-next2/dev/raids.py /tmp/chubz163
+python3 car-proto-next2/dev/raids.py /tmp/chubz163 --coop
+python3 car-proto-next2/dev/drive.py /tmp/chubz163 465
 ```
 
 Собирать и коммитить `car-proto-next2/index.html` вместе с исходниками. Vite применяет изменения к общей базе при сборке. При переносе на следующую версию базы проверить привязки в `build.mjs` и номер сборки. Скрипт останавливается, если ожидаемая строка исчезла либо повторилась.

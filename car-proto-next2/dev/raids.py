@@ -1,5 +1,5 @@
 """Next 2 encounters and first delivery, with an optional four-tab local lobby.
-CHROME=... python3 dev/raids.py /tmp/check162 [--coop]
+CHROME=... python3 dev/raids.py /tmp/check163 [--coop]
 """
 from pathlib import Path
 import sys
