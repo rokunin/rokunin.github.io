@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CHUBZ • Bomb Voyage!</title>
+<style>
+/*fonts*/
+*{box-sizing:border-box}html,body{background:#100d17;margin:0;height:100%;overflow:hidden;color:#fff4d8;font-family:Londrina,Arial,sans-serif}
+body,main,#loading{display:grid;place-items:center}
+main{width:min(100vw,177.77778vh);height:min(100vh,56.25vw);position:relative;overflow:hidden;background:#241727;touch-action:manipulation}
+canvas,video{width:100%;height:100%;position:absolute;inset:0;display:block}
+#loading{position:absolute;inset:0;background:#221420;font-size:clamp(23px,6vw,88px);z-index:5}
+#loading b{transform:rotate(-5deg);color:#ff7738;text-shadow:3px 4px #0f0b18,-1px -1px #ffedb9}
+nav{display:flex;position:absolute;bottom:0;left:0;right:0;align-items:center;gap:8px;padding:24px 2% 1.4%;background:linear-gradient(transparent,#12091ad9);transition:opacity .32s;opacity:0}
+main.active nav,nav:has(:focus-visible){opacity:1}button{background:none;color:#fff2d6;min-width:32px;border:0;padding:5px;font:20px Londrina,Arial;cursor:pointer;line-height:1}
+button:hover{color:#ff8343}input{width:0;flex:1;cursor:pointer;accent-color:#ff733a;margin:0 6px}time{font-size:15px;letter-spacing:1px}
+#sound{font-size:15px;letter-spacing:1px}#shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 49%,transparent 46%,#22051e45 110%)}
+[hidden]{display:none!important}.capture nav,.capture #shade{display:none}
+
+main:not(.active) nav:not(:has(:focus-visible)){visibility:hidden}
+main.muted:not(.active) nav:not(:has(:focus-visible)){visibility:visible;opacity:1;background:none;pointer-events:none}
+main.muted:not(.active) nav:not(:has(:focus-visible))>*{visibility:hidden}
+main.muted:not(.active) nav:not(:has(:focus-visible)) #sound{visibility:visible;pointer-events:auto;background:#201322a6;border-radius:4px;padding:6px 10px}
+@media(max-height:460px){button{min-width:28px}nav{gap:4px}#sound{font-size:13px}}
+</style></head>
+<body><main id="stage">
+<canvas></canvas><div id="shade"></div>
+<div id="loading"><b>BOMB VOYAGE!</b></div>
+<nav aria-label="Playback"><button id="pause" aria-label="Play or pause">Ⅱ</button>
+<input id="time" type="range" min="0" max="29" value="0" step=".01" aria-label="Time">
+<time>0:00</time><button id="sound">SOUND OFF</button>
+<button id="full" aria-label="Fullscreen">⛶</button></nav>
+</main><script type="module" src="./player.js"></script></body></html>
