@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Красный шпиль · Пустынная застава</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--text:#fff0cc;--ink:#362126;--panel:#301d25f7;--honey:#ffc261;--pad:clamp(12px,2vw,27px);font:600 14px/1.2 'Segoe UI',Arial,sans-serif;color:var(--text);background:#f7bc89}
+body{margin:0;position:fixed;inset:0;overflow:hidden;user-select:none;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
+canvas:active{cursor:grabbing}
+svg{width:21px;height:21px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;border:none;outline:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:none;transition:background .13s,transform .12s, color .15s;gap:9px}
+button:focus-visible{outline:3px solid white;outline-offset:2px}
+button:active{transform:translateY(1px) scale(.97)}
+.hud{position:absolute;inset:0;pointer-events:none;transition:opacity .16s}
+.hud.off{opacity:0}.hud.off button{pointer-events:none}
+header{position:absolute;top:calc(var(--pad) + env(safe-area-inset-top));left:var(--pad);right:var(--pad);display:flex;align-items:flex-start;justify-content:space-between}
+.panel{background:var(--panel);box-shadow:0 3px 0 #5d332971,0 5px 14px #74332924,inset 0 0 0 1px #ffffff19;border:1.5px solid #311a20;border-radius:14px}
+.meter{display:flex;gap:12px;padding:12px 16px 13px 13px;align-items:center}
+.meter svg{width:34px;height:36px;color:var(--honey);stroke-width:1.4}
+.info{width:162px}
+.title{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:14px}
+#value{color:var(--honey);font-variant-numeric:tabular-nums;font-weight:750}
+.track{margin-top:8px;height:7px;background:#6a4441;mask-image:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);position:relative}
+.track div{height:100%;position:absolute;inset:0;transition:width .18s;background:var(--honey)}
+#lag{background:#ff7542;transition:width .55s .15s}
+.controls{display:flex;gap:9px}
+.controls button{height:45px;min-width:45px;border-radius:12px;pointer-events:auto}
+#reset{padding:0 15px 0 12px}
+.controls button:hover{color:var(--honey);background:#4c2b2d}
+#mute[aria-pressed=true] .waves,#mute[aria-pressed=false] .slash{display:none}
+footer{position:absolute;bottom:calc(15px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:12px;align-items:center;white-space:nowrap}
+nav{padding:5px;display:flex;gap:4px;border-radius:16px!important}
+nav button{height:52px;padding:0 13px 0 14px;gap:9px;border-radius:10px;pointer-events:auto;font-size:15px;font-weight:650}
+nav button:hover{background:#ffffff13}
+nav button[aria-pressed=true]{background:linear-gradient(#ffd47d,#ffaf49);color:#361e24;box-shadow:inset 0 1px 0 #fff4b3,0 2px 3px #1c0a16}
+nav svg{width:28px;height:28px;stroke-width:1.65}
+kbd{font:600 11px/18px 'Segoe UI',sans-serif;text-align:center;min-width:18px;border-radius:4px;background:#ffdab018;border:1px solid #f6ce9a34;color:#dcc0a5;margin-left:4px}
+[aria-pressed=true] kbd{background:#8c4b1617;border-color:#7f40194f;color:#71381b}
+#help{display:flex;align-items:center;gap:18px;color:#381e24;font-size:12px;font-weight:700;letter-spacing:.05px;text-shadow:0 1px 0 #ffd7a6,0 0 6px #ffdab0,0 0 12px #ffca95}
+#help span{display:flex;align-items:center;gap:5px}
+#help svg{height:17px;width:17px;filter:drop-shadow(0 1px 0 #ffd9ad)}
+#touch{display:none}
+#aim{position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:31px;height:31px;filter:drop-shadow(0 1px 2px #301120aa);color:#fff4ca}
+#aim svg{width:100%;height:100%;stroke-width:1.65}
+#restore{font-size:16px;font-weight:700;pointer-events:auto;padding:14px 22px;color:var(--ink);background:var(--honey);margin-bottom:4px}
+[hidden]{display:none!important}
+#fail{position:absolute;top:44%;left:10%;right:10%;color:#442629;text-align:center}
+@media(max-width:610px) and (pointer:fine){#help{font-size:11px;gap:11px}kbd{display:none}}
+@media(max-width:380px) and (pointer:fine){#help{gap:7px;font-size:10px}#help svg{width:13px}}
+@media(pointer:coarse){#help,kbd{display:none}#touch{display:block;font-size:12px;color:#3b2020;text-shadow:0 1px 2px #ffdab6,0 0 8px #ffdab6}}
+@media(max-width:610px){.meter{padding:9px 11px 10px;gap:7px}.meter svg{width:25px;height:28px}.title{font-size:12px;gap:7px}.info{width:125px}.track{height:6px;margin-top:6px}.controls{gap:6px}.controls button{min-width:38px;height:40px}#reset{padding:0 9px}#reset span{display:none}nav button{padding:0 10px;font-size:14px;gap:6px;height:46px}nav svg{width:24px;height:24px}nav{gap:2px}footer{bottom:calc(12px + env(safe-area-inset-bottom));gap:10px}}
+@media(max-width:365px){.meter svg{display:none}nav button{padding:0 7px}}
+@media(max-height:560px){#touch,#help,kbd,#reset span{display:none}footer{bottom:7px;gap:5px}nav button{height:34px;font-size:13px}nav svg{width:21px;height:21px}nav{padding:3px}.meter{padding:6px 10px;gap:6px}.meter svg{width:24px;height:26px}.info{width:112px}.title{font-size:11px;gap:4px}.track{height:4px;margin-top:5px}.controls button{height:37px;min-width:37px}#reset{padding:0 9px}header{top:10px;left:10px;right:10px}}
+
+.controls>button{padding:0 12px}.controls .square{padding:0}.controls button#save{background:#ffc365;color:#362126}
+#look{display:flex;position:absolute;top:calc(var(--pad) + 76px);left:var(--pad);align-items:flex-start;gap:6px;flex-direction:column;pointer-events:auto}
+#look section{display:flex;flex-direction:column;padding:6px;width:204px;gap:3px}
+#look button{justify-content:flex-start;padding:0 10px;min-height:36px;border-radius:9px;font-size:13px}
+#look button:hover{background:#ffffff10}#look button span{margin-left:auto;color:var(--honey)}
+#look svg{width:19px;height:19px;color:#ffd990}#look label{display:flex;align-items:center;padding:6px 11px 10px;gap:10px}input[type=range]{width:100%;accent-color:#ffbd5a;cursor:pointer}#look .rule{border-top:1px solid #ffd48729;margin:1px 7px 3px}
+#look section[hidden]{display:none}#hint{display:none}#msg{position:absolute;z-index:3;left:50%;bottom:123px;transform:translateX(-50%);padding:11px 17px;font-size:13px;max-width:90%;text-align:center;pointer-events:none}
+#edittools{pointer-events:auto;display:flex;align-items:center;padding:4px;gap:5px}
+#edittools button,#edittools select{height:34px;font:inherit;padding:5px 11px;border:none;color:var(--text);background:#ffffff0c;border-radius:8px;cursor:pointer}#edittools option{color:#301d25}
+#edittools button:hover{color:var(--honey)}#edittools button[aria-pressed=true]{background:#ffba56;color:var(--ink)}
+#look #settings{display:none}.title{gap:8px}.info{width:169px}
+@media(max-width:1000px),(max-height:670px){#look #settings{display:flex}#look:not(.open) section{display:none}#look.open #settings{color:#ffbb65}#look{top:calc(var(--pad) + 68px)}.controls span{display:none}.controls>button{padding:0}#help{font-size:11px}kbd{display:none}}
+@media(max-width:610px){.info{width:116px}.title{font-size:11px}.meter{padding:8px}.meter svg{display:none}.controls{gap:4px}.controls button{height:36px;min-width:34px;max-width:38px}.controls svg{width:17px}.controls #mute{display:none}#look{top:64px}nav button{gap:4px;font-size:12px;padding:0 8px}nav svg{width:18px}#help{display:none}#touch{display:block}#edittools button,#edittools select{font-size:12px;padding:0 7px}#msg{bottom:148px;width:max-content}kbd{display:none}}
+@media(max-height:550px){#look{top:57px}#look button{min-height:29px}#look section{gap:0}#msg{bottom:85px}}
+</style></head><body>
+<canvas id="scene" aria-label="Красный шпиль. Удар по клику, перетаскивание двигает камеру."></canvas>
+<div class="hud">
+<header>
+<div class="meter panel">
+<svg viewBox="0 0 36 40"><path d="M2 34h32M5 34V23l5-2V10l6-3v5l6-3V4l5-2v18l4 2v12M10 21v13m17-14v14" fill="#ffc15d22"/><path d="m18.5 15 5 6-5 6-5-6zM16 34v-4h5v4"/><path d="m18.5 19 1.7 2-1.7 2-1.7-2z" fill="currentColor" stroke="none"/></svg>
+<div class="info"><div class="title"><span>Красный шпиль</span><span id="value">100%</span></div><div class="track"><div id="lag"></div><div id="hp"></div></div></div>
+</div>
+<div class="controls">
+
+<button class="panel" id="open" title="Загрузить JSON"><svg viewBox="0 0 24 24"><path d="M2 19V5h7l2 3h10v3M2 19l3-8h18l-3 8z"/></svg><span>Открыть</span></button>
+<button class="panel" id="save" title="Сохранить сцену в JSON"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg><span>Сохранить</span></button>
+<input hidden id="file" type="file" accept=".json,application/json">
+<button class="panel square" id="mute" aria-label="Выключить звук" title="Звук (M)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15.5 8.8a4.4 4.4 0 0 1 0 6.4M18.4 5.8a8.6 8.6 0 0 1 0 12.4"/><path class="slash" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button class="panel square" id="focus" aria-label="Исходный ракурс" title="Исходный ракурс (F)"><svg viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4"/><circle cx="12" cy="12" r="4"/></svg></button>
+<button class="panel square" id="reset" title="Вернуть начальное состояние загруженной сцены (R)" aria-label="Заново"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2.4 8M3 4v6h6"/></svg><span>Заново</span></button>
+</div>
+</header>
+
+<aside id="look">
+<button class="panel" id="settings"><svg viewBox="0 0 24 24"><path d="M3 6h8m5 0h5M3 17h3m6 0h9"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg> Вид и свет</button>
+<section class="panel">
+<button id="view" title="Сменить фиксированный ракурс (V)"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3Z"/><circle cx="12" cy="13.5" r="3.6"/></svg>Камера<span></span></button>
+<button id="volume" title="Сравнить свет на плоскости и полусфере (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>Кроны<span></span></button>
+<button id="anim" title="Остановить или запустить анимацию листьев"><svg viewBox="0 0 24 24"><path d="M3 9h12a3 3 0 1 0-3-3m-9 7h15a3 3 0 1 1-3 3M4 17h5"/></svg>Ветер<span></span></button>
+<div class="rule"></div>
+<label title="Повернуть солнце"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><input type="range" min="-180" max="180" step="1" id="light" aria-label="Поворот солнца"></label>
+</section></aside>
+<div class="panel" id="msg" role="status" hidden></div>
+<footer>
+<button id="restore" class="panel" hidden><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2.4 8M3 4v6h6"/></svg>Восстановить башню</button>
+
+<div class="panel" id="edittools" hidden><select id="kind" aria-label="Вид объекта"><option value="acacia">Акация</option><option value="spike">Кактус</option><option value="butte">Скала</option><option value="agave">Агава</option><option value="thorn">Куст</option></select>
+<button id="place" aria-pressed="false">+ Поставить</button><button id="undo" title="Отменить последнее действие">↶ Назад</button></div>
+<nav class="panel" aria-label="Способ разрушения">
+<button title="Отколоть часть камня (1)" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="m5 24 13-13 3 3L8 28l-4 1z" fill="currentColor" fill-opacity=".25"/><path d="M7 5q8-2 15 5t5 15q-4-7-9-11l-2-2Q13 8 7 5z" fill="currentColor"/><path d="m20 8 3-3 4 4-3 3M5 16l3 1m-4 4 3-1m4-7 1 2"/></svg>Скол<kbd>1</kbd></button>
+<button title="Убрать целый блок (2)" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="m16 3 12 6.5v13L16 29 4 22.5v-13zM4 9.5 16 16l12-6.5M16 16v13"/><path d="M4 9.5 16 3l12 6.5L16 16z" fill="currentColor" fill-opacity=".4"/><path d="M4 9.5V22l12 7V16z" fill="currentColor" fill-opacity=".14"/></svg>Блок<kbd>2</kbd></button>
+<button title="Взорвать участок кладки (3)" aria-pressed="true"><svg viewBox="0 0 32 32"><path d="m3 13 8 2-2-11 7 8 7-8-2 10 9-2-7 7 5 6-9-2-4 7-2-7-10 1 6-6z" fill="currentColor" fill-opacity=".18"/><path d="m12 17 3 1 2-4 1 4 3 1-4 1-2 3v-3z" fill="currentColor" stroke-width="1"/><path d="m16 6 1-3M5 8 3 6m23 21 2 2M5 28l3-2"/></svg>Взрыв<kbd>3</kbd></button>
+
+<button aria-pressed="false" title="Перетащить растение или камень по сетке (4)"><svg viewBox="0 0 32 32"><path d="M16 2v28M2 16h28M11 7l5-5 5 5M11 25l5 5 5-5M7 11l-5 5 5 5m18-10 5 5-5 5"/></svg>Правка<kbd>4</kbd></button>
+</nav>
+<div id="help">
+<span><svg viewBox="0 0 20 20"><rect x="4" y="1.5" width="12" height="17" rx="6"/><path d="M4 9h12m-6 0V2"/><path d="M5 8q0-5 4-5v5z" fill="currentColor"/></svg>Нажать — удар</span>
+<span><svg viewBox="0 0 20 20"><path d="M4 6a8 4 0 1 0 6-1M6 3 3 6l4 2"/></svg>Тянуть — сдвиг</span>
+<span><svg viewBox="0 0 20 20"><rect x="4" y="1.5" width="12" height="17" rx="6"/><path d="M10 5v4" stroke-width="3"/></svg>Колесо — масштаб</span>
+</div>
+<div id="touch">Касание — удар · Свайп — сдвиг · Щипок — зум</div>
+</footer>
+</div>
+<div id="aim" hidden><svg viewBox="0 0 28 28"><path d="M4 10V5h5m10 0h5v5m0 8v5h-5M9 23H4v-5"/><circle cx="14" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg></div>
+<div id="fail" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('#scene'),gl=canvas.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:false});
+if(!gl){$('#fail').hidden=false;$('#fail').textContent='Для сцены нужен WebGL 2. Открой файл в Chrome или Edge с аппаратным ускорением.';throw Error('WebGL2 required')}
+const sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,floor=Math.floor,clamp=(x,a,b)=>min(b,max(a,x)),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mul=(a,v)=>[a[0]*v,a[1]*v,a[2]*v],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],unit=a=>mul(a,1/Math.hypot(...a));
+let seed=1979;
+function rnd(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const range=(a,b)=>a+(b-a)*rnd(),pick=a=>a[floor(rnd()*a.length)],rgb=h=>[(h>>16)/255,(h>>8&255)/255,(h&255)/255],tint=(h,s)=>mul(rgb(h),s);
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
+// All geometry uses the same world units. Each face carries its parent stone's id.
+class Batch{
+ constructor(size=20000){this.a=new Float32Array(size);this.n=0;this.buf=gl.createBuffer()}
+ clear(){this.n=0}
+ room(k){if(this.n+k>this.a.length){let a=new Float32Array((this.n+k)*2);a.set(this.a);this.a=a}}
+ vertex(p,n,c,id){let i=this.n,a=this.a;a[i]=p[0];a[i+1]=p[1];a[i+2]=p[2];a[i+3]=n[0];a[i+4]=n[1];a[i+5]=n[2];a[i+6]=c[0];a[i+7]=c[1];a[i+8]=c[2];a[i+9]=id;this.n+=10}
+ face(a,b,c,d,n,col,id){this.room(60);this.vertex(a,n,col,id);this.vertex(b,n,col,id);this.vertex(c,n,col,id);this.vertex(a,n,col,id);this.vertex(c,n,col,id);this.vertex(d,n,col,id)}
+ upload(stream=false){gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.a.subarray(0,this.n),stream?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)}
+ draw(){if(!this.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12)}gl.drawArrays(gl.TRIANGLES,0,this.n/10)}
+}
+function box(b,o,w,h,d,col,id,axes=null){
+ let [u,v,t]=axes||[X,Y,Z],a=mul(u,w*.5),s=mul(v,h*.5),r=mul(t,d*.5);
+ let p=add(add(add(o,mul(a,-1)),mul(s,-1)),mul(r,-1)),q=add(p,mul(a,2)),m=add(q,mul(s,2)),n=add(p,mul(s,2)),zz=mul(r,2);
+ let l=add(p,zz),j=add(q,zz),k=add(m,zz),f=add(n,zz);
+ b.face(l,j,k,f,t,col,id);b.face(q,p,n,m,mul(t,-1),col,id);b.face(p,l,f,n,mul(u,-1),col,id);b.face(j,q,m,k,u,col,id);b.face(n,f,k,m,v,col,id);b.face(p,q,j,l,mul(v,-1),col,id)
+}
+function axes(y,t){let u=[cos(y),0,-sin(y)],s=[sin(y),0,cos(y)];return [u,add(mul(Y,cos(t)),mul(s,sin(t))),add(mul(s,cos(t)),mul(Y,-sin(t)))]}
+const land=new Batch(),tower=new Batch(),props=new Batch(),fx=new Batch();
+
+// Perspective scene, directional shadow map and ink/occlusion pass.
+function program(vs,fs){
+ let p=gl.createProgram();
+ for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
+  let sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)
+ }
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
+}
+const place=`
+layout(location=0) in vec3 pos;
+uniform vec3 centre,side,up,dir;
+uniform vec2 halfSize;
+uniform float eye;
+vec4 projectPoint(vec3 p){vec3 d=p-centre; float q=-dot(dir,d); return vec4(vec2(dot(side,d),dot(up,d))/halfSize, q/530.,1.+q/eye);}
+vec3 transform(vec3 p){vec3 d=p-centre;return vec3(vec2(dot(side,d),dot(up,d))/halfSize,-dot(dir,d)/530.);}
+`;
+const shadowProg=program(place+'void main(){gl_Position=vec4(transform(pos),1.);}', 'void main(){}');
+const mainProg=program(place+`
+layout(location=1) in vec3 normal;
+layout(location=2) in vec3 color;
+layout(location=3) in float id;
+out vec3 pt;
+flat out vec3 N,C;
+flat out float index;
+void main(){
+ pt=pos; N=normal; C=color; index=id;
+ gl_Position=projectPoint(pos);
+}`,`
+in vec3 pt;
+flat in vec3 N,C;
+flat in float index;
+uniform vec3 light,sx,sy;
+uniform float selected,studio;
+uniform highp sampler2DShadow shadows;
+uniform highp sampler2D holes;
+layout(location=0) out vec4 result;
+layout(location=1) out vec4 data;
+float hash(vec3 p){
+ vec3 r=fract(p*vec3(.1031,.11369,.13787));
+ r+=dot(r,r.yzx+19.19);
+ return fract((r.x+r.y)*r.z);
+}
+float grain(vec3 p,float frequency){return hash(floor(p*frequency))-.5;}
+float sun(vec3 p,float ndl){
+ vec3 v=p+N*.20-vec3(0.,19.,0.);
+ vec3 a=vec3(.5+dot(v,sx)/348.,.5+dot(v,sy)/348.,.5-dot(v,light)/1060.-.000085);
+ if(max(abs(a.x-.5),abs(a.y-.5))>.498)return 1.;
+ vec2 d=vec2(.00031,0.);
+ return .25*(texture(shadows,a+d.xyy)+texture(shadows,a-d.xyy)+texture(shadows,a+d.yxy)+texture(shadows,a-d.yxy));
+}
+void main(){
+ vec3 p=pt;
+ float k=index;
+ if(k==0.&&max(abs(p.x),abs(p.z))<256.&&texelFetch(holes,ivec2(floor(p.xz))+ivec2(256),0).r>.0)discard;
+ vec3 base=C;
+ bool rock=k>0.&&k<1000.;
+ float L=dot(N,light);
+ float shade=L>.001?sun(p,L):0.;
+ float n0=grain(p*vec3(.63,1.6,.64),.69);
+ float n1=grain(p,2.3);
+ float n2=grain(p,4.9);
+ float tex=n0*.033+n1*.032+n2*.03;
+ if(k==0.){
+  float stripe=sin(p.z*.68+p.x*.085+sin(p.x*.19+p.z*.086)*.72);
+  float ripples=smoothstep(.66,.99,stripe+n1*.18)*smoothstep(-.45,.9,sin(p.x*.16+p.z*.05));
+  float mottled=grain(p*vec3(.33,1.,.96),.19);
+  base+=vec3(.038,.061,.042)*ripples+mottled*vec3(.024,.035,.03);
+  if(n1<-.47)base-=vec3(.046,.058,.042);
+ }else if(rock){
+  // Sun-bleached paint is projected in local stone space, never on new fracture faces.
+  float wear=hash(floor(p*vec3(2.7,3.1,2.7)))+.38*n0;
+  float scab=grain(p*vec3(.65,2.1,.65),1.48);
+  tex+=scab*.05+grain(p,1.17)*.035;
+  if(scab<-.445&&n1<.14)base*=.82;
+  if(scab>.47&&n1<.2)base+=vec3(.046,.045,.026);
+  if(k>=500.){
+   vec2 local=vec2((-p.x-10.)*.98,(p.y-24.15)*.90);
+   float d=abs(local.x)+abs(local.y);
+   float bands=min(abs(p.y-34.),abs(p.y-37.55))-.71;
+   float diamond=min(abs(d-5.05)-.92,d-1.88);
+   float bottom=abs(p.y-16.5)-.37;
+   float paint=min(min(bands,diamond),bottom);
+   if(p.x>.1)paint=abs(p.y-7.1)-.68;
+   float mask=1.-smoothstep(-.075,.075,paint+n1*.14+n0*.14);
+   if(wear<.075)mask*=.34;
+   if(wear<-.09)mask=0.;
+   base=mix(base,vec3(1.10,.84,.535),mask*.96);
+  }
+ }
+ float sky=max(N.y,0.);
+ float front=max(N.z,0.);
+ vec3 amb=vec3(.56,.493,.58)+sky*vec3(.086,.141,.134)+front*vec3(.036,.025,.016);
+ vec3 sunlit=vec3(.423,.495,.403)*(.59+.51*max(L,0.));
+ if(rock&&studio<.5)amb+=vec3(.19,.175,.14)*max(-N.z,0.);
+ if(studio>.5){
+  float key=max(0.,dot(N,light));
+  amb=vec3(.584,.52,.614)+.08*key;
+  sunlit=vec3(.40,.472,.393)*(.64+key*.48);
+ }
+ vec3 col=base*(amb+sunlit*shade)+vec3(.048,.024,.046)*(1.-shade*.93);
+ if(k==0.){
+  col=base*mix(vec3(.792,.647,.664),vec3(1.),shade)+vec3(.048,.027,.054)*(1.-shade);
+ }else{
+  col+=vec3(.024,.008,.009)*max(-N.x,0.);
+  col*=mix(.84,1.,smoothstep(-1.,3.,pt.y));
+ }
+ col+=tex*vec3(.93,1.,.86);
+ if(rock&&mod(k,500.)==selected)col=mix(col,vec3(1.,.81,.45),.52);
+ if(k>1000.&&base.r>base.g*2.4)col+=base*vec3(.16,.15,.14);
+ if(k>1000.&&base.g>.65&&base.b<.46)col+=base*vec3(.23,.23,.15);
+ if(k<0.)col=base;
+ float distanceFog=smoothstep(87.,171.,length(pt.xz));
+ col=mix(col,vec3(.995,.755,.535),distanceFog*.95);
+ result=vec4(col,1.);
+ data=vec4(N*.5+.5,k<0.?0.:fract(k*.618034));
+}`);
+const postProg=program(`
+out vec2 uv;
+void main(){vec2 v=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);uv=v;gl_Position=vec4(v*2.-1.,0.,1.);}
+`,`
+in vec2 uv;
+out vec4 outC;
+uniform sampler2D albedo,geom;
+uniform highp sampler2D z;
+uniform vec3 side,up,dir;
+uniform float scale,ink,flash,studio;
+float rand(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.005837))));}
+void main(){
+ vec2 one=1./vec2(textureSize(z,0));
+ vec4 attr=texture(geom,uv);vec3 n=attr.rgb*2.-1.;
+ vec3 norm=vec3(dot(n,side),dot(n,up),dot(n,dir));
+ vec3 col=texture(albedo,uv).rgb;
+ float h=texture(z,uv).r;
+ if(studio>.5&&h>.999){outC=vec4(0.);return;}
+ float line=0.,bevel=0.,contact=0.,seam=0.;
+ for(int i=0;i<4;i++){
+  vec2 offset=vec2(i==0?1.:i==1?-1.:0.,i==2?1.:i==3?-1.:0.);
+  vec2 s=uv+offset*one*ink;
+  vec4 other=texture(geom,s);
+  float dz=(h-texture(z,s).r)*1060.;
+  float jump=dz*norm.z+dot(offset,norm.xy)*ink/scale;
+  float diff=length(attr.rgb-other.rgb);
+  if(diff>.19||abs(jump)>.45){
+   if(attr.a>.0001){
+    line=max(line,dz<-.48?.83:.49);
+    if(offset.y>.1&&dz<.16)bevel=1.;
+   }else if(dz>.52)contact=1.;
+  }else if(abs(other.a-attr.a)>.013)seam=1.;
+ }
+ // Short-range ambient occlusion reconstructed in orthographic view space.
+ float oc=0.;
+ float a=rand(floor(gl_FragCoord.xy))*.95;
+ vec2 r=vec2(cos(a),sin(a));
+ for(int j=0;j<8;j++){
+  float t=(float(j)+.9)/8.;
+  float reach=max(1.5,scale*(.26+5.7*t*t));
+  vec2 dp=round(r*reach);
+  float v=(h-texture(z,uv+dp*one).r)*1060.;
+  vec3 delta=vec3(dp/scale,v);
+  float dist=length(delta);
+  oc+=max(0.,dot(norm,delta)/max(.001,dist)-.074)*(1.-smoothstep(1.,9.,dist));
+  r=mat2(-.73737,-.67549,.67549,-.73737)*r;
+ }
+ col*=1.-vec3(.068,.087,.079)*oc;
+ float edgeFade=1.-smoothstep(.556,.68,h)*.92;
+ col=mix(col,vec3(.235,.093,.146),edgeFade*max(max(line*.64,seam*.13),contact*.42));
+ col+=vec3(.164,.106,.052)*bevel*(1.-line*.5);
+ float vign=dot(uv-.5,uv-.5);
+ if(studio>.5)vign=0.;
+ col*=1.02-vec3(.109,.175,.16)*vign;
+ col+=vec3(.022,.008,.0)*vign;
+ col+=(rand(gl_FragCoord.yx+.345)-.5)*.022;
+ col+=vec3(1.,.69,.28)*flash;
+ outC=vec4(col,1.);
+}`);
+function texture(w,h,depth=false,cmp=false){
+ const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,depth?gl.DEPTH_COMPONENT24:gl.RGBA8,w,h);
+ for(let k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,cmp?gl.LINEAR:gl.NEAREST);
+ for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ if(cmp)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+ return t
+}
+function attach(k,t){gl.framebufferTexture2D(gl.FRAMEBUFFER,k,gl.TEXTURE_2D,t,0)}
+
+const rad=Math.PI/180;
+let scene,initial,atlasReady=false,dist=305,nowFrame=0,canopies=[],historyList=[],moving=null,placing=false;
+let sunDir,sunU,sunV;
+function relight(){let t=scene.light*rad;sunDir=unit([sin(t),1.16,cos(t)]);sunU=unit(cross(Y,sunDir));sunV=cross(sunDir,sunU);dirty=shadowDirty=true}
+const mapSize=1536,shadow=texture(mapSize,mapSize,true,true),sunFbo=gl.createFramebuffer(),sceneFbo=gl.createFramebuffer();
+gl.bindFramebuffer(gl.FRAMEBUFFER,sunFbo);attach(gl.DEPTH_ATTACHMENT,shadow);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+let W,H,dpr,rt=[],scale,dirty=true,shadowDirty=true,controlSpace=105;
+function resize(){
+ controlSpace=innerHeight-$('nav').getBoundingClientRect().top;
+ let ratio=min(devicePixelRatio||1,2,Math.sqrt(1440000/(innerWidth*innerHeight)));
+ W=canvas.width=max(1,Math.round(innerWidth*ratio));H=canvas.height=max(1,Math.round(innerHeight*ratio));dpr=W/innerWidth;
+ targetBuffers()
+}
+function targetBuffers(){
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFbo);for(let t of rt)gl.deleteTexture(t);
+ rt=[texture(W,H),texture(W,H),texture(W,H,true)];
+ let a=gl.COLOR_ATTACHMENT0;attach(a,rt[0]);attach(a+1,rt[1]);attach(gl.DEPTH_ATTACHMENT,rt[2]);gl.drawBuffers([a,a+1]);dirty=true
+}
+let current;
+const use=p=>{gl.useProgram(p);current=p},loc=k=>gl.getUniformLocation(current,k),vec=(k,x)=>gl.uniform3fv(loc(k),x),num=(k,x)=>gl.uniform1f(loc(k),x);
+function tex(k,t,i){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(loc(k),i)}
+function orient(u,v,w){vec('side',u);vec('up',v);vec('dir',w)}
+let yaw=.69,pitch=.41,zoom=1,pan=[0,0,0],U,V,D,O,shake=0,flash=0;
+
+function camera(){
+ const c=scene.cameras[scene.view];yaw=c.yaw*rad;pitch=c.pitch*rad;
+ D=[-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)];U=[cos(yaw),0,-sin(yaw)];V=cross(U,D);
+ dist=c.distance/zoom*max(1,1.04*H/W);
+ scale=H*.5/Math.tan(c.fov*rad*.5)/dist;
+ O=add([c.x,c.y,c.z],pan)
+}
+const foliageVS=place+`
+layout(location=1) in vec2 uv;
+layout(location=2) in float phase;
+out vec2 st;
+out vec3 world;
+uniform vec3 camU,camV,camD;
+uniform float volume,sm;
+flat out float t;
+void main(){
+ vec3 p=pos+camU*uv.x+camV*uv.y+camD*phase*volume;
+ st=uv; t=phase; world=p;
+ gl_Position=sm>.5?vec4(transform(p),1.):projectPoint(p);
+}`;
+const leaves=program(foliageVS.replace('in vec2 uv;', 'in vec2 uv; layout(location=3) in vec3 meta;').replace('st=uv; t=phase;', 'st=meta.xy; t=meta.z;'),`
+in vec2 st;
+in vec3 world;
+flat in float t;
+uniform sampler2D atlas;
+uniform float tick,volume,sm;
+uniform vec3 camU,camV,camD,light,sx,sy;
+uniform highp sampler2DShadow shadows;
+layout(location=0) out vec4 result;
+layout(location=1) out vec4 data;
+void main(){
+ vec2 v=st*.5+.5;
+ float frame=mod(tick+t,8.);
+ vec4 a=texture(atlas,vec2((v.x+frame)/8.,1.-v.y));
+ if(a.a<.48)discard;
+ if(sm>.5){result=vec4(0.);data=vec4(0.);return;}
+ vec3 n=normalize(camD*sqrt(max(.02,1.-dot(st,st)))+.97*(camU*st.x+camV*st.y));
+ float L=clamp(dot(n,light)*.69+.34,0.,1.);
+ vec3 p=world+camD*.28-vec3(0,19,0);
+ vec3 uvz=vec3(.5+dot(p,sx)/348.,.5+dot(p,sy)/348.,.5-dot(p,light)/1060.-.0006);
+ float shadow=texture(shadows,uvz);
+ float lit=mix(1.,(.53+.69*L)*(.75+.25*shadow),volume);
+ result=vec4(a.rgb*lit+vec3(.04,.012,.045)*(1.-L)*volume,1.);
+ data=vec4(mix(camD,n,volume)*.5+.5,.43);
+}`);
+const atlasTex=gl.createTexture(),sprites=new Image(),leafBuf=gl.createBuffer();
+sprites.onload=()=>{gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,atlasTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sprites);
+ for(let p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+ atlasReady=dirty=shadowDirty=true};
+sprites.src='data:image/png;base64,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';
+let leafCount=0;
+function domes(){
+ let a=[];canopies=[];
+ for(let g of groups)if(g.alive)for(let c of g.crowns){
+  canopies.push({...c,g});
+  const v=(r,b)=>{let x=sin(r)*cos(b),y=sin(r)*sin(b);
+   a.push(...c.p,x*c.rx,y*c.ry,cos(r)*c.ry*.88,x,y,c.phase)};
+  for(let j=0;j<8;j++)for(let k=0;k<24;k++){
+   let t=Math.PI/16,s=Math.PI/12,r=j*t,b=k*s;
+   v(r,b);v(r+t,b);v(r+t,b+s);v(r,b);v(r+t,b+s);v(r,b+s)
+  }
+ }
+ leafCount=a.length/9;gl.bindBuffer(gl.ARRAY_BUFFER,leafBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW)
+}
+function crownDraw(sm){
+ if(!atlasReady||!leafCount)return;
+ use(leaves);orient(...(sm?[sunU,sunV,sunDir]:[U,V,D]));vec('centre',sm?[0,19,0]:O);
+ gl.uniform2f(loc('halfSize'),...(sm?[174,174]:[W*.5/scale,H*.5/scale]));
+ num('eye',dist);num('tick',nowFrame);num('sm',sm?1:0);num('volume',scene.volume?1:0);
+ vec('camU',U);vec('camV',V);vec('camD',D);vec('sx',sunU);vec('sy',sunV);vec('light',sunDir);
+ tex('atlas',atlasTex,5);tex('shadows',sm?null:shadow,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,leafBuf);
+ for(let [i,n,k] of [[0,3,0],[1,2,3],[2,1,5],[3,3,6]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,36,k*4)}
+ gl.drawArrays(gl.TRIANGLES,0,leafCount)
+}
+function render(study=null){
+ const studio=!!study?.light;
+ if(!study)camera();
+ const light=studio?study.light:sunDir,su=studio?unit(cross(Y,light)):sunU,sv=studio?cross(light,su):sunV;
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);
+ if(shadowDirty||study){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,sunFbo);gl.viewport(0,0,mapSize,mapSize);gl.clear(gl.DEPTH_BUFFER_BIT);
+  use(shadowProg);orient(su,sv,light);vec('centre',[0,19,0]);gl.uniform2f(loc('halfSize'),174,174);
+  if(studio)tower.draw();
+  else{earth.draw();props.draw();tower.draw();fx.draw();crownDraw(true)}
+  shadowDirty=studio
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFbo);gl.viewport(0,0,W,H);gl.clearColor(.996,.752,.53,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ use(mainProg);num("eye",dist);num('studio',Number(studio));num('selected',study?0:hoverId);orient(U,V,D);vec('centre',!study&&shake?add(add(O,mul(U,range(-shake,shake))),mul(V,range(-shake,shake))):O);
+ gl.uniform2f(loc('halfSize'),W*.5/scale,H*.5/scale);vec('light',light);vec('sx',su);vec('sy',sv);tex('shadows',shadow,0);tex('holes',groundMap,3);
+ if(studio)tower.draw();
+ else{land.draw();earth.draw();props.drawVisible();tower.draw();fx.draw();crownDraw(false)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);use(postProg);
+ orient(U,V,D);tex('albedo',rt[0],0);tex('geom',rt[1],1);tex('z',rt[2],2);num('scale',scale);num('studio',Number(studio));num('flash',study?0:flash);num('ink',studio?2:max(1,min(2.,1.06*dpr)));
+ gl.drawArrays(gl.TRIANGLES,0,3);dirty=false
+}
+const NX=96,NY=82,NZ=52,SL=NX*NZ,N=SL*NY,ox=48,oz=26;
+const indexOf=(x,y,z)=>x+ox+(z+oz)*NX+y*SL;
+const cells=new Uint16Array(N),cut=new Uint8Array(N),stones=[null];
+const dims=[1,SL,NX],adjacent=[1,-1,NX,-NX,SL,-SL];
+function block(x,y,z,X1,Y1,Z1,hex=0xdf8254,paint=false){
+ if(x>=X1||y>=Y1||z>=Z1||x<=-ox||X1>=ox||z<=-oz||Z1>=oz||y<0||Y1>=NY)throw Error('Bad block');
+ stones.push({lo:[x,y,z],hi:[X1,Y1,Z1],col:rgb(hex),paint,gone:false})
+}
+function rebuild(){
+ cells.fill(0);
+ for(let id=1;id<stones.length;id++){
+  const {lo:[x,y,z],hi:[a,b,c],gone}=stones[id];if(gone)continue;
+  for(let j=y;j<b;j++)for(let k=z;k<c;k++){let i=indexOf(x,j,k);for(let l=x;l<a;l++,i++)if(!cut[i])cells[i]=id}
+ }
+}
+const visit=new Uint8Array(N),queue=new Int32Array(N);
+// Only face contacts transmit support. Flood all foundations in a single pass.
+function connected(){
+ visit.fill(0);let count=0;
+ for(let i=0;i<SL;i++)if(cells[i]&&floorY(i%NX-ox,floor(i/NX)-oz)===0){queue[count++]=i;visit[i]=1}
+ for(let i=0;i<count;i++){const p=queue[i];for(let a=0;a<6;a++){let j=p+adjacent[a];if(cells[j]&&!visit[j]){visit[j]=1;queue[count++]=j}}}
+ return count
+}
+let total=0,remain=0;
+// Per-stone greedy rectangles keep a large planar wall a handful of quads.
+const mask=new Uint8Array(96*96);
+function mesh(){
+ tower.clear();
+ for(let id=1;id<stones.length;id++){
+  const {lo,hi,col,paint,gone}=stones[id];if(gone)continue;
+  const start=indexOf(...lo);
+  for(let d=0;d<3;d++){
+   const u=(d+1)%3,v=(d+2)%3,w=hi[u]-lo[u],h=hi[v]-lo[v],di=dims[d],du=dims[u],dv=dims[v];
+   for(let sign=-1;sign<=1;sign+=2){
+    let n=[0,0,0];n[d]=sign;
+    for(let j=0;j<hi[d]-lo[d];j++){
+     let visible=false;
+     for(let y=0,i=0;y<h;y++){
+      let a=start+di*j+dv*y;
+      for(let x=0;x<w;x++,i++,a+=du){mask[i]=cells[a]===id&&!cells[a+di*sign]?1:0;if(mask[i])visible=true}
+     }
+     if(!visible)continue;
+     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      let i=x+w*y;if(!mask[i])continue;
+      let dx=1,dy=1;
+      while(x+dx<w&&mask[i+dx])dx++;
+      outer:while(y+dy<h){for(let k=0;k<dx;k++)if(!mask[i+dy*w+k])break outer;dy++}
+      for(let k=0;k<dy;k++)mask.fill(0,i+k*w,i+k*w+dx);
+      let a=lo.slice();a[d]+=j+(sign>0?1:0);a[u]+=x;a[v]+=y;
+      let b=a.slice();b[u]+=dx;let c=b.slice();c[v]+=dy;let e=a.slice();e[v]+=dy;
+      let painted=paint&&d===2&&sign>0&&a[2]===hi[2];
+      tower.face(a,b,c,e,n,col,id+(painted?500:0))
+     }
+    }
+   }
+  }
+ }
+ tower.upload();dirty=shadowDirty=true;
+}
+let groups=[],active=null,objectId=1100,mt=0;
+function group(x,z,radius,ht,color,fn){
+ let start=props.n;
+ fn();groups.push({x,z,r:radius,h:ht,col:rgb(color),start,end:props.n,alive:true})
+}
+function refreshProps(){
+ const saved=props.a,copy=new Float32Array(props.n);let cursor=0;
+ for(let g of groups)if(g.alive){g.startVertex=cursor/10;copy.set(saved.subarray(g.start,g.end),cursor);cursor+=g.end-g.start}
+ gl.bindBuffer(gl.ARRAY_BUFFER,props.buf);gl.bufferData(gl.ARRAY_BUFFER,copy.subarray(0,cursor),gl.STATIC_DRAW);
+ props.live=cursor;domes();shadowDirty=dirty=true
+}
+props.draw=function(){let n=this.n;this.n=this.live;Batch.prototype.draw.call(this);this.n=n};
+// One compact visible index buffer. A camera move never rebuilds prop meshes.
+props.visibleBuffer=gl.createBuffer();
+props.visibleIndices=new Uint32Array(600000);
+props.drawVisible=function(){
+ gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);
+ for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12)}
+ let count=0;
+ for(let g of groups)if(g.alive){
+  let q=add(g.mid,mul(O,-1)),r=g.radius;
+  if(abs(dot(q,U))>W/(2*scale)*max(.2,1-dot(q,D)/dist)+r*1.7||abs(dot(q,V))>H/(2*scale)*max(.2,1-dot(q,D)/dist)+r*1.7)continue;
+  let n=(g.end-g.start)/10;
+  for(let j=0;j<n;j++)this.visibleIndices[count++]=g.startVertex+j
+ }
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.visibleBuffer);
+ gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,this.visibleIndices.subarray(0,count),gl.DYNAMIC_DRAW);
+ gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)
+}
+function flat(x,z,y,w,h,c,a=0){
+ let u=[w*cos(a),0,w*sin(a)],v=[-h*sin(a),0,h*cos(a)],o=[x,y,z],l=add(o,u),r=add(o,mul(u,-1));
+ land.face(add(l,v),add(l,mul(v,-1)),add(r,mul(v,-1)),add(r,v),Y,c,0)
+}
+function patch(x,z,w,d,y,col,sides=18,jag=.18){
+ let arr=[],o=[x,y,z];
+ for(let i=0;i<sides;i++){
+  let a=6.283185*i/sides,k=range(1-jag,1+jag);
+  arr.push([x+cos(a)*w*k,y,z+sin(a)*d*k])
+ }
+ for(let i=0;i<sides;i+=2)land.face(o,arr[i],arr[(i+1)%sides],arr[(i+2)%sides],Y,col,0)
+}
+
+const MODELS={"items":[{"kind":"acacia","faces":[-1589,-151,2366,2420,-792,1288,4146,9998,1288,138,10639,2366,253,-41,967,8470070,1462,-639,-2366,-2546,2,-1288,-820,10792,-1288,3189,10151,-2366,-253,41,-967,8470070,-2546,2,-1288,-1589,-151,2366,138,10639,2366,-820,10792,-1288,-954,153,257,8470070,2420,-792,1288,1462,-639,-2366,3189,10151,-2366,4146,9998,1288,954,-153,-257,8470070,-820,10792,-1288,138,10639,2366,4146,9998,1288,3189,10151,-2366,158,987,0,8470070,-2546,2,-1288,1462,-639,-2366,2420,-792,1288,-1589,-151,2366,-158,-987,0,8470070,414,8449,1819,3444,9077,1005,1270,18857,461,-1760,18229,1276,237,106,966,9717813,2760,8771,-1776,-270,8143,-961,-2444,17923,-1505,586,18551,-2319,-237,-106,-966,9717813,-270,8143,-961,414,8449,1819,-1760,18229,1276,-2444,17923,-1505,-947,-196,255,9717813,3444,9077,1005,2760,8771,-1776,586,18551,-2319,1270,18857,461,947,196,-255,9717813,-2444,17923,-1505,-1760,18229,1276,1270,18857,461,586,18551,-2319,-217,975,-54,9717813,-270,8143,-961,2760,8771,-1776,3444,9077,1005,414,8449,1819,217,-975,54,9717813,876,7911,1117,2137,9743,778,-5510,15205,1871,-6770,13372,2210,181,57,982,7549754,1770,9628,-1210,510,7795,-871,-7137,13257,222,-5876,15089,-117,-181,-57,-982,7549754,510,7795,-871,876,7911,1117,-6770,13372,2210,-7137,13257,222,-560,-815,151,7549754,2137,9743,778,1770,9628,-1210,-5876,15089,-117,-5510,15205,1871,560,815,-151,7549754,-7137,13257,222,-6770,13372,2210,-5510,15205,1871,-5876,15089,-117,-808,577,115,7549754,510,7795,-871,1770,9628,-1210,2137,9743,778,876,7911,1117,808,-577,-115,7549754,-6564,13390,2091,-4772,13988,1609,-7024,20747,1609,-8817,20149,2091,234,78,969,9321267,-5183,13851,-91,-6976,13253,391,-9228,20012,391,-7436,20610,-91,-234,-78,-969,9321267,-6976,13253,391,-6564,13390,2091,-8817,20149,2091,-9228,20012,391,-919,-306,247,9321267,-4772,13988,1609,-5183,13851,-91,-7436,20610,-91,-7024,20747,1609,919,306,-247,9321267,-9228,20012,391,-8817,20149,2091,-7024,20747,1609,-7436,20610,-91,-316,949,0,9321267,-6976,13253,391,-5183,13851,-91,-4772,13988,1609,-6564,13390,2091,316,-949,0,9321267,-1504,16512,979,439,14711,457,5473,20304,-102,3530,22105,420,193,-76,978,9258292,-30,14895,-1920,-1973,16696,-1398,3061,22289,-1957,5004,20488,-2479,-193,76,-978,9258292,-1973,16696,-1398,-1504,16512,979,3530,22105,420,3061,22289,-1957,-720,667,193,9258292,439,14711,457,-30,14895,-1920,5004,20488,-2479,5473,20304,-102,720,-667,-193,9258292,3061,22289,-1957,3530,22105,420,5473,20304,-102,5004,20488,-2479,667,741,-74,9258292,-1973,16696,-1398,-30,14895,-1920,439,14711,457,-1504,16512,979,-667,-741,74,9258292,3326,21813,-285,3518,20024,-337,8290,20501,856,8098,22290,908,-237,-53,970,9451571,3902,20110,-1908,3710,21899,-1856,8482,22376,-663,8674,20587,-715,237,53,-970,9451571,3710,21899,-1856,3326,21813,-285,8098,22290,908,8482,22376,-663,-107,994,29,9451571,3518,20024,-337,3902,20110,-1908,8674,20587,-715,8290,20501,856,107,-994,-29,9451571,8482,22376,-663,8098,22290,908,8290,20501,856,8674,20587,-715,966,97,241,9451571,3710,21899,-1856,3902,20110,-1908,3518,20024,-337,3326,21813,-285,-966,-97,-241,9451571,-150,10073,683,1130,8711,339,5678,12122,3750,4399,13484,4094,-276,-471,838,7680055,1601,9516,-1094,322,10878,-750,4870,14289,2661,6150,12927,2317,276,471,-838,7680055,322,10878,-750,-150,10073,683,4399,13484,4094,4870,14289,2661,-673,717,181,7680055,1130,8711,339,1601,9516,-1094,6150,12927,2317,5678,12122,3750,673,-717,-181,7680055,4870,14289,2661,4399,13484,4094,5678,12122,3750,6150,12927,2317,686,514,514,7680055,322,10878,-750,1601,9516,-1094,1130,8711,339,-150,10073,683,-686,-514,-514,7680055,4061,13485,3713,4793,11853,3517,10489,14131,5795,9757,15764,5992,-278,-237,931,8991793,5243,12236,2008,4511,13869,2205,10207,16147,4483,10939,14515,4287,278,237,-931,8991793,4511,13869,2205,4061,13485,3713,9757,15764,5992,10207,16147,4483,-407,907,109,8991793,4793,11853,3517,5243,12236,2008,10939,14515,4287,10489,14131,5795,407,-907,-109,8991793,10207,16147,4483,9757,15764,5992,10489,14131,5795,10939,14515,4287,870,348,348,8991793,4511,13869,2205,5243,12236,2008,4793,11853,3517,4061,13485,3713,-870,-348,-348,8991793,-2528,11752,974,-1179,12491,612,-4591,17040,-2800,-5939,16301,-2437,-83,557,826,10046519,-1061,11699,-563,-2409,10960,-200,-5821,15509,-3612,-4472,16248,-3974,83,-557,-826,10046519,-2409,10960,-200,-2528,11752,974,-5939,16301,-2437,-5821,15509,-3612,-853,-468,229,10046519,-1179,12491,612,-1061,11699,-563,-4472,16248,-3974,-4591,17040,-2800,853,468,-229,10046519,-5821,15509,-3612,-5939,16301,-2437,-4591,17040,-2800,-4472,16248,-3974,-514,686,-514,10046519,-2409,10960,-200,-1061,11699,-563,-1179,12491,612,-2528,11752,974,514,-686,514,10046519,-912,15580,1260,1128,16026,711,-869,23794,-398,-2910,23347,150,215,192,957,9650482,710,15653,-1150,-1331,15206,-602,-3328,22974,-1711,-1288,23420,-2260,-215,-192,-957,9650482,-1331,15206,-602,-912,15580,1260,-2910,23347,150,-3328,22974,-1711,-945,-207,254,9650482,1128,16026,711,710,15653,-1150,-1288,23420,-2260,-869,23794,-398,945,207,-254,9650482,-3328,22974,-1711,-2910,23347,150,-869,23794,-398,-1288,23420,-2260,-247,959,-137,9650482,-1331,15206,-602,710,15653,-1150,1128,16026,711,-912,15580,1260,247,-959,137,9650482,324,4099,693,-801,2599,995,3839,-881,995,4964,619,693,96,127,987,8864055,-964,2381,-693,161,3881,-995,4801,401,-995,3676,-1099,-693,-96,-127,-987,8864055,161,3881,-995,324,4099,693,4964,619,693,4801,401,-995,592,790,-159,8864055,-801,2599,995,-964,2381,-693,3676,-1099,-693,3839,-881,995,-592,-790,159,8864055,4801,401,-995,4964,619,693,3839,-881,995,3676,-1099,-693,800,-600,0,8864055,161,3881,-995,-964,2381,-693,-801,2599,995,324,4099,693,-800,600,0,8864055,896,3994,-39,-933,3847,453,530,367,4856,2359,514,4364,97,796,597,8864055,-1098,2486,-568,731,2633,-1060,2194,-847,3343,365,-994,3835,-97,-796,-597,8864055,731,2633,-1060,896,3994,-39,2359,514,4364,2194,-847,3343,963,77,-259,8864055,-933,3847,453,-1098,2486,-568,365,-994,3835,530,367,4856,-963,-77,259,8864055,2194,-847,3343,2359,514,4364,530,367,4856,365,-994,3835,252,-600,759,8864055,731,2633,-1060,-1098,2486,-568,-933,3847,453,896,3994,-39,-252,600,-759,8864055,1235,2660,391,82,4138,701,-3635,658,3478,-2482,-820,3168,470,186,863,8864055,-722,3820,-774,430,2342,-1084,-3287,-1138,1693,-4439,340,2003,-470,-186,-863,8864055,430,2342,-1084,1235,2660,391,-2482,-820,3168,-3287,-1138,1693,607,-778,-163,8864055,82,4138,701,-722,3820,-774,-4439,340,2003,-3635,658,3478,-607,778,163,8864055,-3287,-1138,1693,-2482,-820,3168,-3635,658,3478,-4439,340,2003,-641,-600,479,8864055,430,2342,-1084,-722,3820,-774,82,4138,701,1235,2660,391,641,600,-479,8864055,805,2224,737,-587,3462,1112,-4394,-18,-1541,-3002,-1256,-1915,-180,-464,867,8864055,-280,4256,-372,1112,3018,-746,-2695,-462,-3398,-4087,776,-3024,180,464,-867,8864055,1112,3018,-746,805,2224,737,-3002,-1256,-1915,-2695,-462,-3398,733,-651,-197,8864055,-587,3462,1112,-280,4256,-372,-4087,776,-3024,-4394,-18,-1541,-733,651,197,8864055,-2695,-462,-3398,-3002,-1256,-1915,-4394,-18,-1541,-4087,776,-3024,-656,-600,-457,8864055,1112,3018,-746,-280,4256,-372,-587,3462,1112,805,2224,737,656,600,457,8864055,1146,3305,622,-359,2218,1027,957,-1262,-3423,2462,-175,-3828,567,-559,605,8864055,-1328,3175,-8,177,4262,-413,1494,782,-4862,-12,-305,-4458,-567,559,-605,8864055,177,4262,-413,1146,3305,622,2462,-175,-3828,1494,782,-4862,792,572,-213,8864055,-359,2218,1027,-1328,3175,-8,-12,-305,-4458,957,-1262,-3423,-792,-572,213,8864055,1494,782,-4862,2462,-175,-3828,957,-1262,-3423,-12,-305,-4458,227,-600,-767,8864055,177,4262,-413,-1328,3175,-8,-359,2218,1027,1146,3305,622,-227,600,767,8864055],"crowns":[{"x":-8,"y":20,"z":1,"rx":9.5,"ry":7.4,"phase":0},{"x":8,"y":22,"z":0,"rx":9.9,"ry":8.1,"phase":3},{"x":-3,"y":24,"z":-2,"rx":11.9,"ry":9,"phase":5},{"x":10,"y":16,"z":5,"rx":6.8,"ry":5.2,"phase":2},{"x":-1,"y":20,"z":4,"rx":8.8,"ry":6.7,"phase":4}]},{"kind":"spike","faces":[-2350,-65,2075,2350,-65,2075,2350,2365,2075,-2350,2365,2075,0,0,1000,8467770,2350,-65,-2075,-2350,-65,-2075,-2350,2365,-2075,2350,2365,-2075,0,0,-1000,8467770,-2350,-65,-2075,-2350,-65,2075,-2350,2365,2075,-2350,2365,-2075,-1000,0,0,8467770,2350,-65,2075,2350,-65,-2075,2350,2365,-2075,2350,2365,2075,1000,0,0,8467770,-2350,2365,-2075,-2350,2365,2075,2350,2365,2075,2350,2365,-2075,0,1000,0,8467770,-2350,-65,-2075,2350,-65,-2075,2350,-65,2075,-2350,-65,2075,0,-1000,0,8467770,-2155,2285,1955,2155,2285,1955,2155,4715,1955,-2155,4715,1955,0,0,1000,9715515,2155,2285,-1955,-2155,2285,-1955,-2155,4715,-1955,2155,4715,-1955,0,0,-1000,9715515,-2155,2285,-1955,-2155,2285,1955,-2155,4715,1955,-2155,4715,-1955,-1000,0,0,9715515,2155,2285,1955,2155,2285,-1955,2155,4715,-1955,2155,4715,1955,1000,0,0,9715515,-2155,4715,-1955,-2155,4715,1955,2155,4715,1955,2155,4715,-1955,0,1000,0,9715515,-2155,2285,-1955,2155,2285,-1955,2155,2285,1955,-2155,2285,1955,0,-1000,0,9715515,-1960,4635,1835,1960,4635,1835,1960,7065,1835,-1960,7065,1835,0,0,1000,10502971,1960,4635,-1835,-1960,4635,-1835,-1960,7065,-1835,1960,7065,-1835,0,0,-1000,10502971,-1960,4635,-1835,-1960,4635,1835,-1960,7065,1835,-1960,7065,-1835,-1000,0,0,10502971,1960,4635,1835,1960,4635,-1835,1960,7065,-1835,1960,7065,1835,1000,0,0,10502971,-1960,7065,-1835,-1960,7065,1835,1960,7065,1835,1960,7065,-1835,0,1000,0,10502971,-1960,4635,-1835,1960,4635,-1835,1960,4635,1835,-1960,4635,1835,0,-1000,0,10502971,560,6100,0,2966,12535,1093,4017,12103,0,4017,12103,0,603,-347,718,14958145,4570,15850,0,4017,12103,0,2966,12535,1093,2966,12535,1093,696,-103,710,16729417,560,6100,0,4017,12103,0,2966,12535,-1093,2966,12535,-1093,603,-347,-718,14958145,4570,15850,0,2966,12535,-1093,4017,12103,0,4017,12103,0,696,-103,-710,16729417,560,6100,0,2966,12535,-1093,1915,12968,0,1915,12968,0,-687,135,-714,14958145,4570,15850,0,1915,12968,0,2966,12535,-1093,2966,12535,-1093,-527,485,-698,16729417,560,6100,0,1915,12968,0,2966,12535,1093,2966,12535,1093,-687,135,714,14958145,4570,15850,0,2966,12535,1093,1915,12968,0,1915,12968,0,-527,485,698,16729417,3057,12939,612,4238,12939,612,4238,14862,612,3057,14862,612,0,0,1000,15091262,4238,12939,-612,3057,12939,-612,3057,14862,-612,4238,14862,-612,0,0,-1000,15091262,3057,12939,-612,3057,12939,612,3057,14862,612,3057,14862,-612,-1000,0,0,15091262,4238,12939,612,4238,12939,-612,4238,14862,-612,4238,14862,612,1000,0,0,15091262,3057,14862,-612,3057,14862,612,4238,14862,612,4238,14862,-612,0,1000,0,15091262,3057,12939,-612,4238,12939,-612,4238,12939,612,3057,12939,612,0,-1000,0,15091262,-413,6100,378,-3184,11142,1818,-3156,10679,2891,-3156,10679,2891,-883,-438,-166,11413049,-4119,13740,3774,-3156,10679,2891,-3184,11142,1818,-3184,11142,1818,-957,-274,-93,12790592,-413,6100,378,-3156,10679,2891,-2089,11142,3013,-2089,11142,3013,88,-438,895,11413049,-4119,13740,3774,-2089,11142,3013,-3156,10679,2891,-3156,10679,2891,9,-274,962,12790592,-413,6100,378,-2089,11142,3013,-2118,11606,1940,-2118,11606,1940,958,271,92,11413049,-4119,13740,3774,-2118,11606,1940,-2089,11142,3013,-2089,11142,3013,799,560,221,12790592,-413,6100,378,-2118,11606,1940,-3184,11142,1818,-3184,11142,1818,-7,271,-963,11413049,-4119,13740,3774,-3184,11142,1818,-2118,11606,1940,-2118,11606,1940,-150,560,-815,12790592,49,6100,-558,1312,10923,-3348,379,10343,-4313,379,10343,-4313,760,-463,-456,14958145,470,13407,-5355,379,10343,-4313,1312,10923,-3348,1312,10923,-3348,765,-228,-602,16729417,49,6100,-558,379,10343,-4313,-708,10923,-3525,-708,10923,-3525,-669,-463,-582,14958145,470,13407,-5355,-708,10923,-3525,379,10343,-4313,379,10343,-4313,-648,-228,-726,16729417,49,6100,-558,-708,10923,-3525,225,11503,-2559,225,11503,-2559,-767,245,594,14958145,470,13407,-5355,225,11503,-2559,-708,10923,-3525,-708,10923,-3525,-726,597,343,16729417,49,6100,-558,225,11503,-2559,1312,10923,-3348,1312,10923,-3348,651,245,718,14958145,470,13407,-5355,1312,10923,-3348,225,11503,-2559,225,11503,-2559,655,597,464,16729417,-174,11054,-3684,921,11054,-3684,921,12838,-3684,-174,12838,-3684,0,0,1000,15091262,921,11054,-4820,-174,11054,-4820,-174,12838,-4820,921,12838,-4820,0,0,-1000,15091262,-174,11054,-4820,-174,11054,-3684,-174,12838,-3684,-174,12838,-4820,-1000,0,0,15091262,921,11054,-3684,921,11054,-4820,921,12838,-4820,921,12838,-3684,1000,0,0,15091262,-174,12838,-4820,-174,12838,-3684,921,12838,-3684,921,12838,-4820,0,1000,0,15091262,-174,11054,-4820,921,11054,-4820,921,11054,-3684,-174,11054,-3684,0,-1000,0,15091262,341,6100,444,1890,11746,4270,3310,11047,4318,3310,11047,4318,-269,-489,830,14958145,4375,14655,5707,3310,11047,4318,1890,11746,4270,1890,11746,4270,-182,-306,934,16729417,341,6100,444,3310,11047,4318,3632,11746,2935,3632,11746,2935,871,-489,-44,14958145,4375,14655,5707,3632,11746,2935,3310,11047,4318,3310,11047,4318,950,-306,67,16729417,341,6100,444,3632,11746,2935,2212,12445,2886,2212,12445,2886,182,306,-934,14958145,4375,14655,5707,2212,12445,2886,3632,11746,2935,3632,11746,2935,324,608,-725,16729417,341,6100,444,2212,12445,2886,1890,11746,4270,1890,11746,4270,-950,306,-67,14958145,4375,14655,5707,1890,11746,4270,2212,12445,2886,2212,12445,2886,-784,608,125,16729417,-551,6100,-98,-4294,11305,-1534,-5027,10798,-890,-5027,10798,-890,-366,-483,-796,11413049,-7011,13987,-1241,-5027,10798,-890,-4294,11305,-1534,-4294,11305,-1534,-454,-372,-809,12790592,-551,6100,-98,-5027,10798,-890,-4560,11305,-33,-4560,11305,-33,-617,-483,622,11413049,-7011,13987,-1241,-4560,11305,-33,-5027,10798,-890,-5027,10798,-890,-705,-372,604,12790592,-551,6100,-98,-4560,11305,-33,-3827,11812,-677,-3827,11812,-677,469,351,810,11413049,-7011,13987,-1241,-3827,11812,-677,-4560,11305,-33,-4560,11305,-33,266,587,764,12790592,-551,6100,-98,-3827,11812,-677,-4294,11305,-1534,-4294,11305,-1534,719,351,-600,11413049,-7011,13987,-1241,-4294,11305,-1534,-3827,11812,-677,-3827,11812,-677,512,587,-627,12790592,-5937,11739,-551,-5113,11739,-551,-5113,13080,-551,-5937,13080,-551,0,0,1000,15091262,-5113,11739,-1405,-5937,11739,-1405,-5937,13080,-1405,-5113,13080,-1405,0,0,-1000,15091262,-5937,11739,-1405,-5937,11739,-551,-5937,13080,-551,-5937,13080,-1405,-1000,0,0,15091262,-5113,11739,-551,-5113,11739,-1405,-5113,13080,-1405,-5113,13080,-551,1000,0,0,15091262,-5937,13080,-1405,-5937,13080,-551,-5113,13080,-551,-5113,13080,-1405,0,1000,0,15091262,-5937,11739,-1405,-5113,11739,-1405,-5113,11739,-551,-5937,11739,-551,0,-1000,0,15091262,473,6100,-300,3365,11264,-890,3597,10708,-2287,3597,10708,-2287,843,-437,314,15682886,4350,13924,-2766,3597,10708,-2287,3365,11264,-890,3365,11264,-890,954,-189,233,16733774,473,6100,-300,3597,10708,-2287,2233,11264,-2670,2233,11264,-2670,74,-437,-897,15682886,4350,13924,-2766,2233,11264,-2670,3597,10708,-2287,3597,10708,-2287,193,-189,-963,16733774,473,6100,-300,2233,11264,-2670,2001,11819,-1272,2001,11819,-1272,-947,212,-242,15682886,4350,13924,-2766,2001,11819,-1272,2233,11264,-2670,2233,11264,-2670,-739,575,-351,16733774,473,6100,-300,2001,11819,-1272,3365,11264,-890,3365,11264,-890,-183,212,960,15682886,4350,13924,-2766,3365,11264,-890,2001,11819,-1272,2001,11819,-1272,5,575,818,16733774,-145,6100,541,-1548,11991,3330,-1088,11666,4043,-1088,11666,4043,-847,-379,374,11413049,-1470,15026,5462,-1088,11666,4043,-1548,11991,3330,-1548,11991,3330,-860,-279,428,12790592,-145,6100,541,-1088,11666,4043,-332,11991,3657,-332,11991,3657,544,-379,748,11413049,-1470,15026,5462,-332,11991,3657,-1088,11666,4043,-1088,11666,4043,529,-279,802,12790592,-145,6100,541,-332,11991,3657,-792,12316,2944,-792,12316,2944,861,259,-438,11413049,-1470,15026,5462,-792,12316,2944,-332,11991,3657,-332,11991,3657,818,488,-306,12790592,-145,6100,541,-792,12316,2944,-1548,11991,3330,-1548,11991,3330,-525,259,-811,11413049,-1470,15026,5462,-1548,11991,3330,-792,12316,2944,-792,12316,2944,-554,488,-675,12790592,-1505,12687,4683,-825,12687,4683,-825,13795,4683,-1505,13795,4683,0,0,1000,15091262,-825,12687,3977,-1505,12687,3977,-1505,13795,3977,-825,13795,3977,0,0,-1000,15091262,-1505,12687,3977,-1505,12687,4683,-1505,13795,4683,-1505,13795,3977,-1000,0,0,15091262,-825,12687,4683,-825,12687,3977,-825,13795,3977,-825,13795,4683,1000,0,0,15091262,-1505,13795,3977,-1505,13795,4683,-825,13795,4683,-825,13795,3977,0,1000,0,15091262,-1505,12687,3977,-825,12687,3977,-825,12687,4683,-1505,12687,4683,0,-1000,0,15091262,-258,6100,-497,-27,15846,-1618,-1011,15771,-1948,-1011,15771,-1948,324,-116,-939,15682886,-940,20867,-1811,-1011,15771,-1948,-27,15846,-1618,-27,15846,-1618,317,21,-948,16733774,-258,6100,-497,-1011,15771,-1948,-1307,15846,-953,-1307,15846,-953,-954,-116,-276,15682886,-940,20867,-1811,-1307,15846,-953,-1011,15771,-1948,-1011,15771,-1948,-958,21,-287,16733774,-258,6100,-497,-1307,15846,-953,-323,15921,-623,-323,15921,-623,-319,10,948,15682886,-940,20867,-1811,-323,15921,-623,-1307,15846,-953,-1307,15846,-953,-325,182,928,16733774,-258,6100,-497,-323,15921,-623,-27,15846,-1618,-27,15846,-1618,959,10,285,15682886,-940,20867,-1811,-27,15846,-1618,-323,15921,-623,-323,15921,-623,946,182,268,16733774,526,6100,192,1941,14393,1590,3010,14192,1100,3010,14192,1100,373,-216,903,11413049,3358,18665,1227,3010,14192,1100,1941,14393,1590,1941,14393,1590,407,-57,912,12790592,526,6100,192,3010,14192,1100,2509,14393,37,2509,14393,37,867,-216,-449,11413049,3358,18665,1227,2509,14393,37,3010,14192,1100,3010,14192,1100,899,-57,-435,12790592,526,6100,192,2509,14393,37,1440,14594,526,1440,14594,526,-403,79,-912,11413049,3358,18665,1227,1440,14594,526,2509,14393,37,2509,14393,37,-346,315,-884,12790592,526,6100,192,1440,14594,526,1941,14393,1590,1941,14393,1590,-896,79,437,11413049,3358,18665,1227,1941,14393,1590,1440,14594,526,1440,14594,526,-834,315,453,12790592,2260,15425,1452,3153,15425,1452,3153,16880,1452,2260,16880,1452,0,0,1000,15091262,3153,15425,526,2260,15425,526,2260,16880,526,3153,16880,526,0,0,-1000,15091262,2260,15425,526,2260,15425,1452,2260,16880,1452,2260,16880,526,-1000,0,0,15091262,3153,15425,1452,3153,15425,526,3153,16880,526,3153,16880,1452,1000,0,0,15091262,2260,16880,526,2260,16880,1452,3153,16880,1452,3153,16880,526,0,1000,0,15091262,2260,15425,526,3153,15425,526,3153,15425,1452,2260,15425,1452,0,-1000,0,15091262,-518,6100,214,-2424,16316,349,-2763,16196,1139,-2763,16196,1139,-898,-162,-409,11413049,-3313,21579,1366,-2763,16196,1139,-2424,16316,349,-2424,16316,349,-912,-76,-402,12790592,-518,6100,214,-2763,16196,1139,-1966,16316,1461,-1966,16316,1461,-349,-162,923,11413049,-3313,21579,1366,-1966,16316,1461,-2763,16196,1139,-2763,16196,1139,-364,-76,928,12790592,-518,6100,214,-1966,16316,1461,-1627,16436,671,-1627,16436,671,912,80,403,11413049,-3313,21579,1366,-1627,16436,671,-1966,16316,1461,-1966,16316,1461,881,233,412,12790592,-518,6100,214,-1627,16436,671,-2424,16316,349,-2424,16316,349,363,80,-928,11413049,-3313,21579,1366,-2424,16316,349,-1627,16436,671,-1627,16436,671,334,233,-913,12790592,238,6100,-507,1606,15313,-1996,1317,15171,-2811,1317,15171,-2811,936,-187,-299,13446205,1601,20059,-3417,1317,15171,-2811,1606,15313,-1996,1606,15313,-1996,943,-94,-318,15085892,238,6100,-507,1317,15171,-2811,505,15313,-2511,505,15313,-2511,-369,-187,-910,13446205,1601,20059,-3417,505,15313,-2511,1317,15171,-2811,1317,15171,-2811,-360,-94,-928,15085892,238,6100,-507,505,15313,-2511,794,15455,-1696,794,15455,-1696,-943,96,318,13446205,1601,20059,-3417,794,15455,-1696,505,15313,-2511,505,15313,-2511,-922,266,281,15085892,238,6100,-507,794,15455,-1696,1606,15313,-1996,1606,15313,-1996,360,96,928,13446205,1601,20059,-3417,1606,15313,-1996,794,15455,-1696,794,15455,-1696,375,266,888,15085892,959,16732,-2408,1615,16732,-2408,1615,17802,-2408,959,17802,-2408,0,0,1000,15091262,1615,16732,-3088,959,16732,-3088,959,17802,-3088,1615,17802,-3088,0,0,-1000,15091262,959,16732,-3088,959,16732,-2408,959,17802,-2408,959,17802,-3088,-1000,0,0,15091262,1615,16732,-2408,1615,16732,-3088,1615,17802,-3088,1615,17802,-2408,1000,0,0,15091262,959,17802,-3088,959,17802,-2408,1615,17802,-2408,1615,17802,-3088,0,1000,0,15091262,959,16732,-3088,1615,16732,-3088,1615,16732,-2408,959,16732,-2408,0,-1000,0,15091262,167,6100,534,-494,14286,1848,798,14137,2548,798,14137,2548,-485,-177,857,11413049,693,18503,2213,798,14137,2548,-494,14286,1848,-494,14286,1848,-471,56,881,12790592,167,6100,534,798,14137,2548,1460,14286,1236,1460,14286,1236,887,-177,427,11413049,693,18503,2213,1460,14286,1236,798,14137,2548,798,14137,2548,889,56,455,12790592,167,6100,534,1460,14286,1236,168,14436,536,168,14436,536,476,0,-879,11413049,693,18503,2213,168,14436,536,1460,14286,1236,1460,14286,1236,482,280,-830,12790592,167,6100,534,168,14436,536,-494,14286,1848,-494,14286,1848,-893,0,-450,11413049,693,18503,2213,-494,14286,1848,168,14436,536,168,14436,536,-870,280,-407,12790592,0,7000,0,66,18088,1385,1725,18012,729,1725,18012,729,360,-118,925,14895682,921,23800,389,1725,18012,729,66,18088,1385,66,18088,1385,370,106,923,16667466,0,7000,0,1725,18012,729,1039,18088,-918,1039,18088,-918,915,-118,-386,14895682,921,23800,389,1039,18088,-918,1725,18012,729,1725,18012,729,920,106,-378,16667466,0,7000,0,1039,18088,-918,-620,18164,-262,-620,18164,-262,-369,-42,-929,14895682,921,23800,389,-620,18164,-262,1039,18088,-918,1039,18088,-918,-352,202,-914,16667466,0,7000,0,-620,18164,-262,66,18088,1385,66,18088,1385,-923,-42,382,14895682,921,23800,389,66,18088,1385,-620,18164,-262,-620,18164,-262,-901,202,384,16667466],"crowns":[]},{"kind":"agave","faces":[0,30,0,818,304,291,867,143,0,867,143,0,112,-861,496,16769901,1363,445,0,867,143,0,818,304,291,818,304,291,454,-744,490,16776826,0,30,0,867,143,0,818,304,-291,818,304,-291,112,-861,-496,16769901,1363,445,0,818,304,-291,867,143,0,867,143,0,454,-744,-490,16776826,0,30,0,818,304,-291,768,466,0,768,466,0,-429,757,-493,16769901,1363,445,0,768,466,0,818,304,-291,818,304,-291,30,876,-481,16776826,0,30,0,768,466,0,818,304,291,818,304,291,-429,757,493,16769901,1363,445,0,818,304,291,768,466,0,768,466,0,30,876,481,16776826,0,30,0,-748,368,263,-590,202,540,-590,202,540,-469,-849,-242,16768104,-897,542,821,-590,202,540,-748,368,263,-748,368,263,-736,-676,15,16774772,0,30,0,-590,202,540,-328,368,722,-328,368,722,200,-849,488,16768104,-897,542,821,-328,368,722,-590,202,540,-590,202,540,-80,-676,732,16774772,0,30,0,-328,368,722,-486,535,445,-486,535,445,721,693,3,16768104,-897,542,821,-486,535,445,-328,368,722,-328,368,722,329,881,341,16774772,0,30,0,-486,535,445,-748,368,263,-748,368,263,60,693,-719,16768104,-897,542,821,-748,368,263,-486,535,445,-486,535,445,-311,881,-357,16774772,0,30,0,326,516,-558,60,389,-678,60,389,-678,530,-768,-360,16761403,85,767,-970,60,389,-678,326,516,-558,326,516,-558,547,-535,-644,16767298,0,30,0,60,389,-678,-223,516,-606,-223,516,-606,-459,-768,-447,16761403,85,767,-970,-223,516,-606,60,389,-678,60,389,-678,-426,-535,-730,16767298,0,30,0,-223,516,-606,43,644,-486,43,644,-486,-548,542,637,16761403,85,767,-970,43,644,-486,-223,516,-606,-223,516,-606,-488,855,174,16767298,0,30,0,43,644,-486,326,516,-558,326,516,-558,428,542,723,16761403,85,767,-970,326,516,-558,43,644,-486,43,644,-486,450,855,257,16767298,0,30,0,160,531,573,386,432,503,386,432,503,-114,-732,672,16769901,560,789,731,386,432,503,160,531,573,160,531,573,21,-543,839,16776826,0,30,0,386,432,503,512,531,303,512,531,303,678,-732,65,16769901,560,789,731,512,531,303,386,432,503,386,432,503,805,-543,239,16776826,0,30,0,512,531,303,286,631,373,286,631,373,-26,536,-844,16769901,560,789,731,286,631,373,512,531,303,512,531,303,202,828,-523,16776826,0,30,0,286,631,373,160,531,573,160,531,573,-808,536,-244,16769901,560,789,731,160,531,573,286,631,373,286,631,373,-557,828,59,16776826,0,30,0,-517,729,-338,-662,636,-117,-662,636,-117,-484,-644,-593,16758067,-932,1090,-165,-662,636,-117,-517,729,-338,-517,729,-338,-647,-448,-617,16763705,0,30,0,-662,636,-117,-601,729,140,-601,729,140,-658,-644,391,16758067,-932,1090,-165,-601,729,140,-662,636,-117,-662,636,-117,-819,-448,358,16763705,0,30,0,-601,729,140,-456,823,-81,-456,823,-81,653,438,617,16758067,-932,1090,-165,-456,823,-81,-601,729,140,-601,729,140,333,768,547,16763705,0,30,0,-456,823,-81,-517,729,-338,-517,729,-338,826,438,-356,16758067,-932,1090,-165,-517,729,-338,-456,823,-81,-456,823,-81,501,768,-399,16763705,0,30,0,534,703,-120,504,634,-321,504,634,-321,788,-609,92,16761403,724,1050,-460,504,634,-321,534,703,-120,534,703,-120,887,-460,26,16767298,0,30,0,504,634,-321,335,703,-433,335,703,-433,251,-609,-753,16761403,724,1050,-460,335,703,-433,504,634,-321,504,634,-321,353,-460,-815,16767298,0,30,0,335,703,-433,365,773,-232,365,773,-232,-899,437,-16,16761403,724,1050,-460,365,773,-232,335,703,-433,335,703,-433,-663,732,-153,16767298,0,30,0,365,773,-232,534,703,-120,534,703,-120,-367,437,821,16761403,724,1050,-460,534,703,-120,365,773,-232,365,773,-232,-142,732,666,16767298,0,30,0,-294,892,303,-124,842,460,-124,842,460,-677,-439,591,16761403,-160,1336,594,-124,842,460,-294,892,303,-294,892,303,-697,-234,678,16767298,0,30,0,-124,842,460,102,892,410,102,892,410,289,-439,851,16761403,-160,1336,594,102,892,410,-124,842,460,-124,842,460,262,-234,936,16767298,0,30,0,102,892,410,-68,943,253,-68,943,253,697,239,-677,16761403,-160,1336,594,-68,943,253,102,892,410,102,892,410,638,584,-502,16767298,0,30,0,-68,943,253,-294,892,303,-294,892,303,-263,239,-935,16761403,-160,1336,594,-294,892,303,-68,943,253,-68,943,253,-300,584,-754,16767298,0,30,0,90,878,-409,-214,818,-413,-214,818,-413,98,-441,-892,16768104,-247,1315,-475,-214,818,-413,90,878,-409,90,878,-409,37,-122,-992,16774772,0,30,0,-214,818,-413,-386,878,-161,-386,878,-161,-786,-441,-433,16768104,-247,1315,-475,-386,878,-161,-214,818,-413,-214,818,-413,-832,-122,-541,16774772,0,30,0,-386,878,-161,-82,938,-157,-82,938,-157,-45,167,985,16768104,-247,1315,-475,-82,938,-157,-386,878,-161,-386,878,-161,-129,605,785,16774772,0,30,0,-82,938,-157,90,878,-409,90,878,-409,832,167,530,16768104,-247,1315,-475,90,878,-409,-82,938,-157,-82,938,-157,717,605,346,16774772,0,30,0,79,982,283,288,955,105,288,955,105,602,-272,751,16761403,267,1473,98,288,955,105,79,982,283,79,982,283,649,37,760,16767298,0,30,0,288,955,105,242,982,-165,242,982,-165,944,-272,-186,16761403,267,1473,98,242,982,-165,288,955,105,288,955,105,986,37,-162,16767298,0,30,0,242,982,-165,33,1009,12,33,1009,12,-644,31,-764,16761403,267,1473,98,33,1009,12,242,982,-165,242,982,-165,-557,414,-720,16767298,0,30,0,33,1009,12,79,982,283,79,982,283,-985,31,169,16761403,267,1473,98,79,982,283,33,1009,12,33,1009,12,-890,414,191,16767298,0,30,0,-228,796,-131,-257,768,106,-257,768,106,-940,-306,-151,16768104,-248,1190,102,-257,768,106,-228,796,-131,-228,796,-131,-992,21,-120,16774772,0,30,0,-257,768,106,-69,796,254,-69,796,254,-560,-306,770,16768104,-248,1190,102,-69,796,254,-257,768,106,-257,768,106,-619,21,785,16774772,0,30,0,-69,796,254,-40,823,17,-40,823,17,991,47,128,16768104,-248,1190,102,-40,823,17,-69,796,254,-69,796,254,875,458,161,16774772,0,30,0,-40,823,17,-228,796,-131,-228,796,-131,612,47,-789,16768104,-248,1190,102,-228,796,-131,-40,823,17,-40,823,17,507,458,-730,16774772,0,30,0,270,850,-25,115,825,-245,115,825,-245,799,-280,-532,16761403,97,1272,-207,115,825,-245,270,850,-25,270,850,-25,810,82,-581,16767298,0,30,0,115,825,-245,-154,850,-224,-154,850,-224,-102,-280,-955,16761403,97,1272,-207,-154,850,-224,115,825,-245,115,825,-245,-73,82,-994,16767298,0,30,0,-154,850,-224,1,874,-3,1,874,-3,-817,4,576,16761403,97,1272,-207,1,874,-3,-154,850,-224,-154,850,-224,-759,432,487,16767298,0,30,0,1,874,-3,270,850,-25,270,850,-25,81,4,997,16761403,97,1272,-207,270,850,-25,1,874,-3,1,874,-3,112,432,895,16767298],"crowns":[]},{"kind":"thorn","faces":[0,30,0,530,407,276,617,273,0,617,273,0,318,-809,494,12792393,883,601,0,617,273,0,530,407,276,530,407,276,680,-551,483,14301266,0,30,0,617,273,0,530,407,-276,530,407,-276,318,-809,-494,12792393,883,601,0,530,407,-276,617,273,0,617,273,0,680,-551,-483,14301266,0,30,0,530,407,-276,443,542,0,443,542,0,-660,572,-487,12792393,883,601,0,443,542,0,530,407,-276,530,407,-276,-119,877,-465,14301266,0,30,0,443,542,0,530,407,276,530,407,276,-660,572,487,12792393,883,601,0,530,407,276,443,542,0,443,542,0,-119,877,465,14301266,0,30,0,-579,314,125,-435,159,398,-435,159,398,-469,-852,-235,9840697,-628,461,575,-435,159,398,-579,314,125,-579,314,125,-810,-578,100,11021632,0,30,0,-435,159,398,-175,314,566,-175,314,566,193,-852,487,9840697,-628,461,575,-175,314,566,-435,159,398,-435,159,398,-170,-578,798,11021632,0,30,0,-175,314,566,-319,469,292,-319,469,292,786,615,-66,9840697,-628,461,575,-319,469,292,-175,314,566,-175,314,566,295,890,348,11021632,0,30,0,-319,469,292,-579,314,125,-579,314,125,135,615,-777,9840697,-628,461,575,-579,314,125,-319,469,292,-319,469,292,-321,890,-324,11021632,0,30,0,301,448,-684,68,325,-770,68,325,-770,524,-810,-265,9840697,103,663,-1175,68,325,-770,301,448,-684,301,448,-684,541,-668,-511,11021632,0,30,0,68,325,-770,-177,448,-726,-177,448,-726,-470,-810,-352,9840697,103,663,-1175,-177,448,-726,68,325,-770,68,325,-770,-444,-668,-597,11021632,0,30,0,-177,448,-726,56,570,-639,56,570,-639,-541,665,515,9840697,103,663,-1175,56,570,-639,-177,448,-726,-177,448,-726,-493,863,106,11021632,0,30,0,56,570,-639,301,448,-684,301,448,-684,443,665,601,9840697,103,663,-1175,301,448,-684,56,570,-639,56,570,-639,467,863,191,11021632,0,30,0,3,537,501,324,422,422,324,422,422,-77,-701,709,12792393,405,798,528,324,422,422,3,537,501,3,537,501,127,-295,947,14301266,0,30,0,324,422,422,483,537,133,483,537,133,705,-701,110,12792393,405,798,528,483,537,133,324,422,422,324,422,422,882,-295,369,14301266,0,30,0,483,537,133,162,652,212,162,652,212,-106,345,-933,12792393,405,798,528,162,652,212,483,537,133,483,537,133,173,837,-519,14301266,0,30,0,162,652,212,3,537,501,3,537,501,-873,345,-344,12792393,405,798,528,3,537,501,162,652,212,162,652,212,-546,837,32,14301266,0,30,0,-303,473,-379,-495,348,-88,-495,348,-88,-374,-738,-562,9840697,-599,701,-106,-495,348,-88,-303,473,-379,-303,473,-379,-755,-254,-605,11021632,0,30,0,-495,348,-88,-415,473,252,-415,473,252,-545,-738,399,9840697,-599,701,-106,-415,473,252,-495,348,-88,-495,348,-88,-917,-254,309,11021632,0,30,0,-415,473,252,-224,597,-40,-224,597,-40,720,327,613,9840697,-599,701,-106,-224,597,-40,-415,473,252,-415,473,252,155,867,473,11021632,0,30,0,-224,597,-40,-303,473,-379,-303,473,-379,886,327,-328,9840697,-599,701,-106,-303,473,-379,-224,597,-40,-224,597,-40,308,867,-391,11021632,0,30,0,481,530,-46,441,442,-280,441,442,-280,720,-681,132,12792393,605,787,-384,441,442,-280,481,530,-46,481,530,-46,904,-428,6,14301266,0,30,0,441,442,-280,245,530,-416,245,530,-416,186,-681,-708,12792393,605,787,-384,245,530,-416,441,442,-280,441,442,-280,378,-428,-821,14301266,0,30,0,245,530,-416,285,617,-181,285,617,-181,-901,434,-9,12792393,605,787,-384,285,617,-181,245,530,-416,245,530,-416,-558,804,-205,14301266,0,30,0,285,617,-181,481,530,-46,481,530,-46,-374,434,820,12792393,605,787,-384,481,530,-46,285,617,-181,285,617,-181,-51,804,592,14301266,0,30,0,-350,759,353,-143,681,532,-143,681,532,-654,-560,509,14766150,-187,1135,695,-143,681,532,-350,759,353,-350,759,353,-688,-303,660,16538190,0,30,0,-143,681,532,125,759,481,125,759,481,310,-560,768,14766150,-187,1135,695,125,759,481,-143,681,532,-143,681,532,264,-303,916,16538190,0,30,0,125,759,481,-81,837,302,-81,837,302,687,314,-655,14766150,-187,1135,695,-81,837,302,125,759,481,125,759,481,595,710,-377,16538190,0,30,0,-81,837,302,-350,759,353,-350,759,353,-266,314,-911,14766150,-187,1135,695,-350,759,353,-81,837,302,-81,837,302,-326,710,-625,16538190,0,30,0,79,673,-328,-172,621,-331,-172,621,-331,103,-463,-881,9840697,-196,1004,-377,-172,621,-331,79,673,-328,79,673,-328,34,-119,-992,11021632,0,30,0,-172,621,-331,-314,673,-125,-314,673,-125,-780,-463,-422,9840697,-196,1004,-377,-314,673,-125,-172,621,-331,-172,621,-331,-831,-119,-543,11021632,0,30,0,-314,673,-125,-63,724,-122,-63,724,-122,-44,169,985,9840697,-196,1004,-377,-63,724,-122,-314,673,-125,-314,673,-125,-137,632,763,11021632,0,30,0,-63,724,-122,79,673,-328,79,673,-328,831,169,530,9840697,-196,1004,-377,79,673,-328,-63,724,-122,-63,724,-122,703,632,327,11021632,0,30,0,142,637,376,396,561,145,396,561,145,471,-541,696,9840697,410,950,150,396,561,145,142,637,376,142,637,376,667,-34,745,11021632,0,30,0,396,561,145,351,637,-196,351,637,-196,809,-541,-228,9840697,410,950,150,351,637,-196,396,561,145,396,561,145,990,-34,-139,11021632,0,30,0,351,637,-196,96,713,35,96,713,35,-646,130,-753,9840697,410,950,150,96,713,35,351,637,-196,351,637,-196,-329,728,-601,11021632,0,30,0,96,713,35,142,637,376,142,637,376,-979,130,159,9840697,410,950,150,142,637,376,96,713,35,96,713,35,-639,728,247,11021632,0,30,0,-214,935,-143,-245,914,101,-245,914,101,-958,-249,-145,11085628,-221,1402,91,-245,914,101,-214,935,-143,-214,935,-143,-991,47,-123,12397635,0,30,0,-245,914,101,-51,935,252,-51,935,252,-577,-249,778,11085628,-221,1402,91,-51,935,252,-245,914,101,-245,914,101,-616,47,786,12397635,0,30,0,-51,935,252,-20,956,8,-20,956,8,991,20,129,11085628,-221,1402,91,-20,956,8,-51,935,252,-51,935,252,911,383,151,12397635,0,30,0,-20,956,8,-214,935,-143,-214,935,-143,612,20,-791,11085628,-221,1402,91,-214,935,-143,-20,956,8,-20,956,8,540,383,-749,12397635,0,30,0,223,939,-23,96,923,-205,96,923,-205,809,-212,-549,14766150,82,1407,-174,96,923,-205,223,939,-23,223,939,-23,815,60,-576,16538190,0,30,0,96,923,-205,-125,939,-186,-125,939,-186,-96,-212,-972,14766150,82,1407,-174,-125,939,-186,96,923,-205,96,923,-205,-79,60,-995,16538190,0,30,0,-125,939,-186,2,954,-4,2,954,-4,-819,4,574,14766150,82,1407,-174,2,954,-4,-125,939,-186,-125,939,-186,-785,334,522,16538190,0,30,0,2,954,-4,223,939,-23,223,939,-23,84,4,996,14766150,82,1407,-174,223,939,-23,2,954,-4,2,954,-4,102,334,937,16538190],"crowns":[]},{"kind":"scree","faces":[-2695,-73,-277,-943,-73,-831,-943,837,-831,-2695,837,-277,301,0,953,12018252,-1540,-73,-2719,-3292,-73,-2165,-3292,837,-2165,-1540,837,-2719,-301,0,-953,12018252,-3292,-73,-2165,-2695,-73,-277,-2695,837,-277,-3292,837,-2165,-953,0,301,12018252,-943,-73,-831,-1540,-73,-2719,-1540,837,-2719,-943,837,-831,953,0,-301,12018252,-3292,837,-2165,-2695,837,-277,-943,837,-831,-1540,837,-2719,0,1000,0,12018252,-3292,-73,-2165,-1540,-73,-2719,-943,-73,-831,-2695,-73,-277,0,-1000,0,12018252,-1054,-60,-2159,-155,-60,-2476,-155,695,-2476,-1054,695,-2159,333,0,943,12018252,-385,-60,-3128,-1284,-60,-2811,-1284,695,-2811,-385,695,-3128,-333,0,-943,12018252,-1284,-60,-2811,-1054,-60,-2159,-1054,695,-2159,-1284,695,-2811,-943,0,333,12018252,-155,-60,-2476,-385,-60,-3128,-385,695,-3128,-155,695,-2476,943,0,-333,12018252,-1284,695,-2811,-1054,695,-2159,-155,695,-2476,-385,695,-3128,0,1000,0,12018252,-1284,-60,-2811,-385,-60,-3128,-155,-60,-2476,-1054,-60,-2159,0,-1000,0,12018252,-694,-32,3184,-222,-32,3170,-222,371,3170,-694,371,3184,30,0,1000,12875088,-238,-32,2634,-710,-32,2648,-710,371,2648,-238,371,2634,-30,0,-1000,12875088,-710,-32,2648,-694,-32,3184,-694,371,3184,-710,371,2648,-1000,0,30,12875088,-222,-32,3170,-238,-32,2634,-238,371,2634,-222,371,3170,1000,0,-30,12875088,-710,371,2648,-694,371,3184,-222,371,3170,-238,371,2634,0,1000,0,12875088,-710,-32,2648,-238,-32,2634,-222,-32,3170,-694,-32,3184,0,-1000,0,12875088,-2126,-53,3390,-1204,-53,3319,-1204,609,3319,-2126,609,3390,76,0,997,12018252,-1275,-53,2389,-2198,-53,2459,-2198,609,2459,-1275,609,2389,-76,0,-997,12018252,-2198,-53,2459,-2126,-53,3390,-2126,609,3390,-2198,609,2459,-997,0,76,12018252,-1204,-53,3319,-1275,-53,2389,-1275,609,2389,-1204,609,3319,997,0,-76,12018252,-2198,609,2459,-2126,609,3390,-1204,609,3319,-1275,609,2389,0,1000,0,12018252,-2198,-53,2459,-1275,-53,2389,-1204,-53,3319,-2126,-53,3390,0,-1000,0,12018252,1712,-47,66,2369,-47,-103,2369,543,-103,1712,543,66,248,0,969,12875088,2191,-47,-796,1534,-47,-628,1534,543,-628,2191,543,-796,-248,0,-969,12875088,1534,-47,-628,1712,-47,66,1712,543,66,1534,543,-628,-969,0,248,12875088,2369,-47,-103,2191,-47,-796,2191,543,-796,2369,543,-103,969,0,-248,12875088,1534,543,-628,1712,543,66,2369,543,-103,2191,543,-796,0,1000,0,12875088,1534,-47,-628,2191,-47,-796,2369,-47,-103,1712,-47,66,0,-1000,0,12875088,-248,-39,2287,757,-39,1988,757,443,1988,-248,443,2287,285,0,958,12875088,444,-39,936,-561,-39,1235,-561,443,1235,444,443,936,-285,0,-958,12875088,-561,-39,1235,-248,-39,2287,-248,443,2287,-561,443,1235,-958,0,285,12875088,757,-39,1988,444,-39,936,444,443,936,757,443,1988,958,0,-285,12875088,-561,443,1235,-248,443,2287,757,443,1988,444,443,936,0,1000,0,12875088,-561,-39,1235,444,-39,936,757,-39,1988,-248,-39,2287,0,-1000,0,12875088,2338,-31,2393,3262,-31,2143,3262,356,2143,2338,356,2393,261,0,965,10637632,3034,-31,1301,2110,-31,1551,2110,356,1551,3034,356,1301,-261,0,-965,10637632,2110,-31,1551,2338,-31,2393,2338,356,2393,2110,356,1551,-965,0,261,10637632,3262,-31,2143,3034,-31,1301,3034,356,1301,3262,356,2143,965,0,-261,10637632,2110,356,1551,2338,356,2393,3262,356,2143,3034,356,1301,0,1000,0,10637632,2110,-31,1551,3034,-31,1301,3262,-31,2143,2338,-31,2393,0,-1000,0,10637632,-3288,-43,666,-2444,-43,433,-2444,491,433,-3288,491,666,265,0,964,15046498,-2702,-43,-503,-3546,-43,-271,-3546,491,-271,-2702,491,-503,-265,0,-964,15046498,-3546,-43,-271,-3288,-43,666,-3288,491,666,-3546,491,-271,-964,0,265,15046498,-2444,-43,433,-2702,-43,-503,-2702,491,-503,-2444,491,433,964,0,-265,15046498,-3546,491,-271,-3288,491,666,-2444,491,433,-2702,491,-503,0,1000,0,15046498,-3546,-43,-271,-2702,-43,-503,-2444,-43,433,-3288,-43,666,0,-1000,0,15046498,-925,-43,-2544,-289,-43,-2627,-289,490,-2627,-925,490,-2544,130,0,992,14322267,-378,-43,-3307,-1014,-43,-3224,-1014,490,-3224,-378,490,-3307,-130,0,-992,14322267,-1014,-43,-3224,-925,-43,-2544,-925,490,-2544,-1014,490,-3224,-992,0,130,14322267,-289,-43,-2627,-378,-43,-3307,-378,490,-3307,-289,490,-2627,992,0,-130,14322267,-1014,490,-3224,-925,490,-2544,-289,490,-2627,-378,490,-3307,0,1000,0,14322267,-1014,-43,-3224,-378,-43,-3307,-289,-43,-2627,-925,-43,-2544,0,-1000,0,14322267],"crowns":[]},{"kind":"butte","faces":[-4081,-193,2820,4081,-193,2820,4081,12402,2820,-4081,12402,2820,0,0,1000,12016452,4081,-193,-2820,-4081,-193,-2820,-4081,12402,-2820,4081,12402,-2820,0,0,-1000,12016452,-4081,-193,-2820,-4081,-193,2820,-4081,12402,2820,-4081,12402,-2820,-1000,0,0,12016452,4081,-193,2820,4081,-193,-2820,4081,12402,-2820,4081,12402,2820,1000,0,0,12016452,-4081,12402,-2820,-4081,12402,2820,4081,12402,2820,4081,12402,-2820,0,1000,0,12016452,-4081,-193,-2820,4081,-193,-2820,4081,-193,2820,-4081,-193,2820,0,-1000,0,12016452,-4163,11804,2876,4163,11804,2876,4163,13025,2876,-4163,13025,2876,0,0,1000,15109212,4163,11804,-2876,-4163,11804,-2876,-4163,13025,-2876,4163,13025,-2876,0,0,-1000,15109212,-4163,11804,-2876,-4163,11804,2876,-4163,13025,2876,-4163,13025,-2876,-1000,0,0,15109212,4163,11804,2876,4163,11804,-2876,4163,13025,-2876,4163,13025,2876,1000,0,0,15109212,-4163,13025,-2876,-4163,13025,2876,4163,13025,2876,4163,13025,-2876,0,1000,0,15109212,-4163,11804,-2876,4163,11804,-2876,4163,11804,2876,-4163,11804,2876,0,-1000,0,15109212,-5316,-263,3938,3502,-263,3938,3502,16919,3938,-5316,16919,3938,0,0,1000,13400146,3502,-263,-2250,-5316,-263,-2250,-5316,16919,-2250,3502,16919,-2250,0,0,-1000,13400146,-5316,-263,-2250,-5316,-263,3938,-5316,16919,3938,-5316,16919,-2250,-1000,0,0,13400146,3502,-263,3938,3502,-263,-2250,3502,16919,-2250,3502,16919,3938,1000,0,0,13400146,-5316,16919,-2250,-5316,16919,3938,3502,16919,3938,3502,16919,-2250,0,1000,0,13400146,-5316,-263,-2250,3502,-263,-2250,3502,-263,3938,-5316,-263,3938,0,-1000,0,13400146,-5404,16104,4000,3590,16104,4000,3590,17770,4000,-5404,17770,4000,0,0,1000,15109212,3590,16104,-2311,-5404,16104,-2311,-5404,17770,-2311,3590,17770,-2311,0,0,-1000,15109212,-5404,16104,-2311,-5404,16104,4000,-5404,17770,4000,-5404,17770,-2311,-1000,0,0,15109212,3590,16104,4000,3590,16104,-2311,3590,17770,-2311,3590,17770,4000,1000,0,0,15109212,-5404,17770,-2311,-5404,17770,4000,3590,17770,4000,3590,17770,-2311,0,1000,0,15109212,-5404,16104,-2311,3590,16104,-2311,3590,16104,4000,-5404,16104,4000,0,-1000,0,15109212,-4096,-241,58,4527,-241,58,4527,15529,58,-4096,15529,58,0,0,1000,14055507,4527,-241,-5039,-4096,-241,-5039,-4096,15529,-5039,4527,15529,-5039,0,0,-1000,14055507,-4096,-241,-5039,-4096,-241,58,-4096,15529,58,-4096,15529,-5039,-1000,0,0,14055507,4527,-241,58,4527,-241,-5039,4527,15529,-5039,4527,15529,58,1000,0,0,14055507,-4096,15529,-5039,-4096,15529,58,4527,15529,58,4527,15529,-5039,0,1000,0,14055507,-4096,-241,-5039,4527,-241,-5039,4527,-241,58,-4096,-241,58,0,-1000,0,14055507,-4182,14781,109,4613,14781,109,4613,16310,109,-4182,16310,109,0,0,1000,15109212,4613,14781,-5090,-4182,14781,-5090,-4182,16310,-5090,4613,16310,-5090,0,0,-1000,15109212,-4182,14781,-5090,-4182,14781,109,-4182,16310,109,-4182,16310,-5090,-1000,0,0,15109212,4613,14781,109,4613,14781,-5090,4613,16310,-5090,4613,16310,109,1000,0,0,15109212,-4182,16310,-5090,-4182,16310,109,4613,16310,109,4613,16310,-5090,0,1000,0,15109212,-4182,14781,-5090,4613,14781,-5090,4613,14781,109,-4182,14781,109,0,-1000,0,15109212,-163,-203,6356,4653,-203,6356,4653,13065,6356,-163,13065,6356,0,0,1000,12016452,4653,-203,-404,-163,-203,-404,-163,13065,-404,4653,13065,-404,0,0,-1000,12016452,-163,-203,-404,-163,-203,6356,-163,13065,6356,-163,13065,-404,-1000,0,0,12016452,4653,-203,6356,4653,-203,-404,4653,13065,-404,4653,13065,6356,1000,0,0,12016452,-163,13065,-404,-163,13065,6356,4653,13065,6356,4653,13065,-404,0,1000,0,12016452,-163,-203,-404,4653,-203,-404,4653,-203,6356,-163,-203,6356,0,-1000,0,12016452,-211,12435,6424,4701,12435,6424,4701,13722,6424,-211,13722,6424,0,0,1000,15109212,4701,12435,-472,-211,12435,-472,-211,13722,-472,4701,13722,-472,0,0,-1000,15109212,-211,12435,-472,-211,12435,6424,-211,13722,6424,-211,13722,-472,-1000,0,0,15109212,4701,12435,6424,4701,12435,-472,4701,13722,-472,4701,13722,6424,1000,0,0,15109212,-211,13722,-472,-211,13722,6424,4701,13722,6424,4701,13722,-472,0,1000,0,15109212,-211,12435,-472,4701,12435,-472,4701,12435,6424,-211,12435,6424,0,-1000,0,15109212,-8347,-183,1773,-1342,-183,1773,-1342,11803,1773,-8347,11803,1773,0,0,1000,13400146,-1342,-183,-3516,-8347,-183,-3516,-8347,11803,-3516,-1342,11803,-3516,0,0,-1000,13400146,-8347,-183,-3516,-8347,-183,1773,-8347,11803,1773,-8347,11803,-3516,-1000,0,0,13400146,-1342,-183,1773,-1342,-183,-3516,-1342,11803,-3516,-1342,11803,1773,1000,0,0,13400146,-8347,11803,-3516,-8347,11803,1773,-1342,11803,1773,-1342,11803,-3516,0,1000,0,13400146,-8347,-183,-3516,-1342,-183,-3516,-1342,-183,1773,-8347,-183,1773,0,-1000,0,13400146,-8417,11234,1826,-1272,11234,1826,-1272,12396,1826,-8417,12396,1826,0,0,1000,15109212,-1272,11234,-3569,-8417,11234,-3569,-8417,12396,-3569,-1272,12396,-3569,0,0,-1000,15109212,-8417,11234,-3569,-8417,11234,1826,-8417,12396,1826,-8417,12396,-3569,-1000,0,0,15109212,-1272,11234,1826,-1272,11234,-3569,-1272,12396,-3569,-1272,12396,1826,1000,0,0,15109212,-8417,12396,-3569,-8417,12396,1826,-1272,12396,1826,-1272,12396,-3569,0,1000,0,15109212,-8417,11234,-3569,-1272,11234,-3569,-1272,11234,1826,-8417,11234,1826,0,-1000,0,15109212,1260,-128,368,9119,-128,368,9119,8205,368,1260,8205,368,0,0,1000,13400146,9119,-128,-7075,1260,-128,-7075,1260,8205,-7075,9119,8205,-7075,0,0,-1000,13400146,1260,-128,-7075,1260,-128,368,1260,8205,368,1260,8205,-7075,-1000,0,0,13400146,9119,-128,368,9119,-128,-7075,9119,8205,-7075,9119,8205,368,1000,0,0,13400146,1260,8205,-7075,1260,8205,368,9119,8205,368,9119,8205,-7075,0,1000,0,13400146,1260,-128,-7075,9119,-128,-7075,9119,-128,368,1260,-128,368,0,-1000,0,13400146,1182,7810,442,9198,7810,442,9198,8617,442,1182,8617,442,0,0,1000,15109212,9198,7810,-7149,1182,7810,-7149,1182,8617,-7149,9198,8617,-7149,0,0,-1000,15109212,1182,7810,-7149,1182,7810,442,1182,8617,442,1182,8617,-7149,-1000,0,0,15109212,9198,7810,442,9198,7810,-7149,9198,8617,-7149,9198,8617,442,1000,0,0,15109212,1182,8617,-7149,1182,8617,442,9198,8617,442,9198,8617,-7149,0,1000,0,15109212,1182,7810,-7149,9198,7810,-7149,9198,7810,442,1182,7810,442,0,-1000,0,15109212,-4171,-109,10027,336,-109,10027,336,6990,10027,-4171,6990,10027,0,0,1000,12016452,336,-109,4457,-4171,-109,4457,-4171,6990,4457,336,6990,4457,0,0,-1000,12016452,-4171,-109,4457,-4171,-109,10027,-4171,6990,10027,-4171,6990,4457,-1000,0,0,12016452,336,-109,10027,336,-109,4457,336,6990,4457,336,6990,10027,1000,0,0,12016452,-4171,6990,4457,-4171,6990,10027,336,6990,10027,336,6990,4457,0,1000,0,12016452,-4171,-109,4457,336,-109,4457,336,-109,10027,-4171,-109,10027,0,-1000,0,12016452,-4216,6653,10083,381,6653,10083,381,7341,10083,-4216,7341,10083,0,0,1000,15109212,381,6653,4402,-4216,6653,4402,-4216,7341,4402,381,7341,4402,0,0,-1000,15109212,-4216,6653,4402,-4216,6653,10083,-4216,7341,10083,-4216,7341,4402,-1000,0,0,15109212,381,6653,10083,381,6653,4402,381,7341,4402,381,7341,10083,1000,0,0,15109212,-4216,7341,4402,-4216,7341,10083,381,7341,10083,381,7341,4402,0,1000,0,15109212,-4216,6653,4402,381,6653,4402,381,6653,10083,-4216,6653,10083,0,-1000,0,15109212,-7140,-118,-5235,-793,-118,-5235,-793,7611,-5235,-7140,7611,-5235,0,0,1000,11886149,-793,-118,-10298,-7140,-118,-10298,-7140,7611,-10298,-793,7611,-10298,0,0,-1000,11886149,-7140,-118,-10298,-7140,-118,-5235,-7140,7611,-5235,-7140,7611,-10298,-1000,0,0,11886149,-793,-118,-5235,-793,-118,-10298,-793,7611,-10298,-793,7611,-5235,1000,0,0,11886149,-7140,7611,-10298,-7140,7611,-5235,-793,7611,-5235,-793,7611,-10298,0,1000,0,11886149,-7140,-118,-10298,-793,-118,-10298,-793,-118,-5235,-7140,-118,-5235,0,-1000,0,11886149,-7204,7244,-5184,-729,7244,-5184,-729,7993,-5184,-7204,7993,-5184,0,0,1000,15109212,-729,7244,-10348,-7204,7244,-10348,-7204,7993,-10348,-729,7993,-10348,0,0,-1000,15109212,-7204,7244,-10348,-7204,7244,-5184,-7204,7993,-5184,-7204,7993,-10348,-1000,0,0,15109212,-729,7244,-5184,-729,7244,-10348,-729,7993,-10348,-729,7993,-5184,1000,0,0,15109212,-7204,7993,-10348,-7204,7993,-5184,-729,7993,-5184,-729,7993,-10348,0,1000,0,15109212,-7204,7244,-10348,-729,7244,-10348,-729,7244,-5184,-7204,7244,-5184,0,-1000,0,15109212],"crowns":[]}]}.items;
+const DEFAULT={"format":"RedSpire/1","cellSize":0.2,"side":192,"view":0,"light":42,"volume":true,"animate":true,"cameras":[{"yaw":153.6144,"pitch":36.6803,"fov":25.1,"distance":305,"x":0,"y":19,"z":0},{"yaw":219.54,"pitch":23.49,"fov":25.1,"distance":224,"x":0,"y":30,"z":0},{"yaw":153.6144,"pitch":36.6803,"fov":25.1,"distance":146,"x":44,"y":24,"z":40}],"blocks":[{"id":"s001","x":19,"y":0,"z":-7,"w":11,"h":9,"d":9,"color":11689025,"paint":false,"removed":false},{"id":"s002","x":15,"y":5,"z":-9,"w":10,"h":10,"d":7,"color":11689025,"paint":false,"removed":false},{"id":"s003","x":11,"y":10,"z":-7,"w":8,"h":9,"d":7,"color":11689025,"paint":false,"removed":false},{"id":"s004","x":6,"y":0,"z":-7,"w":9,"h":20,"d":8,"color":11689025,"paint":false,"removed":false},{"id":"s005","x":13,"y":0,"z":-11,"w":8,"h":8,"d":6,"color":11689025,"paint":false,"removed":false},{"id":"s006","x":-24,"y":0,"z":-9,"w":8,"h":13,"d":10,"color":11689025,"paint":false,"removed":false},{"id":"s007","x":-28,"y":0,"z":-10,"w":6,"h":7,"d":8,"color":11689025,"paint":false,"removed":false},{"id":"s008","x":-18,"y":0,"z":-5,"w":6,"h":17,"d":5,"color":11689025,"paint":false,"removed":false},{"id":"s009","x":-14,"y":8,"z":-4,"w":2,"h":13,"d":5,"color":11689025,"paint":false,"removed":false},{"id":"s010","x":-31,"y":0,"z":-6,"w":6,"h":7,"d":6,"color":11689025,"paint":false,"removed":false},{"id":"s011","x":18,"y":0,"z":-12,"w":6,"h":9,"d":5,"color":13201226,"paint":false,"removed":false},{"id":"s012","x":7,"y":12,"z":-8,"w":6,"h":10,"d":5,"color":13201226,"paint":false,"removed":false},{"id":"s013","x":-9,"y":19,"z":-6,"w":21,"h":6,"d":7,"color":13201226,"paint":false,"removed":false},{"id":"s014","x":-19,"y":0,"z":-7,"w":5,"h":9,"d":4,"color":13201226,"paint":false,"removed":false},{"id":"s015","x":-13,"y":1,"z":0,"w":2,"h":15,"d":3,"color":13201226,"paint":false,"removed":false},{"id":"s016","x":-11,"y":13,"z":-1,"w":2,"h":8,"d":4,"color":13201226,"paint":false,"removed":false},{"id":"s017","x":29,"y":0,"z":-6,"w":7,"h":6,"d":7,"color":12083527,"paint":false,"removed":false},{"id":"s018","x":26,"y":0,"z":-6,"w":7,"h":10,"d":10,"color":12083527,"paint":false,"removed":false},{"id":"s019","x":24,"y":3,"z":-6,"w":6,"h":11,"d":8,"color":12083527,"paint":false,"removed":false},{"id":"s020","x":21,"y":8,"z":-5,"w":6,"h":11,"d":8,"color":12083527,"paint":false,"removed":false},{"id":"s021","x":13,"y":0,"z":-5,"w":10,"h":15,"d":10,"color":12083527,"paint":false,"removed":false},{"id":"s022","x":7,"y":0,"z":-5,"w":7,"h":18,"d":9,"color":12083527,"paint":false,"removed":false},{"id":"s023","x":21,"y":0,"z":2,"w":6,"h":8,"d":8,"color":12083527,"paint":false,"removed":false},{"id":"s024","x":10,"y":0,"z":4,"w":10,"h":6,"d":5,"color":12083527,"paint":false,"removed":false},{"id":"s025","x":35,"y":0,"z":-5,"w":5,"h":5,"d":5,"color":14318417,"paint":false,"removed":false},{"id":"s026","x":30,"y":0,"z":-4,"w":5,"h":5,"d":4,"color":14318417,"paint":false,"removed":false},{"id":"s027","x":30,"y":0,"z":0,"w":5,"h":5,"d":5,"color":14318417,"paint":false,"removed":false},{"id":"s028","x":30,"y":1,"z":-5,"w":3,"h":7,"d":4,"color":14318417,"paint":false,"removed":false},{"id":"s029","x":26,"y":0,"z":2,"w":4,"h":9,"d":4,"color":14318417,"paint":false,"removed":false},{"id":"s030","x":23,"y":0,"z":-3,"w":4,"h":16,"d":5,"color":14318417,"paint":false,"removed":false},{"id":"s031","x":17,"y":0,"z":0,"w":8,"h":23,"d":9,"color":14055759,"paint":true,"removed":false},{"id":"s032","x":14,"y":0,"z":-1,"w":7,"h":18,"d":7,"color":13069127,"paint":false,"removed":false},{"id":"s033","x":12,"y":4,"z":3,"w":7,"h":15,"d":7,"color":14120525,"paint":true,"removed":false},{"id":"s034","x":12,"y":0,"z":5,"w":6,"h":10,"d":6,"color":12871751,"paint":true,"removed":false},{"id":"s035","x":6,"y":0,"z":0,"w":6,"h":20,"d":8,"color":14383694,"paint":true,"removed":false},{"id":"s036","x":6,"y":14,"z":2,"w":7,"h":10,"d":7,"color":14647377,"paint":false,"removed":false},{"id":"s037","x":25,"y":0,"z":5,"w":4,"h":8,"d":4,"color":13530191,"paint":false,"removed":false},{"id":"s038","x":24,"y":0,"z":8,"w":4,"h":7,"d":5,"color":14715485,"paint":false,"removed":false},{"id":"s039","x":19,"y":0,"z":9,"w":4,"h":6,"d":5,"color":12938571,"paint":false,"removed":false},{"id":"s040","x":15,"y":0,"z":9,"w":4,"h":6,"d":8,"color":14581846,"paint":false,"removed":false},{"id":"s041","x":11,"y":0,"z":9,"w":4,"h":6,"d":8,"color":15240536,"paint":false,"removed":false},{"id":"s042","x":7,"y":0,"z":9,"w":4,"h":6,"d":7,"color":14976082,"paint":false,"removed":false},{"id":"s043","x":4,"y":0,"z":8,"w":3,"h":6,"d":7,"color":13924684,"paint":false,"removed":false},{"id":"s044","x":-14,"y":0,"z":2,"w":5,"h":14,"d":4,"color":11952707,"paint":false,"removed":false},{"id":"s045","x":-21,"y":0,"z":-1,"w":9,"h":16,"d":6,"color":11952707,"paint":false,"removed":false},{"id":"s046","x":-28,"y":0,"z":-3,"w":8,"h":11,"d":9,"color":11952707,"paint":false,"removed":false},{"id":"s047","x":-31,"y":0,"z":0,"w":6,"h":13,"d":7,"color":11952707,"paint":false,"removed":false},{"id":"s048","x":-34,"y":0,"z":1,"w":5,"h":9,"d":7,"color":11952707,"paint":false,"removed":false},{"id":"s049","x":-32,"y":0,"z":4,"w":5,"h":11,"d":8,"color":11952707,"paint":false,"removed":false},{"id":"s050","x":-23,"y":7,"z":-2,"w":4,"h":12,"d":6,"color":11952707,"paint":false,"removed":false},{"id":"s051","x":-27,"y":10,"z":-2,"w":4,"h":5,"d":6,"color":11952707,"paint":false,"removed":false},{"id":"s052","x":-8,"y":10,"z":3,"w":3,"h":7,"d":3,"color":13594955,"paint":false,"removed":false},{"id":"s053","x":-25,"y":0,"z":4,"w":4,"h":12,"d":5,"color":12280387,"paint":false,"removed":false},{"id":"s054","x":-22,"y":0,"z":4,"w":3,"h":10,"d":7,"color":13990480,"paint":false,"removed":false},{"id":"s055","x":-19,"y":0,"z":5,"w":5,"h":11,"d":6,"color":15108950,"paint":false,"removed":false},{"id":"s056","x":-15,"y":0,"z":5,"w":5,"h":11,"d":6,"color":14515788,"paint":false,"removed":false},{"id":"s057","x":-10,"y":0,"z":4,"w":5,"h":7,"d":5,"color":11229500,"paint":false,"removed":false},{"id":"s058","x":-7,"y":0,"z":8,"w":5,"h":9,"d":6,"color":14252112,"paint":false,"removed":false},{"id":"s059","x":-11,"y":0,"z":9,"w":4,"h":9,"d":5,"color":14516048,"paint":false,"removed":false},{"id":"s060","x":-15,"y":0,"z":9,"w":4,"h":9,"d":5,"color":14779211,"paint":false,"removed":false},{"id":"s061","x":-19,"y":0,"z":8,"w":4,"h":9,"d":6,"color":14186315,"paint":false,"removed":false},{"id":"s062","x":-36,"y":0,"z":3,"w":4,"h":3,"d":5,"color":12740936,"paint":false,"removed":false},{"id":"s063","x":-8,"y":19,"z":-4,"w":20,"h":7,"d":8,"color":12674373,"paint":false,"removed":false},{"id":"s064","x":-5,"y":19,"z":1,"w":17,"h":5,"d":6,"color":14977111,"paint":false,"removed":false},{"id":"s065","x":7,"y":17,"z":-3,"w":8,"h":9,"d":8,"color":13856328,"paint":false,"removed":false},{"id":"s066","x":4,"y":22,"z":-5,"w":9,"h":12,"d":9,"color":13922891,"paint":false,"removed":false},{"id":"s067","x":6,"y":22,"z":0,"w":7,"h":17,"d":7,"color":14187342,"paint":false,"removed":false},{"id":"s068","x":1,"y":21,"z":0,"w":5,"h":10,"d":7,"color":14845011,"paint":false,"removed":false},{"id":"s069","x":0,"y":28,"z":-3,"w":6,"h":12,"d":9,"color":14119755,"paint":false,"removed":false},{"id":"s070","x":4,"y":38,"z":-4,"w":8,"h":3,"d":5,"color":13003591,"paint":false,"removed":false},{"id":"s071","x":14,"y":19,"z":-4,"w":3,"h":8,"d":3,"color":11096639,"paint":false,"removed":false},{"id":"s072","x":12,"y":25,"z":-6,"w":6,"h":6,"d":6,"color":12543299,"paint":false,"removed":false},{"id":"s073","x":10,"y":29,"z":-6,"w":6,"h":8,"d":6,"color":12938569,"paint":false,"removed":false},{"id":"s074","x":10,"y":34,"z":-5,"w":4,"h":7,"d":3,"color":12149059,"paint":false,"removed":false},{"id":"s075","x":5,"y":36,"z":-4,"w":7,"h":12,"d":5,"color":14383952,"paint":false,"removed":false},{"id":"s076","x":4,"y":40,"z":-4,"w":4,"h":5,"d":4,"color":12543046,"paint":false,"removed":false},{"id":"s077","x":0,"y":40,"z":-5,"w":5,"h":3,"d":5,"color":11360318,"paint":false,"removed":false},{"id":"s078","x":0,"y":42,"z":-4,"w":5,"h":6,"d":4,"color":12478790,"paint":false,"removed":false},{"id":"s079","x":3,"y":23,"z":-6,"w":6,"h":15,"d":3,"color":12017988,"paint":false,"removed":false},{"id":"s080","x":-13,"y":22,"z":-6,"w":13,"h":18,"d":9,"color":12675653,"paint":false,"removed":false},{"id":"s081","x":-17,"y":18,"z":-6,"w":9,"h":23,"d":7,"color":13398343,"paint":false,"removed":false},{"id":"s082","x":-20,"y":19,"z":-4,"w":6,"h":20,"d":8,"color":12346433,"paint":false,"removed":false},{"id":"s083","x":-4,"y":21,"z":0,"w":6,"h":9,"d":7,"color":14976083,"paint":true,"removed":false},{"id":"s084","x":-8,"y":27,"z":0,"w":7,"h":15,"d":7,"color":15042131,"paint":true,"removed":false},{"id":"s085","x":-18,"y":27,"z":-2,"w":10,"h":15,"d":9,"color":15042899,"paint":true,"removed":false},{"id":"s086","x":-17,"y":13,"z":0,"w":13,"h":19,"d":7,"color":14976337,"paint":true,"removed":false},{"id":"s087","x":-20,"y":12,"z":1,"w":3,"h":14,"d":5,"color":13398345,"paint":true,"removed":false},{"id":"s088","x":-19,"y":24,"z":0,"w":2,"h":19,"d":7,"color":14647115,"paint":true,"removed":false},{"id":"s089","x":-17,"y":40,"z":-3,"w":5,"h":10,"d":9,"color":14646859,"paint":false,"removed":false},{"id":"s090","x":-17,"y":45,"z":-4,"w":3,"h":6,"d":7,"color":13332547,"paint":false,"removed":false},{"id":"s091","x":-21,"y":36,"z":-3,"w":4,"h":11,"d":8,"color":14317896,"paint":false,"removed":false},{"id":"s092","x":-21,"y":44,"z":0,"w":2,"h":10,"d":4,"color":14516302,"paint":false,"removed":false},{"id":"s093","x":-22,"y":30,"z":-1,"w":3,"h":12,"d":6,"color":12741444,"paint":false,"removed":false},{"id":"s094","x":0,"y":45,"z":-3,"w":2,"h":10,"d":3,"color":12019016,"paint":false,"removed":false},{"id":"s095","x":-11,"y":40,"z":0,"w":4,"h":11,"d":4,"color":12084034,"paint":false,"removed":false},{"id":"s096","x":-13,"y":42,"z":-2,"w":4,"h":13,"d":4,"color":13594951,"paint":false,"removed":false},{"id":"s097","x":-15,"y":47,"z":0,"w":9,"h":11,"d":5,"color":14910800,"paint":false,"removed":false},{"id":"s098","x":-14,"y":49,"z":-4,"w":4,"h":7,"d":4,"color":12610115,"paint":false,"removed":false},{"id":"s099","x":-8,"y":53,"z":-5,"w":9,"h":12,"d":8,"color":14056013,"paint":false,"removed":false},{"id":"s100","x":-13,"y":53,"z":-5,"w":7,"h":11,"d":8,"color":13529670,"paint":false,"removed":false},{"id":"s101","x":-8,"y":57,"z":1,"w":4,"h":6,"d":4,"color":14976852,"paint":false,"removed":false},{"id":"s102","x":-16,"y":54,"z":-4,"w":8,"h":9,"d":9,"color":15108694,"paint":false,"removed":false},{"id":"s103","x":-16,"y":60,"z":-5,"w":6,"h":9,"d":10,"color":14780243,"paint":false,"removed":false},{"id":"s104","x":-14,"y":63,"z":-7,"w":5,"h":7,"d":7,"color":14252615,"paint":false,"removed":false},{"id":"s105","x":-10,"y":62,"z":-5,"w":5,"h":4,"d":6,"color":13529673,"paint":false,"removed":false}],"objects":[{"id":"p001","kind":"acacia","x":44,"z":40,"scale":1.28,"removed":false},{"id":"p002","kind":"acacia","x":-36,"z":-39,"scale":1.13,"removed":false},{"id":"p003","kind":"acacia","x":62,"z":-31,"scale":0.8,"removed":false},{"id":"p004","kind":"acacia","x":-80,"z":7,"scale":0.7,"removed":false},{"id":"p005","kind":"acacia","x":90,"z":-10,"scale":0.69,"removed":false},{"id":"p006","kind":"spike","x":47,"z":3,"scale":0.78,"removed":false},{"id":"p007","kind":"spike","x":-42,"z":-1,"scale":0.7,"removed":false},{"id":"p008","kind":"spike","x":-32,"z":-63,"scale":0.83,"removed":false},{"id":"p009","kind":"spike","x":6,"z":55,"scale":0.78,"removed":false},{"id":"p010","kind":"spike","x":-64,"z":-1,"scale":0.46,"removed":false},{"id":"p011","kind":"spike","x":63,"z":58,"scale":0.87,"removed":false},{"id":"p012","kind":"spike","x":0,"z":-72,"scale":0.62,"removed":false},{"id":"p013","kind":"spike","x":72,"z":-27,"scale":0.55,"removed":false},{"id":"p014","kind":"spike","x":-66,"z":-55,"scale":0.92,"removed":false},{"id":"p015","kind":"spike","x":42,"z":-18,"scale":0.52,"removed":false},{"id":"p016","kind":"butte","x":72,"z":2,"scale":1.2,"removed":false},{"id":"p017","kind":"butte","x":68,"z":20,"scale":1.5,"removed":false},{"id":"p018","kind":"butte","x":-55,"z":-58,"scale":1.1,"removed":false},{"id":"p019","kind":"butte","x":-22,"z":-79,"scale":1.16,"removed":false},{"id":"p020","kind":"butte","x":-3,"z":-87,"scale":0.83,"removed":false},{"id":"p021","kind":"butte","x":77,"z":-45,"scale":1.19,"removed":false},{"id":"p022","kind":"butte","x":84,"z":-31,"scale":1.05,"removed":false},{"id":"p023","kind":"butte","x":16,"z":71,"scale":0.93,"removed":false},{"id":"p024","kind":"butte","x":-76,"z":-36,"scale":1.38,"removed":false},{"id":"p025","kind":"butte","x":-41,"z":59,"scale":0.83,"removed":false},{"id":"p026","kind":"butte","x":-59,"z":47,"scale":1.2,"removed":false},{"id":"p027","kind":"scree","x":51,"z":40,"scale":2.41,"removed":false},{"id":"p028","kind":"agave","x":38,"z":46,"scale":3.43,"removed":false},{"id":"p029","kind":"thorn","x":45,"z":33,"scale":2.14,"removed":false},{"id":"p030","kind":"scree","x":48,"z":44,"scale":2.59,"removed":false},{"id":"p031","kind":"scree","x":-31,"z":-39,"scale":2.03,"removed":false},{"id":"p032","kind":"agave","x":-43,"z":-33,"scale":2.89,"removed":false},{"id":"p033","kind":"thorn","x":-35,"z":-45,"scale":1.41,"removed":false},{"id":"p034","kind":"scree","x":-31,"z":-31,"scale":1.22,"removed":false},{"id":"p035","kind":"scree","x":73,"z":-31,"scale":3.17,"removed":false},{"id":"p036","kind":"agave","x":57,"z":-28,"scale":2.39,"removed":false},{"id":"p037","kind":"thorn","x":63,"z":-40,"scale":3.3,"removed":false},{"id":"p038","kind":"scree","x":66,"z":-27,"scale":3.1,"removed":false},{"id":"p039","kind":"scree","x":-71,"z":7,"scale":2.98,"removed":false},{"id":"p040","kind":"agave","x":-84,"z":13,"scale":2.03,"removed":false},{"id":"p041","kind":"thorn","x":-79,"z":3,"scale":3.35,"removed":false},{"id":"p042","kind":"scree","x":-74,"z":14,"scale":1.62,"removed":false},{"id":"p043","kind":"agave","x":86,"z":-6,"scale":2.03,"removed":false},{"id":"p044","kind":"scree","x":52,"z":3,"scale":2.13,"removed":false},{"id":"p045","kind":"agave","x":42,"z":6,"scale":1.59,"removed":false},{"id":"p046","kind":"thorn","x":48,"z":-2,"scale":2.12,"removed":false},{"id":"p047","kind":"scree","x":51,"z":7,"scale":1.86,"removed":false},{"id":"p048","kind":"scree","x":-34,"z":-1,"scale":2.2,"removed":false},{"id":"p049","kind":"agave","x":-47,"z":3,"scale":2.76,"removed":false},{"id":"p050","kind":"thorn","x":-41,"z":-7,"scale":3.55,"removed":false},{"id":"p051","kind":"scree","x":-37,"z":5,"scale":1.24,"removed":false},{"id":"p052","kind":"scree","x":-28,"z":-63,"scale":3.45,"removed":false},{"id":"p053","kind":"agave","x":-38,"z":-57,"scale":2.93,"removed":false},{"id":"p054","kind":"thorn","x":-31,"z":-71,"scale":1.23,"removed":false},{"id":"p055","kind":"scree","x":-26,"z":-59,"scale":1.12,"removed":false},{"id":"p056","kind":"scree","x":11,"z":55,"scale":1.08,"removed":false},{"id":"p057","kind":"agave","x":1,"z":59,"scale":3.42,"removed":false},{"id":"p058","kind":"thorn","x":7,"z":46,"scale":3.06,"removed":false},{"id":"p059","kind":"scree","x":13,"z":63,"scale":2.8,"removed":false},{"id":"p060","kind":"scree","x":-54,"z":-1,"scale":1.56,"removed":false},{"id":"p061","kind":"agave","x":-69,"z":6,"scale":1.03,"removed":false},{"id":"p062","kind":"thorn","x":-63,"z":-11,"scale":1.83,"removed":false},{"id":"p063","kind":"scree","x":-60,"z":3,"scale":2.27,"removed":false},{"id":"p064","kind":"scree","x":68,"z":58,"scale":2.96,"removed":false},{"id":"p065","kind":"agave","x":59,"z":63,"scale":3.41,"removed":false},{"id":"p066","kind":"thorn","x":64,"z":53,"scale":2.62,"removed":false},{"id":"p067","kind":"scree","x":66,"z":64,"scale":2.86,"removed":false},{"id":"p068","kind":"scree","x":11,"z":-72,"scale":2.79,"removed":false},{"id":"p069","kind":"agave","x":-6,"z":-69,"scale":1.47,"removed":false},{"id":"p070","kind":"thorn","x":1,"z":-77,"scale":2.96,"removed":false},{"id":"p071","kind":"scree","x":6,"z":-67,"scale":1.71,"removed":false},{"id":"p072","kind":"scree","x":77,"z":-27,"scale":2.81,"removed":false},{"id":"p073","kind":"agave","x":67,"z":-22,"scale":2.95,"removed":false},{"id":"p074","kind":"thorn","x":73,"z":-34,"scale":1.93,"removed":false},{"id":"p075","kind":"scree","x":78,"z":-21,"scale":3.53,"removed":false},{"id":"p076","kind":"scree","x":-58,"z":-55,"scale":1.61,"removed":false},{"id":"p077","kind":"agave","x":-70,"z":-52,"scale":2.47,"removed":false},{"id":"p078","kind":"thorn","x":-65,"z":-60,"scale":3.56,"removed":false},{"id":"p079","kind":"scree","x":-63,"z":-49,"scale":1.44,"removed":false},{"id":"p080","kind":"scree","x":49,"z":-18,"scale":2.95,"removed":false},{"id":"p081","kind":"agave","x":34,"z":-14,"scale":1.18,"removed":false},{"id":"p082","kind":"thorn","x":43,"z":-24,"scale":3.56,"removed":false},{"id":"p083","kind":"scree","x":45,"z":-13,"scale":2.86,"removed":false},{"id":"p084","kind":"scree","x":82,"z":2,"scale":3.33,"removed":false},{"id":"p085","kind":"agave","x":65,"z":7,"scale":2.23,"removed":false},{"id":"p086","kind":"thorn","x":73,"z":-6,"scale":1.49,"removed":false},{"id":"p087","kind":"scree","x":78,"z":6,"scale":2.51,"removed":false},{"id":"p088","kind":"scree","x":79,"z":20,"scale":1.06,"removed":false},{"id":"p089","kind":"agave","x":61,"z":23,"scale":2.8,"removed":false},{"id":"p090","kind":"thorn","x":69,"z":13,"scale":2.63,"removed":false},{"id":"p091","kind":"scree","x":72,"z":23,"scale":2.75,"removed":false},{"id":"p092","kind":"scree","x":-48,"z":-58,"scale":2.06,"removed":false},{"id":"p093","kind":"agave","x":-61,"z":-52,"scale":1.13,"removed":false},{"id":"p094","kind":"thorn","x":-54,"z":-64,"scale":1.1,"removed":false},{"id":"p095","kind":"scree","x":-49,"z":-51,"scale":2.64,"removed":false},{"id":"p096","kind":"scree","x":-14,"z":-79,"scale":3.56,"removed":false},{"id":"p097","kind":"agave","x":-27,"z":-73,"scale":1.63,"removed":false},{"id":"p098","kind":"thorn","x":-21,"z":-85,"scale":3.22,"removed":false},{"id":"p099","kind":"scree","x":-16,"z":-74,"scale":2.75,"removed":false},{"id":"p100","kind":"scree","x":7,"z":-87,"scale":2.37,"removed":false},{"id":"p101","kind":"agave","x":-9,"z":-81,"scale":1.56,"removed":false},{"id":"p102","kind":"scree","x":3,"z":-81,"scale":2.78,"removed":false},{"id":"p103","kind":"scree","x":86,"z":-45,"scale":2.23,"removed":false},{"id":"p104","kind":"agave","x":71,"z":-40,"scale":1.57,"removed":false},{"id":"p105","kind":"thorn","x":78,"z":-55,"scale":2.21,"removed":false},{"id":"p106","kind":"scree","x":81,"z":-41,"scale":2.82,"removed":false},{"id":"p107","kind":"agave","x":78,"z":-27,"scale":2.52,"removed":false},{"id":"p108","kind":"thorn","x":85,"z":-39,"scale":1.21,"removed":false},{"id":"p109","kind":"scree","x":87,"z":-25,"scale":1.77,"removed":false},{"id":"p110","kind":"scree","x":22,"z":71,"scale":1.5,"removed":false},{"id":"p111","kind":"agave","x":9,"z":76,"scale":2.59,"removed":false},{"id":"p112","kind":"thorn","x":16,"z":61,"scale":1.42,"removed":false},{"id":"p113","kind":"scree","x":20,"z":78,"scale":2.14,"removed":false},{"id":"p114","kind":"scree","x":-71,"z":-36,"scale":3.23,"removed":false},{"id":"p115","kind":"agave","x":-82,"z":-31,"scale":1.31,"removed":false},{"id":"p116","kind":"thorn","x":-76,"z":-45,"scale":3.3,"removed":false},{"id":"p117","kind":"scree","x":-73,"z":-29,"scale":2.26,"removed":false},{"id":"p118","kind":"scree","x":-30,"z":59,"scale":2.51,"removed":false},{"id":"p119","kind":"agave","x":-45,"z":63,"scale":1.64,"removed":false},{"id":"p120","kind":"thorn","x":-40,"z":55,"scale":2.83,"removed":false},{"id":"p121","kind":"scree","x":-37,"z":62,"scale":1.6,"removed":false},{"id":"p122","kind":"scree","x":-52,"z":47,"scale":1.56,"removed":false},{"id":"p123","kind":"agave","x":-63,"z":52,"scale":3.52,"removed":false},{"id":"p124","kind":"thorn","x":-58,"z":41,"scale":1.22,"removed":false},{"id":"p125","kind":"scree","x":-53,"z":53,"scale":2.42,"removed":false},{"id":"p126","kind":"agave","x":19,"z":18,"scale":3.3,"removed":false},{"id":"p127","kind":"thorn","x":17,"z":16,"scale":2.442,"removed":false},{"id":"p128","kind":"scree","x":20,"z":19,"scale":3.102,"removed":false},{"id":"p129","kind":"agave","x":14,"z":19,"scale":2,"removed":false},{"id":"p130","kind":"thorn","x":13,"z":17,"scale":1.48,"removed":false},{"id":"p131","kind":"scree","x":15,"z":20,"scale":1.88,"removed":false},{"id":"p132","kind":"agave","x":-25,"z":2,"scale":2.5,"removed":false},{"id":"p133","kind":"thorn","x":-26,"z":1,"scale":1.85,"removed":false},{"id":"p134","kind":"scree","x":-24,"z":3,"scale":2.35,"removed":false},{"id":"p135","kind":"agave","x":-28,"z":3,"scale":2,"removed":false},{"id":"p136","kind":"thorn","x":-30,"z":1,"scale":1.48,"removed":false},{"id":"p137","kind":"scree","x":-27,"z":3,"scale":1.88,"removed":false},{"id":"p138","kind":"agave","x":-14,"z":21,"scale":3.4,"removed":false},{"id":"p139","kind":"thorn","x":-15,"z":19,"scale":2.516,"removed":false},{"id":"p140","kind":"scree","x":-13,"z":22,"scale":3.196,"removed":false},{"id":"p141","kind":"agave","x":30,"z":16,"scale":2.3,"removed":false},{"id":"p142","kind":"thorn","x":29,"z":14,"scale":1.702,"removed":false},{"id":"p143","kind":"scree","x":31,"z":16,"scale":2.162,"removed":false},{"id":"p144","kind":"agave","x":-8,"z":-38,"scale":3,"removed":false},{"id":"p145","kind":"thorn","x":-10,"z":-39,"scale":2.22,"removed":false},{"id":"p146","kind":"scree","x":-7,"z":-37,"scale":2.82,"removed":false},{"id":"p147","kind":"agave","x":-6,"z":38,"scale":1.6,"removed":false},{"id":"p148","kind":"thorn","x":-7,"z":37,"scale":1.184,"removed":false},{"id":"p149","kind":"scree","x":-5,"z":39,"scale":1.504,"removed":false},{"id":"p150","kind":"agave","x":50,"z":19,"scale":3.2,"removed":false},{"id":"p151","kind":"thorn","x":48,"z":17,"scale":2.368,"removed":false},{"id":"p152","kind":"scree","x":51,"z":20,"scale":3.008,"removed":false},{"id":"p153","kind":"agave","x":-43,"z":-18,"scale":2.7,"removed":false},{"id":"p154","kind":"thorn","x":-44,"z":-20,"scale":1.998,"removed":false},{"id":"p155","kind":"scree","x":-42,"z":-17,"scale":2.538,"removed":false},{"id":"p156","kind":"agave","x":11,"z":-11,"scale":2.5,"removed":false},{"id":"p157","kind":"thorn","x":10,"z":-13,"scale":1.85,"removed":false},{"id":"p158","kind":"scree","x":12,"z":-11,"scale":2.35,"removed":false}],"cuts":[],"pits":[]};
+const copy=x=>JSON.parse(JSON.stringify(x));
+function drawLayout(){
+ seed=124;groups=[];objectId=1100;props.clear();land.clear();
+ flat(0,0,-.046,460,460,rgb(0xf4b982));
+ for(let i=0;i<420;i++){
+  let x=range(-181,181),z=range(-181,181),r=range(2,21);
+  patch(x,z,r,r*range(.29,1.05),range(-.038,.003),rgb(pick([0xf6bc86,0xeeb17c,0xfabf88,0xf5b881,0xf1b781,0xf9c18b,0xf9be84])),16,.21)
+ }
+ for(let j=-31;j<=31;j++){
+   let z=j*4,x=29+15*sin(z*.043);
+   patch(x,z,range(6,10),6,.005+j*.0001,rgb(pick([0xfccc94,0xfac48a,0xf8c38e])),14,.15)
+ }
+ for(let i=0;i<580;i++){
+  let x=range(-140,140),z=range(-140,140),col=rgb(pick([0xe49d70,0xe49870,0xecad7b,0xffcf94,0xe49967]));
+  for(let j=0;j<4;j++)flat(x+range(-3,3),z+range(-2,2),.012+j*.002,range(.15,1.14),range(.13,.46),col,range(-.13,.27))
+ }
+ patch(4,-1,38,14,.021,rgb(0xdf9068),32,.13);patch(2,3,31,13,.025,rgb(0xd5845f),30,.15);
+ for(let item of scene.objects){
+  const {x,z,kind,scale:s}=item,model=MODELS.find(m=>m.kind===kind),a=model.faces;
+  let c=kind==='acacia'?0xa93142:kind==='spike'?0xd2423c:kind==='agave'?0xffc33f:0xc96a51;
+  if(!item.removed)patch(x,z,(kind==='butte'?13:kind==='acacia'?7:3)*s,(kind==='butte'?11:3.5)*s,.021+range(0,.04),rgb(pick([0xe59d71,0xe8a877,0xe8a473])),14,.22);
+  group(x,z,3*s,4*s,c,()=>{
+   for(let i=0;i<a.length;i+=16){
+    let point=j=>[x+a[i+j]*.001*s,a[i+j+1]*.001*s,z+a[i+j+2]*.001*s];
+    props.face(point(0),point(3),point(6),point(9),a.slice(i+12,i+15).map(q=>q*.001),rgb(a[i+15]),++objectId)
+   }
+  });
+  let g=groups[groups.length-1];g.item=item;g.alive=!item.removed;
+  g.crowns=model.crowns.map(q=>({p:[x+s*q.x,s*q.y,z+s*q.z],rx:q.rx*s,ry:q.ry*s,phase:(q.phase+Math.abs(x))%8}))
+ }
+ propBounds();for(let g of groups){g.h=g.hi[1];g.r=Math.hypot(g.hi[0]-g.lo[0],g.hi[2]-g.lo[2])*.42}
+ land.upload();refreshProps()
+}
+const PIT=512,bed=new Uint8Array(PIT*PIT),trenches=new Set(),earth=new Batch();
+const groundMap=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,groundMap);
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,PIT,PIT);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+function floorY(x,z){
+ let i=floor(x)+256,j=floor(z)+256;
+ return (i<0||j<0||i>=PIT||j>=PIT)?0:-bed[i+j*PIT]
+}
+function crust(){
+ gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,groundMap);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,PIT,PIT,gl.RED,gl.UNSIGNED_BYTE,bed);
+ earth.clear();
+ for(let i of trenches){
+  let x=i%PIT-256,z=floor(i/PIT)-256,y=-bed[i];
+  const col=tint(0xeea371,1+y*.042);
+  earth.face([x,y,z],[x+1,y,z],[x+1,y,z+1],[x,y,z+1],Y,col,1000);
+  for(let n of [1,-1]){
+   let a=-bed[i+n],b=-bed[i+PIT*n],u=x+(n>0?1:0),v=z+(n>0?1:0);
+   if(a>y)earth.face([u,y,z],[u,a+.061,z],[u,a+.061,z+1],[u,y,z+1],[-n,0,0],tint(0xcf754b,1+y*.029),1000);
+   if(b>y)earth.face([x,y,v],[x,b+.061,v],[x+1,b+.061,v],[x+1,y,v],[0,0,-n],tint(0xd88051,1+y*.029),1000)
+  }
+ }
+ earth.upload();dirty=shadowDirty=true
+}
+function dig(p,r,square){
+ let dirt=false;
+ for(let z=max(-255,floor(p[2]-r));z<=min(254,p[2]+r);z++)
+ for(let x=max(-255,floor(p[0]-r));x<=min(254,p[0]+r);x++){
+  let i=x+256+PIT*(z+256);
+  let dx=x+.5-p[0],dz=z+.5-p[2];
+  let depth=square?floor(2.5-p[1]):floor(Math.sqrt(max(0,r*r-dx*dx-dz*dz))*.62-p[1]+range(-.18,.68));
+  if(!square&&dx*dx+dz*dz>r*r)continue;
+  if(abs(x+.5)>96||abs(z+.5)>96)continue;if(depth<=bed[i]||bed[i]===10)continue;
+  bed[i]=min(10,depth);trenches.add(i);dirt=true
+ }
+ if(dirt)crust();return dirt
+}
+function terrainHit(o,d){
+ let t=-o[1]/min(-.00001,d[1]),p=add(o,mul(d,t));
+ if(floorY(p[0],p[2])===0)return {t,p};
+ for(let i=0;i<256;i++){
+  let y=floorY(p[0],p[2]);
+  if(p[1]<=y+.0001)break;
+  let dist=(y-p[1])/d[1];
+  for(let j of [0,2])if(abs(d[j])>.00001)dist=min(dist,(floor(p[j])+(d[j]>0?1:0)-p[j])/d[j]);
+  t+=dist+.00005;p=add(o,mul(d,t))
+ }
+ return {p,t}
+}
+// Picking: exact grid traversal for stone, then triangles for the smaller scenery.
+
+function rayAt(x,y){
+ let q=add(mul(U,(x*dpr-W*.5)/scale),mul(V,(H*.5-y*dpr)/scale));
+ return [add(O,mul(D,dist)),unit(add(q,mul(D,-dist)))]
+}
+function slab(o,d,lo,hi,limit){
+ let near=0,far=limit;
+ for(let j=0;j<3;j++){
+  if(abs(d[j])<1e-8){if(o[j]<lo[j]||o[j]>hi[j])return Infinity;continue}
+  let a=(lo[j]-o[j])/d[j],b=(hi[j]-o[j])/d[j];
+  near=max(near,min(a,b));far=min(far,max(a,b));if(near>far)return Infinity
+ }return near
+}
+function hitStone(o,d){
+ let t=slab(o,d,[-ox,0,-oz],[ox,NY,oz],900);
+ if(!Number.isFinite(t))return;
+ let cell=add(o,mul(d,t+.00001)).map(floor),step=d.map(a=>a>=0?1:-1),delta=d.map(a=>abs(a)<1e-8?Infinity:abs(1/a)),next=d.map((a,i)=>abs(a)<1e-8?Infinity:(cell[i]+(a>0?1:0)-o[i])/a);
+ for(let k=0;k<238;k++){
+  let [x,y,z]=cell;
+  if(x< -ox||x>=ox||y<0||y>=NY||z< -oz||z>=oz)return;
+  let id=cells[indexOf(x,y,z)];
+  if(id)return {p:add(o,mul(d,t)),t,id,cell};
+  let axis=next[0]<next[1]?0:1;if(next[2]<next[axis])axis=2;
+  cell[axis]+=step[axis];t=next[axis];next[axis]+=delta[axis]
+ }
+}
+function pickHit(x,y,quick=false){
+ let [o,d]=rayAt(x,y),hit=hitStone(o,d);
+ if(quick)return hit;
+ if(!hit)hit=terrainHit(o,d);
+ let t=hit.t,a=props.a;
+ for(let g of groups){
+  if(!g.alive||slab(o,d,g.lo,g.hi,t)>=t)continue;
+  for(let i=g.start;i<g.end;i+=30){
+   let v=[a[i],a[i+1],a[i+2]],e1=[a[i+10]-v[0],a[i+11]-v[1],a[i+12]-v[2]],e2=[a[i+20]-v[0],a[i+21]-v[1],a[i+22]-v[2]],p=cross(d,e2),det=dot(p,e1);
+   if(abs(det)<.000001)continue;
+   let v0=add(o,mul(v,-1)),u=dot(v0,p)/det;if(u<0||u>1)continue;
+   let q=cross(v0,e1),w=dot(d,q)/det;if(w<0||u+w>1)continue;
+   let dist=dot(e2,q)/det;if(dist<0||dist>=t)continue;
+   t=dist;hit={p:add(o,mul(d,t)),t,g}
+  }
+ }
+
+ for(let c of canopies){
+  let delta=add(c.p,mul(o,-1)),tc=(dot(delta,D)+(scene.volume?c.ry*.55:0))/dot(d,D);
+  let r=add(mul(d,tc),mul(delta,-1));
+  if(tc<t&&(dot(r,U)/c.rx)**2+(dot(r,V)/c.ry)**2<.8){t=tc;hit={p:add(o,mul(d,t)),t,g:c.g}}
+ }
+ return hit||{p:add(o,mul(d,t)),t}
+}
+function propBounds(){
+ for(let g of groups){
+  let lo=g.lo=[Infinity,Infinity,Infinity],hi=g.hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=g.start;i<g.end;i+=10)for(let j=0;j<3;j++){
+   let x=props.a[i+j];lo[j]=min(lo[j],x);hi[j]=max(hi[j],x)
+  }
+  g.mid=mul(add(lo,hi),.5);g.radius=.5*Math.hypot(...add(hi,mul(lo,-1)))
+ }
+}
+let debris=[],mode=2,hoverId=0,quiet=true,ac,noiseBuf,impactCooldown=0;
+function sound(power,kind=0){
+ if(quiet)return;
+ try{
+  if(!ac){
+   ac=new (window.AudioContext||window.webkitAudioContext)();
+   noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+   let a=noiseBuf.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1
+  }
+  if(ac.state==='suspended')ac.resume();
+  const now=ac.currentTime;
+  function note(delay,len,hz,end,amp,noise){
+   let t=now+delay,gain=ac.createGain(),src=noise?ac.createBufferSource():ac.createOscillator(),param;
+   if(noise){
+    let f=ac.createBiquadFilter();f.type='lowpass';src.buffer=noiseBuf;src.connect(f);f.connect(gain);param=f.frequency
+   }else{src.connect(gain);param=src.frequency}
+   param.setValueAtTime(hz,t);param.exponentialRampToValueAtTime(end,t+len);
+   gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(amp,t+.005);gain.gain.exponentialRampToValueAtTime(.0001,t+len);gain.connect(ac.destination);src.start(t);src.stop(t+len+.02)
+  }
+  if(kind===2){note(0,.09,480,330,.053,false);return}
+  note(0,.12+.59*power,kind?98:156,32,.20*power,false);
+  note(0,.13+.75*power,kind?1300:4100,120,.46*power,true);
+  for(let i=0;i<4*power;i++)note(.04+Math.random()*.19,.09+.16*power,400+Math.random()*3500,210,.10*power,true)
+ }catch(e){quiet=true}
+}
+let serial=12000;
+function piece(p,v,size,col,life,kind,spin=1){
+ if(debris.length>720)debris.splice(0,30);
+ debris.push({p,v,size,col,life,age:0,kind,id:kind>1?-1:++serial,spin:range(-5,5)*spin,rot:kind===1?0:range(0,6),bounce:0})
+}
+function puff(p,n,scale){
+ for(let i=0;i<n;i++){
+  let a=range(0,6.28),speed=range(1,10)*scale,s=range(1,3.6)*scale;
+  piece(add(p,[cos(a)*s,.25,sin(a)*s]),[cos(a)*speed,range(2,9),sin(a)*speed],[s,s*.82,s],rgb(pick([0xffce91,0xf4b378,0xe79962,0xffdea6])),range(.29,.61),2,.6)
+ }
+}
+function burst(p,col,power){
+ let n=floor(12+power*33);
+ if(power>.3){
+  let size=power*6.6;
+  piece(add(p,mul(D,2.5)),[0,1,0],[size,size,size],rgb(0xffce5a),.15,4,1);
+  for(let i=0;i<9;i++){
+   let ang=(i+range(-.22,.22))*.6981;
+   let v=add(mul(U,cos(ang)),mul(V,sin(ang))),r=range(8,17)*power;
+   let q=add(add(p,mul(v,r*.42)),mul(D,2));
+   piece(q,mul(v,21*power),[1.2*power,r,1.2*power],rgb(i%2?0xfff0a1:0xffab2e),range(.10,.22),4,0);
+   debris[debris.length-1].basis=[cross(v,D),v,D]
+  }
+ }
+ for(let i=0;i<n;i++){
+  let a=range(0,6.28),speed=range(8,31)*power+6,s=range(.38,2.3)*power+.19;
+  let v=[cos(a)*speed,range(-1,32)*power+4,sin(a)*speed],o=add(p,mul(v,.064));
+  o[1]=max(floorY(o[0],o[2])+s*.52,o[1]);
+  piece(o,v,[s,s*range(.64,1.4),s*range(.68,1.35)],mul(col,range(.72,1.32)),range(1.1,2.15),0,1.9)
+ }
+ for(let i=0;i<n*.55;i++){
+  let a=range(0,6.28),v=range(25,66)*power,j=range(.17,.56);
+  piece(p.slice(),[v*sin(a),range(-30,52)*power,v*cos(a)],[j,j*1.6,j],rgb(i%3?0xffeb9b:0xff9b37),range(.13,.39),3)
+ }
+ puff(p,floor(10*power),power*1.58)
+}
+// Convert the actual disconnected volume into falling cuboids, preserving cavities.
+function release(p){
+ const lost=new Uint8Array(N);let count=0;
+ for(let i=0;i<N;i++)if(cells[i]&&!visit[i]){lost[i]=1;count++}
+ if(!count)return 0;
+ let taken=0;
+ for(let i=0;i<N;i++)if(lost[i]){
+  let y=floor(i/SL),z=floor((i%SL)/NX)-oz,x=i%NX-ox,id=cells[i],w=1,d=1,h=1;
+  while(w<8&&lost[i+w]&&cells[i+w]===id)w++;
+  zLoop:while(d<8){for(let a=0;a<w;a++)if(!lost[i+d*NX+a]||cells[i+d*NX+a]!==id)break zLoop;d++}
+  yLoop:while(h<9){for(let b=0;b<d;b++)for(let a=0;a<w;a++){
+   let pos=i+h*SL+b*NX+a;if(!lost[pos]||cells[pos]!==id)break yLoop
+  }h++}
+  for(let b=0;b<h;b++)for(let a=0;a<d;a++){
+   let pos=i+b*SL+a*NX;lost.fill(0,pos,pos+w);cells.fill(0,pos,pos+w);cut.fill(1,pos,pos+w)
+  }
+  let o=[x+w*.5,y+h*.5,z+d*.5],v=[.30*(o[0]-p[0])+range(-6,6),range(-3,4),.41*(o[2]-p[2])+range(-9,9)];
+  if(taken<230||w*d*h>30)piece(o,v,[w,h,d],stones[id].col,range(2.45,3.65),1,.32);
+  taken++
+ }
+ return count
+}
+function status(){
+ let pct=remain/Math.max(1,total)*100;
+ $('#value').textContent=(remain===total&&total>0?'100':remain===0?'0':pct<.1?'<0,1':pct.toFixed(1).replace('.0','').replace('.',','))+'%';
+ $('#hp').style.width=$('#lag').style.width=pct+'%';
+ $('#restore').hidden=remain!==0
+}
+function carve(p,rad){
+ let n=0;
+ for(let y=max(0,floor(p[1]-rad-1));y<min(NY,p[1]+rad+1);y++)
+ for(let z=max(-oz,floor(p[2]-rad-1));z<min(oz,p[2]+rad+1);z++)
+ for(let x=max(-ox,floor(p[0]-rad-1));x<min(ox,p[0]+rad+1);x++){
+  let i=indexOf(x,y,z);
+  if(!cells[i])continue;
+  let dist=(x+.5-p[0])**2+(y+.5-p[1])**2+(z+.5-p[2])**2;
+  let grit=sin(x*3.7+y*.9+z)*.31+cos(z*3.2-x*1.6+y)*.29+range(-.45,.45);
+  if(dist<(rad+grit)**2){cells[i]=0;cut[i]=1;n++}
+ }
+ return n
+}
+function strike(x,y){
+ camera();let hit=pickHit(x,y),p=hit.p,power=[.32,.56,1][mode];
+ let col=hit.id?stones[hit.id].col:hit.g?hit.g.col:rgb(0xecaa6b);
+ let changed=false,scenery=false,fallen=0,dug=false;
+ if(mode===1&&hit.id){
+  stones[hit.id].gone=true;rebuild();changed=true
+ }else if(hit.id||mode===2){
+  let origin=hit.id?add(p,mul(D,mode===2?-2.85:-.94)):p;
+  changed=!!carve(origin,mode===2?11.85:3.04)
+ }
+ if(!hit.id&&!hit.g)dug=dig(p,[2.7,2,10.8][mode],mode===1);
+ else if(mode===2&&p[1]<7)dug=dig(p,10.8,false);
+ if(changed||dug){
+  remain=connected();fallen=release(p);mesh();status()
+ }
+ for(let g of groups)if(g.alive){
+  if(g===hit.g||(dug&&floorY(g.x,g.z)<0)||mode===2&&Math.hypot(g.x-p[0],max(0,p[1]-g.h),g.z-p[2])<10.8+g.r*.47){
+   g.alive=false;scenery=true;
+   if(g.h>5)burst([g.x,g.h*.37,g.z],g.col,.45)
+  }
+ }
+ if(scenery)refreshProps();
+ if(!changed&&!scenery&&!dug)power*=.46;
+ burst(p,col,power);sound(power);
+ if(fallen>600)sound(.66,1);
+ shake=max(shake,power*.96);flash=max(flash,power*.175);dirty=shadowDirty=true;hoverId=0
+}
+function solid(x,y,z){
+ return y>=0&&y<NY&&abs(x)<ox&&abs(z)<oz&&cells[indexOf(floor(x),floor(y),floor(z))]
+}
+function advance(dt){
+ impactCooldown-=dt;shake*=Math.exp(-dt*12);flash*=Math.exp(-dt*21);
+ if(shake<.014)shake=0;if(flash<.001)flash=0;
+ fx.clear();
+ let n=debris.length;
+ for(let i=n-1;i>=0;i--){
+  let b=debris[i],{p,v,size,col,life,kind}=b;
+  b.age+=dt;
+  if(b.age>life){debris.splice(i,1);continue}
+  let fraction=b.age/life,k=kind===2?(1.1-.72*fraction):1;
+  k*=min(1,(1-fraction)*(kind>1?2.4:5));
+  v[1]-=dt*(kind===2?1.9:77);
+  p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt;
+  b.rot+=dt*b.spin;
+  const basis=b.basis||axes(b.rot,b.rot*.72);
+  let low=(abs(basis[1][1])*size[1]+abs(basis[2][1])*size[2])*.5*k;
+  if(kind<2&&v[1]<0){
+   let foot=p[1]-low,ground=floorY(p[0],p[2]);
+   let ledge=foot>0&&solid(p[0],foot,p[2])&&!solid(p[0],foot+1.8,p[2]);
+   if(foot<ground||ledge){
+    p[1]=low+(ledge?floor(foot)+1:ground);
+    if(b.bounce===0&&kind===1&&v[1]<-14){
+     if(impactCooldown<=0){sound(.33,1);impactCooldown=.12;shake=max(shake,.21)}
+     if(n<460)puff([p[0],p[1]-low,p[2]],3,.84);
+     b.life=min(b.life,b.age+range(.68,1.6))
+    }
+    b.bounce++;
+    v[0]*=.68;v[2]*=.68;v[1]=v[1]<-5?-v[1]*.255:0;b.spin*=.63
+   }
+  }
+  box(fx,p,size[0]*k,size[1]*k,size[2]*k,col,b.id,basis)
+ }
+ fx.upload(true);dirty=shadowDirty=true
+}
+const keys=[...document.querySelectorAll('nav button')],aim=$('#aim'),pointers=new Map();
+let gesture=null,autoAt=0,mouse=null,last=0;
+function selectMode(i){
+ mode=i;$('#help span').lastChild.nodeValue=i===3?'Тянуть — объект':'Нажать — удар';$('#touch').textContent=i===3?'Перетащи объект или поставь новый':'Касание — удар · Свайп — сдвиг · Щипок — зум';placing=false;$("#place").setAttribute("aria-pressed","false");$("#edittools").hidden=i!==3;keys.forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));sound(0,2);if(i===3)note('Перетащи камень или растение. Пустой песок двигает камеру.')
+}
+function toggle(){
+ quiet=!quiet;$('#mute').setAttribute('aria-pressed',String(quiet));
+ $('#mute').setAttribute('aria-label',quiet?'Включить звук':'Выключить звук');if(!quiet)sound(0,2)
+}
+
+function note(s){let b=$('#msg');b.textContent=s;b.hidden=false;clearTimeout(note.t);note.t=setTimeout(()=>b.hidden=true,3000)}
+function assert(ok,t){if(!ok)throw Error(t)}
+function validate(a){
+ const int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi, real=(n,lo,hi)=>Number.isFinite(n)&&n>=lo&&n<=hi;
+ assert(a&&a.format==='RedSpire/1'&&Math.abs(a.cellSize-.2)<1e-6&&a.side===192,'Нужен файл RedSpire/1 с шагом 0,2 м');
+ for(let k of ['blocks','objects','cuts','pits','cameras'])assert(Array.isArray(a[k]),'Нет массива '+k);
+ assert(a.cameras.length===3&&int(a.view,0,2)&&real(a.light,-180,180)&&typeof a.animate==='boolean'&&typeof a.volume==='boolean','Проверь настройки камеры и света');
+ for(let c of a.cameras)assert(real(c.yaw,-360,360)&&real(c.pitch,18,72)&&real(c.fov,10,35)&&real(c.distance,135,420)&&real(c.x,-96,96)&&real(c.z,-96,96)&&real(c.y,0,80),'Некорректная камера');
+ assert(a.blocks.length<=320&&a.objects.length<=400&&a.cuts.length<=N&&a.pits.length<=192**2,'Слишком много объектов');
+ let ids=new Set(),volume=0;
+ for(let b of [...a.blocks,...a.objects]){
+  assert(typeof b.id==='string'&&/^[\w-]{1,56}$/.test(b.id)&&!ids.has(b.id)&&typeof b.removed==='boolean','Проверь ID объектов');ids.add(b.id)
+ }
+ for(let b of a.blocks){
+  assert(int(b.x,1-ox,ox-1)&&int(b.z,1-oz,oz-1)&&int(b.y,0,NY-1)&&int(b.w,1,ox-1-b.x)&&int(b.h,1,NY-1-b.y)&&int(b.d,1,oz-1-b.z)&&int(b.color,0,16777215)&&typeof b.paint==='boolean','Блок вне сетки башни · '+b.id);volume+=b.w*b.h*b.d
+ }
+ assert(volume<1200000,'Слишком много перекрытий');
+ for(let g of a.objects)assert(MODELS.some(m=>m.kind===g.kind)&&int(g.x,-96,95)&&int(g.z,-96,95)&&real(g.scale,.1,6),'Проверь объект '+g.id);
+ assert(a.cuts.every(i=>int(i,0,N-1))&&a.pits.every(q=>int(q,0,192**2*16-1)&&(q&15)>0&&(q&15)<=10),'Ошибка в данных разрушения');
+ return a
+}
+function snapshot(){
+ let a=copy(scene);a.blocks.forEach((b,i)=>b.removed=stones[i+1].gone);
+ a.objects.forEach((b,i)=>b.removed=!groups[i].alive);
+ a.cuts=[];a.pits=[];
+ for(let i=0;i<N;i++)if(cut[i])a.cuts.push(i);
+ for(let j of trenches){let x=j%PIT-256,z=floor(j/PIT)-256;a.pits.push(((z+96)*192+x+96)*16+bed[j])}
+ a.pits.sort((a,b)=>a-b);return validate(a)
+}
+function record(){historyList.push(snapshot());if(historyList.length>20)historyList.shift()}
+function showSettings(){
+ $('#view span').textContent=['Игровая','Башня','Акация'][scene.view];
+ $('#volume span').textContent=scene.volume?'Объём':'Плоские';
+ $('#anim span').textContent=scene.animate?'Вкл.':'Выкл.';
+ $('#light').value=scene.light;$('#mute').setAttribute('aria-pressed',String(quiet));$('#mute').setAttribute('aria-label',quiet?'Включить звук':'Выключить звук')
+}
+function home(){pan=[0,0,0];zoom=1;camera();dirty=shadowDirty=true}
+function loadScene(a,focus=true){
+ scene=copy(validate(a));stones.length=1;cut.fill(0);bed.fill(0);trenches.clear();
+ for(let b of scene.blocks)block(b.x,b.y,b.z,b.x+b.w,b.y+b.h,b.z+b.d,b.color,b.paint);
+ rebuild();total=cells.reduce((n,v)=>n+(v>0),0);
+ scene.blocks.forEach((b,i)=>stones[i+1].gone=b.removed);
+ for(let i of scene.cuts)cut[i]=1;
+ for(let q of scene.pits){let i=q>>4,j=i%192+160+PIT*(floor(i/192)+160);bed[j]=q&15;trenches.add(j)}
+ rebuild();remain=cells.reduce((n,v)=>n+(v>0),0);mesh();crust();drawLayout();status();
+ debris.length=0;fx.clear();fx.upload();shake=flash=hoverId=0;aim.hidden=true;
+ if(focus)home();showSettings();relight()
+}
+function undo(){if(!historyList.length){note('Пока нет изменений');return}loadScene(historyList.pop(),false)}
+function save(){
+ let a=snapshot(),link=document.createElement('a');link.download='Dune.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(a)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),8000);note('Dune.json · '+remain.toLocaleString('ru')+' вокселей в башне')
+}
+async function importFile(file){
+ if(!file)return;
+ try{
+  assert(file.size<8000000,'Слишком большой файл');
+  let a=validate(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+  record();loadScene(a);initial=copy(a);note('Сцена открыта · '+remain.toLocaleString('ru')+' вокселей в башне')
+ }catch(e){note('Файл не открыт. '+e.message.slice(0,104))}
+}
+$('#settings').onclick=()=>$('#look').classList.toggle('open');
+$('#open').onclick=()=>$('#file').click();$('#save').onclick=save;
+$('#file').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>{e.preventDefault();importFile(e.dataTransfer.files[0])});
+$('#light').oninput=e=>{scene.light=+e.target.value;relight()};
+$('#view').onclick=()=>{scene.view=(scene.view+1)%3;showSettings();home()};
+$('#anim').onclick=()=>{scene.animate=!scene.animate;showSettings();dirty=true};
+$('#volume').onclick=()=>{scene.volume=!scene.volume;dirty=shadowDirty=true;showSettings()};
+$('#focus').onclick=home;$('#reset').onclick=()=>{record();loadScene(initial)};$('#mute').onclick=toggle;
+$('#restore').onclick=()=>{let a=snapshot();for(let b of a.blocks)b.removed=false;a.cuts=[];a.pits=[];record();loadScene(a,false)};
+$('#place').onclick=()=>{placing=!placing;$('#place').setAttribute('aria-pressed',String(placing));if(placing)note('Нажми на песок, чтобы поставить объект')};$('#undo').onclick=undo;
+keys.forEach((b,i)=>b.onclick=()=>selectMode(i));
+function ground(x,y,height=0){let [o,d]=rayAt(x,y);return add(o,mul(d,(height-o[1])/d[1]))}
+function drag(a,b,p,h){
+ let k=dist/scale/max(1,dist);
+ return add(p,add(mul(U,-a*k),mul(unit([D[0],0,D[2]]),-b*k/sin(pitch)))).map(x=>clamp(x,-95,95))
+}
+function addAt(x,y){
+ let a=snapshot(),kind=$('#kind').value;let p=ground(x,y),id='item_'+Date.now();
+ if(abs(p[0])>95||abs(p[2])>95||a.objects.length>=400){note('Выбери место ближе к башне');return}
+ a.objects.push({id,kind,x:Math.round(p[0]),z:Math.round(p[2]),scale:['agave','thorn'].includes(kind)?3:1,removed:false});record();loadScene(a,false)
+}
+function pointer(e){return [e.clientX,e.clientY]}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,pointer(e));aim.hidden=true;camera();
+ if(pointers.size===2){let [a,b]=[...pointers.values()];gesture={pinch:Math.hypot(a[0]-b[0],a[1]-b[1]),zoom};return}
+ let [x,y]=pointer(e),hit=mode===3&&!placing&&e.button===0?pickHit(x,y):null;
+ gesture={x,y,hit,p:pan.slice(),moved:false,manual:e.button!==0};
+ if(hit&&(hit.g||hit.id)){gesture.base=snapshot();gesture.origin=ground(x,y,hit.p[1])}
+};
+canvas.onpointermove=e=>{
+ let [x,y]=pointer(e);
+ if(!gesture){let hit=mode!==3?pickHit(x,y,true):null;aim.hidden=!hit;aim.style.left=x+'px';aim.style.top=y+'px';
+ let h=mode===1&&hit?hit.id:0;if(hoverId!==h){dirty=true;hoverId=h}canvas.style.cursor=hit?'none':'grab';return}
+ let g=gesture;pointers.set(e.pointerId,[x,y]);
+ if(g.pinch!=null){if(pointers.size===2){let [a,b]=[...pointers.values()];zoom=clamp(g.zoom*Math.hypot(a[0]-b[0],a[1]-b[1])/max(1,g.pinch),.77,scene.cameras[scene.view].distance/106);camera();dirty=true}return}
+ let dx=x-g.x,dy=y-g.y;
+ if(!g.moved&&Math.hypot(dx,dy)<5)return;
+ g.moved=true;canvas.style.cursor='grabbing';
+ if(g.origin){
+   let p=ground(x,y,g.hit.p[1]),tx=Math.round(p[0]-g.origin[0]),tz=Math.round(p[2]-g.origin[2]);
+   if(g.shift===tx+','+tz)return;g.shift=tx+','+tz;
+   let a=copy(g.base),b=g.hit.id?a.blocks[g.hit.id-1]:a.objects.find(b=>b.id===g.hit.g.item.id);
+   b.x=clamp(b.x+tx,b.w?1-ox:-96,b.w?ox-1-b.w:95);b.z=clamp(b.z+tz,b.d?1-oz:-96,b.d?oz-1-b.d:95);
+   loadScene(a,false)
+ }else{pan=drag(dx*dpr,dy*dpr,g.p);camera();dirty=true}
+};
+canvas.onpointerup=e=>{
+ pointers.delete(e.pointerId);let g=gesture;if(!g)return;gesture=null;canvas.style.cursor='grab';
+ if(g.pinch!=null||g.manual)return;
+ if(g.moved){if(g.origin){historyList.push(g.base);if(historyList.length>20)historyList.shift()}return}
+ if(mode===3){if(placing)addAt(g.x,g.y);else note('Тяни объект мышкой или выбери «Поставить»');return}
+ record();strike(g.x,g.y)
+};
+canvas.onpointercancel=e=>{pointers.delete(e.pointerId);if(gesture?.base)loadScene(gesture.base,false);gesture=null};
+canvas.onpointerleave=()=>{aim.hidden=true;hoverId=0;dirty=true};
+canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0012),.77,scene.cameras[scene.view].distance/106);camera();dirty=true};
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return;
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){e.preventDefault();undo();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ let t={KeyV:'view',KeyC:'volume',KeyF:'focus',KeyR:'reset',KeyM:'mute'}[e.code];if(t)$('#'+t).click();
+ if('1234'.includes(e.key))selectMode(+e.key-1)
+});
+function frame(now){
+ let dt=clamp((now-last)*.001,0,.05);last=now;
+ let k=floor(now/125)%8;
+ if(scene.animate&&k!==nowFrame){nowFrame=k;dirty=true}
+ if(debris.length||fx.n||shake||flash)advance(dt);
+ if(dirty)render();requestAnimationFrame(frame)
+}
+addEventListener('resize',()=>{resize();home()});
+initial=copy(DEFAULT);resize();loadScene(DEFAULT);render();requestAnimationFrame(frame);
+
+</script></body></html>
